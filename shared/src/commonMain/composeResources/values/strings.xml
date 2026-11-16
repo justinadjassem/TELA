@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">TELA</string>
+
+    <!-- 01 Connexion -->
+    <string name="welcome_tagline">Le carnet de mesures de votre atelier.</string>
+    <string name="welcome_continue_phone">Continuer avec un numéro</string>
+    <string name="welcome_continue_google">Continuer avec Google</string>
+    <string name="welcome_continue_apple">Continuer avec Apple</string>
+    <string name="welcome_legal">En continuant, vous acceptez les conditions d’utilisation et la politique de confidentialité de cette application.</string>
+
+    <!-- 02 Vos coordonnées -->
+    <string name="signin_header">Connexion</string>
+    <string name="details_title">Qui êtes-vous ?</string>
+    <string name="details_name_label">Prénom et nom</string>
+    <string name="details_name_placeholder">Mawuli Adjovi</string>
+    <string name="details_phone_label">Numéro de téléphone</string>
+    <string name="details_phone_placeholder">90 00 00 00</string>
+    <string name="details_tip">Vous recevrez un code par SMS pour confirmer ce numéro.</string>
+    <string name="details_submit">Recevoir le code</string>
+
+    <!-- 03 Code SMS -->
+    <string name="code_title">Entrez le code reçu par SMS</string>
+    <string name="code_sent_to">Envoyé au %1$s. Le code se valide tout seul.</string>
+    <string name="code_resend_in">Renvoyer dans %1$s</string>
+    <string name="code_resend">Renvoyer le code</string>
+    <string name="code_edit_number">Modifier le numéro</string>
+
+    <string name="error_code_invalid">Ce code n’est pas le bon. Vérifiez le SMS et réessayez.</string>
+    <string name="error_network">Pas de réseau. Réessayez quand la connexion revient.</string>
+    <string name="error_generic">Quelque chose n’a pas marché. Réessayez.</string>
+
+    <string name="action_back">Retour</string>
+
+    <!-- 04 Commandes (provisoire) -->
+    <string name="orders_title">Commandes</string>
+</resources>
