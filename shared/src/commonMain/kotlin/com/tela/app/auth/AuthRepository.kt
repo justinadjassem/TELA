@@ -1,15 +1,35 @@
 package com.tela.app.auth
 
+import kotlinx.coroutines.flow.StateFlow
+
 /** Connexion par numéro de téléphone et code SMS. */
 interface AuthRepository {
+    /**
+     * Vrai tant qu'un utilisateur est connecté. C'est la seule source de vérité : la connexion
+     * peut aboutir sans saisie de code (validation automatique du SMS sur Android).
+     */
+    val signedIn: StateFlow<Boolean>
+
     /** Demande l'envoi d'un code SMS au numéro donné (format international, ex. +22890000000). */
     suspend fun requestCode(phoneNumber: String): AuthResult
 
     /** Vérifie le code saisi pour la dernière demande. */
     suspend fun verifyCode(code: String): AuthResult
+
+    /** Enregistre le nom de l'utilisateur connecté. */
+    suspend fun updateDisplayName(name: String)
+
+    fun signOut()
 }
 
-enum class AuthResult { Success, InvalidCode, NetworkError, UnknownError }
+enum class AuthResult {
+    Success,
+    InvalidCode,
+    InvalidPhoneNumber,
+    TooManyRequests,
+    NetworkError,
+    UnknownError,
+}
 
 object PhoneRules {
     /** Togo uniquement pour l'instant. */

@@ -23,6 +23,8 @@ import com.tela.app.resources.Res
 import com.tela.app.resources.error_code_invalid
 import com.tela.app.resources.error_generic
 import com.tela.app.resources.error_network
+import com.tela.app.resources.error_phone_invalid
+import com.tela.app.resources.error_too_many
 import com.tela.app.resources.signin_header
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BackHeader
@@ -65,6 +67,8 @@ internal fun AuthErrorText(error: AuthResult?, modifier: Modifier = Modifier) {
     val message = when (error) {
         null, AuthResult.Success -> return
         AuthResult.InvalidCode -> stringResource(Res.string.error_code_invalid)
+        AuthResult.InvalidPhoneNumber -> stringResource(Res.string.error_phone_invalid)
+        AuthResult.TooManyRequests -> stringResource(Res.string.error_too_many)
         AuthResult.NetworkError -> stringResource(Res.string.error_network)
         AuthResult.UnknownError -> stringResource(Res.string.error_generic)
     }

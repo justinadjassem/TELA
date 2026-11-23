@@ -1,12 +1,17 @@
 package com.tela.app.auth
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Implémentation provisoire, sans réseau : aucun SMS n'est envoyé et seul le code
- * [ACCEPTED_CODE] est accepté. À remplacer par Firebase Phone Auth.
+ * Implémentation sans réseau : aucun SMS n'est envoyé et seul le code [ACCEPTED_CODE] est
+ * accepté. Sert sur iOS tant que Firebase n'y est pas branché, et pour les tests.
  */
 class FakeAuthRepository : AuthRepository {
+    private val _signedIn = MutableStateFlow(false)
+    override val signedIn: StateFlow<Boolean> = _signedIn
+
     override suspend fun requestCode(phoneNumber: String): AuthResult {
         delay(600)
         return AuthResult.Success
@@ -14,7 +19,15 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun verifyCode(code: String): AuthResult {
         delay(600)
-        return if (code == ACCEPTED_CODE) AuthResult.Success else AuthResult.InvalidCode
+        if (code != ACCEPTED_CODE) return AuthResult.InvalidCode
+        _signedIn.value = true
+        return AuthResult.Success
+    }
+
+    override suspend fun updateDisplayName(name: String) = Unit
+
+    override fun signOut() {
+        _signedIn.value = false
     }
 
     companion object {

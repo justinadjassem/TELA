@@ -3,7 +3,9 @@ package com.tela.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -38,21 +40,27 @@ fun App() {
 
         LaunchedEffect(state.codeSent) {
             if (state.codeSent) {
-                if (navController.currentDestination?.route != CodeDestination::class.qualifiedName) {
+                if (navController.currentDestination?.hasRoute<CodeDestination>() != true) {
                     navController.navigate(CodeDestination)
                 }
                 signIn.onCodeScreenShown()
             }
         }
+        // Connexion et déconnexion remplacent toute la pile d'écrans.
         LaunchedEffect(state.signedIn) {
-            if (state.signedIn) {
-                navController.navigate(OrdersDestination) {
-                    popUpTo(WelcomeDestination) { inclusive = true }
+            val onOrders = navController.currentDestination?.hasRoute<OrdersDestination>() == true
+            if (state.signedIn != onOrders) {
+                val target: Any = if (state.signedIn) OrdersDestination else WelcomeDestination
+                navController.navigate(target) {
+                    popUpTo(navController.graph.id) { inclusive = true }
                 }
             }
         }
 
-        NavHost(navController = navController, startDestination = WelcomeDestination) {
+        val startDestination: Any = remember {
+            if (state.signedIn) OrdersDestination else WelcomeDestination
+        }
+        NavHost(navController = navController, startDestination = startDestination) {
             composable<WelcomeDestination> {
                 WelcomeScreen(onContinueWithPhone = { navController.navigate(DetailsDestination) })
             }
@@ -74,7 +82,7 @@ fun App() {
                 )
             }
             composable<OrdersDestination> {
-                OrdersPlaceholderScreen()
+                OrdersPlaceholderScreen(onSignOut = signIn::signOut)
             }
         }
     }

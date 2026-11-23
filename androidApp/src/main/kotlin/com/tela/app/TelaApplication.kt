@@ -1,11 +1,34 @@
 package com.tela.app
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
+import com.tela.app.auth.AuthRepository
 import com.tela.app.di.initKoin
+import org.koin.dsl.module
+import java.lang.ref.WeakReference
 
 class TelaApplication : Application() {
+    private var resumedActivity = WeakReference<Activity>(null)
+
     override fun onCreate() {
         super.onCreate()
-        initKoin()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                resumedActivity = WeakReference(activity)
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+        initKoin(
+            module {
+                single<AuthRepository> { FirebasePhoneAuthRepository { resumedActivity.get() } }
+            }
+        )
     }
 }

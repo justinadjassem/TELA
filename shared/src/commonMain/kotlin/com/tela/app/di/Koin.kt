@@ -1,22 +1,18 @@
 package com.tela.app.di
 
-import com.tela.app.auth.AuthRepository
-import com.tela.app.auth.FakeAuthRepository
 import com.tela.app.feature.signin.SignInViewModel
 import org.koin.core.context.startKoin
+import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-
-val dataModule = module {
-    single<AuthRepository> { FakeAuthRepository() }
-}
 
 val viewModelModule = module {
     viewModelOf(::SignInViewModel)
 }
 
-fun initKoin() {
+/** [platformModule] fournit ce qui dépend de la plateforme, dont l'AuthRepository. */
+fun initKoin(platformModule: Module) {
     startKoin {
-        modules(dataModule, viewModelModule)
+        modules(platformModule, viewModelModule)
     }
 }

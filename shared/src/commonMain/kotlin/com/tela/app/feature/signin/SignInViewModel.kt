@@ -29,10 +29,31 @@ data class SignInState(
 }
 
 class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
-    private val _state = MutableStateFlow(SignInState())
+    private val _state = MutableStateFlow(SignInState(signedIn = auth.signedIn.value))
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
     private var countdown: Job? = null
+
+    init {
+        viewModelScope.launch {
+            auth.signedIn.collect { signedIn ->
+                if (signedIn) {
+                    countdown?.cancel()
+                    val name = _state.value.name.trim()
+                    if (name.isNotEmpty()) auth.updateDisplayName(name)
+                    _state.update { it.copy(signedIn = true, busy = false) }
+                } else {
+                    _state.update { it.copy(signedIn = false) }
+                }
+            }
+        }
+    }
+
+    fun signOut() {
+        countdown?.cancel()
+        _state.value = SignInState()
+        auth.signOut()
+    }
 
     fun onNameChange(value: String) = _state.update { it.copy(name = value.take(60)) }
 
@@ -80,8 +101,9 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
             val result = auth.verifyCode(code)
+            // En cas de succès, c'est auth.signedIn qui fait passer l'état à « connecté ».
             _state.update {
-                if (result == AuthResult.Success) it.copy(busy = false, signedIn = true)
+                if (result == AuthResult.Success) it.copy(busy = false)
                 else it.copy(busy = false, code = "", error = result)
             }
         }
