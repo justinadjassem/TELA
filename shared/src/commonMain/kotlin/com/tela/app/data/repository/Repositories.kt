@@ -1,0 +1,142 @@
+package com.tela.app.data.repository
+
+import com.tela.app.data.Client
+import com.tela.app.data.DefaultCatalog
+import com.tela.app.data.Mappers
+import com.tela.app.data.MeasurementDefinition
+import com.tela.app.data.Order
+import com.tela.app.data.OrderGroup
+import com.tela.app.data.Template
+import com.tela.app.data.Workshop
+import com.tela.app.data.store.Collections
+import com.tela.app.data.store.DocumentStore
+import com.tela.app.data.store.Filter
+import com.tela.app.data.store.Write
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlin.random.Random
+import kotlin.time.Clock
+
+/** Génère des identifiants de document sans attendre le serveur (utile hors connexion). */
+object Ids {
+    private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+    fun newId(): String = buildString(20) { repeat(20) { append(ALPHABET[Random.nextInt(ALPHABET.length)]) } }
+
+    fun now(): Long = Clock.System.now().toEpochMilliseconds()
+}
+
+class WorkshopRepository(private val store: DocumentStore) {
+    fun observeWorkshop(): Flow<Workshop?> = store.observeRoot().map { it?.let(Mappers::workshopFromMap) }
+
+    /**
+     * Crée l'atelier et son catalogue par défaut à la première connexion. Sans effet si l'atelier
+     * existe déjà, sauf pour compléter un nom resté vide.
+     */
+    suspend fun ensureWorkshop(ownerName: String, phoneNumber: String) {
+        val existing = store.getRoot()?.let(Mappers::workshopFromMap)
+        if (existing != null) {
+            if (existing.ownerName.isBlank() && ownerName.isNotBlank()) {
+                store.write(listOf(Write.Set(null, null, Mappers.workshopToMap(existing.copy(ownerName = ownerName)))))
+            }
+            return
+        }
+        val workshop = Workshop(ownerName = ownerName, phoneNumber = phoneNumber, createdAt = Ids.now())
+        store.write(
+            buildList {
+                add(Write.Set(null, null, Mappers.workshopToMap(workshop)))
+                DefaultCatalog.measurements.forEach {
+                    add(Write.Set(Collections.MEASUREMENTS, it.id, Mappers.measurementToMap(it)))
+                }
+                DefaultCatalog.templates.forEach {
+                    add(Write.Set(Collections.TEMPLATES, it.id, Mappers.templateToMap(it)))
+                }
+            }
+        )
+    }
+}
+
+class CatalogRepository(private val store: DocumentStore) {
+    fun observeMeasurements(): Flow<List<MeasurementDefinition>> =
+        store.observeCollection(Collections.MEASUREMENTS).map { docs ->
+            docs.map { Mappers.measurementFromMap(it.id, it.data) }.sortedBy { it.position }
+        }
+
+    fun observeTemplates(): Flow<List<Template>> =
+        store.observeCollection(Collections.TEMPLATES).map { docs ->
+            docs.map { Mappers.templateFromMap(it.id, it.data) }.sortedBy { it.position }
+        }
+
+    fun saveMeasurement(measurement: MeasurementDefinition) =
+        store.write(listOf(Write.Set(Collections.MEASUREMENTS, measurement.id, Mappers.measurementToMap(measurement))))
+
+    fun saveTemplate(template: Template) =
+        store.write(listOf(Write.Set(Collections.TEMPLATES, template.id, Mappers.templateToMap(template))))
+
+    fun deleteTemplate(id: String) = store.write(listOf(Write.Delete(Collections.TEMPLATES, id)))
+}
+
+class ClientRepository(private val store: DocumentStore) {
+    fun observeClients(): Flow<List<Client>> =
+        store.observeCollection(Collections.CLIENTS).map { docs ->
+            docs.map { Mappers.clientFromMap(it.id, it.data) }.sortedBy { it.name.lowercase() }
+        }
+
+    fun observeClient(id: String): Flow<Client?> =
+        store.observeDocument(Collections.CLIENTS, id).map { it?.let { d -> Mappers.clientFromMap(d.id, d.data) } }
+
+    fun saveClient(client: Client) =
+        store.write(listOf(Write.Set(Collections.CLIENTS, client.id, Mappers.clientToMap(client))))
+
+    fun deleteClient(id: String) = store.write(listOf(Write.Delete(Collections.CLIENTS, id)))
+}
+
+class OrderRepository(private val store: DocumentStore) {
+    /** Commandes triées par date de livraison, les commandes sans date en dernier. */
+    fun observeOrders(): Flow<List<Order>> = observe(null)
+
+    fun observeOrdersForClient(clientId: String): Flow<List<Order>> = observe(Filter("clientId", clientId))
+
+    fun observeOrdersForGroup(groupId: String): Flow<List<Order>> = observe(Filter("groupId", groupId))
+
+    fun observeOrder(id: String): Flow<Order?> =
+        store.observeDocument(Collections.ORDERS, id).map { it?.let { d -> Mappers.orderFromMap(d.id, d.data) } }
+
+    fun saveOrder(order: Order) =
+        store.write(listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order))))
+
+    /**
+     * Enregistre la commande et, si demandé, reporte ses mesures ajustées sur la fiche client
+     * (choix « Mettre à jour la fiche client permanente » de l'écran 14). Les deux écritures
+     * sont faites ensemble.
+     */
+    fun saveOrderUpdatingClient(order: Order, client: Client) = store.write(
+        listOf(
+            Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order)),
+            Write.Set(Collections.CLIENTS, client.id, Mappers.clientToMap(client)),
+        )
+    )
+
+    fun deleteOrder(id: String) = store.write(listOf(Write.Delete(Collections.ORDERS, id)))
+
+    private fun observe(filter: Filter?): Flow<List<Order>> =
+        store.observeCollection(Collections.ORDERS, filter).map { docs ->
+            docs.map { Mappers.orderFromMap(it.id, it.data) }
+                .sortedWith(compareBy<Order>({ it.deliveryDate == null }, { it.deliveryDate }, { it.createdAt }))
+        }
+}
+
+class GroupRepository(private val store: DocumentStore) {
+    fun observeGroups(): Flow<List<OrderGroup>> =
+        store.observeCollection(Collections.GROUPS).map { docs ->
+            docs.map { Mappers.groupFromMap(it.id, it.data) }.sortedByDescending { it.createdAt }
+        }
+
+    fun observeGroup(id: String): Flow<OrderGroup?> =
+        store.observeDocument(Collections.GROUPS, id).map { it?.let { d -> Mappers.groupFromMap(d.id, d.data) } }
+
+    fun saveGroup(group: OrderGroup) =
+        store.write(listOf(Write.Set(Collections.GROUPS, group.id, Mappers.groupToMap(group))))
+
+    fun deleteGroup(id: String) = store.write(listOf(Write.Delete(Collections.GROUPS, id)))
+}

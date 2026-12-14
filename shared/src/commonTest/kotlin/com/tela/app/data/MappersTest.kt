@@ -1,0 +1,69 @@
+package com.tela.app.data
+
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class MappersTest {
+    @Test
+    fun orderSurvivesRoundTrip() {
+        val order = Order(
+            id = "o1",
+            clientId = "c1",
+            clientName = "Kossi Agbeko",
+            title = "Kaftan en lainage",
+            templateId = "kaftan",
+            fabric = Fabric("Lainage vert", photoUrl = null, providedByClient = true),
+            measurements = mapOf("tour_poitrine" to 102.0, "tour_cou" to 41.5),
+            adjustedMeasurementIds = setOf("tour_poitrine"),
+            status = OrderStatus.Fitting,
+            fittingDate = LocalDate(2026, 10, 8),
+            deliveryDate = LocalDate(2026, 10, 17),
+            price = 85_000,
+            advance = 40_000,
+            groupId = "g1",
+            groupRole = "Témoin",
+            note = "Coupe près du corps",
+            createdAt = 1_700_000_000_000,
+        )
+        assertEquals(order, Mappers.orderFromMap("o1", Mappers.orderToMap(order)))
+        assertEquals(45_000, order.remainingToPay)
+    }
+
+    @Test
+    fun clientSurvivesRoundTrip() {
+        val client = Client(
+            id = "c1",
+            name = "Kossi Agbeko",
+            phoneNumber = "+22890000000",
+            measurements = mapOf("tour_poitrine" to 101.0),
+            measurementsUpdatedOn = LocalDate(2026, 10, 6),
+            createdAt = 1L,
+        )
+        assertEquals(client, Mappers.clientFromMap("c1", Mappers.clientToMap(client)))
+    }
+
+    @Test
+    fun readingToleratesStoredIntegersAndMissingFields() {
+        // Firestore peut renvoyer un nombre entier (Long) là où l'app a écrit un décimal.
+        val client = Mappers.clientFromMap("c1", mapOf("name" to "Afi", "measurements" to mapOf("tour_cou" to 38L)))
+        assertEquals(38.0, client.measurements["tour_cou"])
+        assertEquals("", client.phoneNumber)
+        assertNull(client.measurementsUpdatedOn)
+
+        val order = Mappers.orderFromMap("o1", mapOf("status" to "inconnu", "deliveryDate" to "pas une date"))
+        assertEquals(OrderStatus.Todo, order.status)
+        assertNull(order.deliveryDate)
+    }
+
+    @Test
+    fun defaultTemplatesOnlyUseCatalogMeasurements() {
+        val ids = DefaultCatalog.measurements.map { it.id }.toSet()
+        assertEquals(15, ids.size)
+        DefaultCatalog.templates.forEach { template ->
+            assertEquals(emptySet(), template.measurementIds.toSet() - ids, "Gabarit ${template.name}")
+        }
+        assertEquals(7, DefaultCatalog.templates.first { it.id == "kaftan" }.measurementIds.size)
+    }
+}

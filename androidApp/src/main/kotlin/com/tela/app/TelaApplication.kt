@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import com.tela.app.auth.AuthRepository
+import com.tela.app.data.store.DocumentStore
 import com.tela.app.di.initKoin
 import org.koin.dsl.module
 import java.lang.ref.WeakReference
@@ -28,6 +29,7 @@ class TelaApplication : Application() {
         initKoin(
             module {
                 single<AuthRepository> { FirebasePhoneAuthRepository { resumedActivity.get() } }
+                single<DocumentStore> { FirestoreDocumentStore() }
             }
         )
     }

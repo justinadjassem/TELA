@@ -16,6 +16,9 @@ interface AuthRepository {
     /** Vérifie le code saisi pour la dernière demande. */
     suspend fun verifyCode(code: String): AuthResult
 
+    /** Numéro de l'utilisateur connecté, au format international ; null si personne n'est connecté. */
+    val currentPhoneNumber: String?
+
     /** Enregistre le nom de l'utilisateur connecté. */
     suspend fun updateDisplayName(name: String)
 

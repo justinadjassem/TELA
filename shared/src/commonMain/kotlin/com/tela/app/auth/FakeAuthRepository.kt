@@ -12,7 +12,11 @@ class FakeAuthRepository : AuthRepository {
     private val _signedIn = MutableStateFlow(false)
     override val signedIn: StateFlow<Boolean> = _signedIn
 
+    private var phoneNumber: String? = null
+    override val currentPhoneNumber: String? get() = phoneNumber.takeIf { _signedIn.value }
+
     override suspend fun requestCode(phoneNumber: String): AuthResult {
+        this.phoneNumber = phoneNumber
         delay(600)
         return AuthResult.Success
     }

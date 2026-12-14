@@ -14,6 +14,8 @@ dependencies {
     implementation(libs.koin.core)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.core)
 }
 
 android {

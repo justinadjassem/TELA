@@ -35,6 +35,8 @@ class FirebasePhoneAuthRepository(
     private val _signedIn = MutableStateFlow(auth.currentUser != null)
     override val signedIn: StateFlow<Boolean> = _signedIn
 
+    override val currentPhoneNumber: String? get() = auth.currentUser?.phoneNumber
+
     private var verificationId: String? = null
     private var lastPhoneNumber: String? = null
     private var resendToken: PhoneAuthProvider.ForceResendingToken? = null

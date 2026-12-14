@@ -1,0 +1,149 @@
+package com.tela.app.data
+
+import kotlinx.datetime.LocalDate
+
+/**
+ * Conversion entre le modèle et les documents enregistrés.
+ *
+ * Les documents ne contiennent que des types simples (texte, nombres, booléens, listes, tables) :
+ * les dates sont des textes ISO (« 2026-10-17 ») et les horodatages des millisecondes.
+ * La lecture tolère les champs absents, pour que d'anciens documents restent lisibles.
+ */
+internal object Mappers {
+    fun workshopToMap(w: Workshop): Map<String, Any?> = mapOf(
+        "ownerName" to w.ownerName,
+        "phoneNumber" to w.phoneNumber,
+        "createdAt" to w.createdAt,
+    )
+
+    fun workshopFromMap(data: Map<String, Any?>) = Workshop(
+        ownerName = data.string("ownerName"),
+        phoneNumber = data.string("phoneNumber"),
+        createdAt = data.long("createdAt"),
+    )
+
+    fun measurementToMap(m: MeasurementDefinition): Map<String, Any?> = mapOf(
+        "name" to m.name,
+        "shortName" to m.shortName,
+        "zone" to m.zone.key,
+        "position" to m.position.toLong(),
+    )
+
+    fun measurementFromMap(id: String, data: Map<String, Any?>) = MeasurementDefinition(
+        id = id,
+        name = data.string("name"),
+        shortName = data.string("shortName").ifEmpty { data.string("name") },
+        zone = BodyZone.fromKey(data["zone"] as? String),
+        position = data.long("position").toInt(),
+    )
+
+    fun templateToMap(t: Template): Map<String, Any?> = mapOf(
+        "name" to t.name,
+        "measurementIds" to t.measurementIds,
+        "position" to t.position.toLong(),
+    )
+
+    fun templateFromMap(id: String, data: Map<String, Any?>) = Template(
+        id = id,
+        name = data.string("name"),
+        measurementIds = data.stringList("measurementIds"),
+        position = data.long("position").toInt(),
+    )
+
+    fun clientToMap(c: Client): Map<String, Any?> = mapOf(
+        "name" to c.name,
+        "phoneNumber" to c.phoneNumber,
+        "note" to c.note,
+        "measurements" to c.measurements,
+        "measurementsUpdatedOn" to c.measurementsUpdatedOn?.toString(),
+        "createdAt" to c.createdAt,
+    )
+
+    fun clientFromMap(id: String, data: Map<String, Any?>) = Client(
+        id = id,
+        name = data.string("name"),
+        phoneNumber = data.string("phoneNumber"),
+        note = data.string("note"),
+        measurements = data.doubleMap("measurements"),
+        measurementsUpdatedOn = data.date("measurementsUpdatedOn"),
+        createdAt = data.long("createdAt"),
+    )
+
+    fun orderToMap(o: Order): Map<String, Any?> = mapOf(
+        "clientId" to o.clientId,
+        "clientName" to o.clientName,
+        "title" to o.title,
+        "templateId" to o.templateId,
+        "fabric" to o.fabric?.let {
+            mapOf("name" to it.name, "photoUrl" to it.photoUrl, "providedByClient" to it.providedByClient)
+        },
+        "measurements" to o.measurements,
+        "adjustedMeasurementIds" to o.adjustedMeasurementIds.toList(),
+        "status" to o.status.key,
+        "fittingDate" to o.fittingDate?.toString(),
+        "deliveryDate" to o.deliveryDate?.toString(),
+        "price" to o.price,
+        "advance" to o.advance,
+        "groupId" to o.groupId,
+        "groupRole" to o.groupRole,
+        "note" to o.note,
+        "createdAt" to o.createdAt,
+    )
+
+    fun orderFromMap(id: String, data: Map<String, Any?>) = Order(
+        id = id,
+        clientId = data.string("clientId"),
+        clientName = data.string("clientName"),
+        title = data.string("title"),
+        templateId = data["templateId"] as? String,
+        fabric = (data["fabric"] as? Map<*, *>)?.let { f ->
+            Fabric(
+                name = f["name"] as? String ?: "",
+                photoUrl = f["photoUrl"] as? String,
+                providedByClient = f["providedByClient"] as? Boolean ?: false,
+            )
+        },
+        measurements = data.doubleMap("measurements"),
+        adjustedMeasurementIds = data.stringList("adjustedMeasurementIds").toSet(),
+        status = OrderStatus.fromKey(data["status"] as? String),
+        fittingDate = data.date("fittingDate"),
+        deliveryDate = data.date("deliveryDate"),
+        price = data.long("price"),
+        advance = data.long("advance"),
+        groupId = data["groupId"] as? String,
+        groupRole = data["groupRole"] as? String,
+        note = data.string("note"),
+        createdAt = data.long("createdAt"),
+    )
+
+    fun groupToMap(g: OrderGroup): Map<String, Any?> = mapOf(
+        "name" to g.name,
+        "payerClientId" to g.payerClientId,
+        "deliveryDate" to g.deliveryDate?.toString(),
+        "createdAt" to g.createdAt,
+    )
+
+    fun groupFromMap(id: String, data: Map<String, Any?>) = OrderGroup(
+        id = id,
+        name = data.string("name"),
+        payerClientId = data["payerClientId"] as? String,
+        deliveryDate = data.date("deliveryDate"),
+        createdAt = data.long("createdAt"),
+    )
+
+    private fun Map<String, Any?>.string(key: String): String = this[key] as? String ?: ""
+
+    private fun Map<String, Any?>.long(key: String): Long = (this[key] as? Number)?.toLong() ?: 0L
+
+    private fun Map<String, Any?>.date(key: String): LocalDate? =
+        (this[key] as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    private fun Map<String, Any?>.stringList(key: String): List<String> =
+        (this[key] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+
+    private fun Map<String, Any?>.doubleMap(key: String): Map<String, Double> =
+        (this[key] as? Map<*, *>)
+            ?.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toDouble() else null }
+            ?.toMap()
+            ?: emptyMap()
+}

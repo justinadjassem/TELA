@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.tela.app.auth.AuthRepository
 import com.tela.app.auth.AuthResult
 import com.tela.app.auth.PhoneRules
+import com.tela.app.data.repository.WorkshopRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +30,10 @@ data class SignInState(
         get() = !busy && name.isNotBlank() && phoneDigits.length == PhoneRules.NATIONAL_LENGTH
 }
 
-class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
+class SignInViewModel(
+    private val auth: AuthRepository,
+    private val workshops: WorkshopRepository,
+) : ViewModel() {
     private val _state = MutableStateFlow(SignInState(signedIn = auth.signedIn.value))
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
@@ -41,6 +46,15 @@ class SignInViewModel(private val auth: AuthRepository) : ViewModel() {
                     countdown?.cancel()
                     val name = _state.value.name.trim()
                     if (name.isNotEmpty()) auth.updateDisplayName(name)
+                    // Crée l'atelier et son catalogue à la première connexion ; sans effet ensuite.
+                    try {
+                        workshops.ensureWorkshop(name, auth.currentPhoneNumber.orEmpty())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Atelier illisible (hors connexion sur un nouveau téléphone, par exemple) :
+                        // nouvel essai au prochain lancement.
+                    }
                     _state.update { it.copy(signedIn = true, busy = false) }
                 } else {
                     _state.update { it.copy(signedIn = false) }

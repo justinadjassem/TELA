@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Chaque atelier ne lit et n'écrit que ses propres données, rangées sous workshops/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /workshops/{workshopId} {
+      allow read, write: if request.auth != null && request.auth.uid == workshopId;
+
+      match /{collection}/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == workshopId
+          && collection in ['measurements', 'templates', 'clients', 'orders', 'groups'];
+      }
+    }
+  }
+}

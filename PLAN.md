@@ -48,10 +48,14 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 3. Données
 
-- [ ] Modèle : atelier, client, catalogue de 15 mesures, gabarit, commande, groupe et membres
-- [ ] Firestore avec cache hors ligne, derrière des interfaces de dépôt
-- [ ] Règles de sécurité : chaque atelier ne voit que ses propres données
-- [ ] Catalogue de mesures et gabarits par défaut créés à l'inscription
+- [x] Modèle : atelier, client, catalogue de 15 mesures, gabarit, commande, groupe et membres
+- [x] Stockage abstrait (`DocumentStore`) : Firestore sur Android, version en mémoire pour iOS et les tests
+- [x] Catalogue de 15 mesures et 5 gabarits (Kaftan, Robe, Veste, Pantalon, Jupe) créés à la première connexion
+- [x] Règles de sécurité rédigées dans `firestore.rules` : chaque atelier ne voit que ses propres données
+- [x] Tests unitaires du modèle et des dépôts (7 tests)
+- [ ] Créer la base Firestore dans la console et y publier `firestore.rules`
+- [ ] Essai réel sur l'émulateur : atelier et catalogue bien écrits dans Firestore
+- [ ] Valider le catalogue par défaut avec un couturier (noms, mesures de chaque gabarit)
 
 ## 4. Navigation principale
 
@@ -121,3 +125,4 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 |---|---|
 | 2026-11-16 | Projet initialisé ; thème et écrans de connexion 01 à 03 avec connexion simulée |
 | 2026-11-21 | Firebase Phone Auth branché sur Android et testé de bout en bout avec un numéro de test ; plan de travail créé |
+| 2026-11-23 | Étape 3 : modèle de données, Firestore et catalogue par défaut ; en attente de la création de la base Firestore |
