@@ -19,6 +19,15 @@ interface AuthRepository {
     /** Numéro de l'utilisateur connecté, au format international ; null si personne n'est connecté. */
     val currentPhoneNumber: String?
 
+    /** Nom de l'utilisateur connecté (fourni par Google, ou saisi à l'écran 02) ; null si inconnu. */
+    val currentDisplayName: String?
+
+    /** Vrai si la connexion Google est disponible sur cet appareil et configurée dans Firebase. */
+    val googleSignInAvailable: Boolean
+
+    /** Ouvre le choix du compte Google et connecte l'utilisateur. */
+    suspend fun signInWithGoogle(): AuthResult
+
     /** Enregistre le nom de l'utilisateur connecté. */
     suspend fun updateDisplayName(name: String)
 
@@ -31,6 +40,14 @@ enum class AuthResult {
     InvalidPhoneNumber,
     TooManyRequests,
     NetworkError,
+    /** Firebase refuse d'envoyer le SMS : facturation inactive, pays non autorisé, quota du projet atteint. */
+    SmsUnavailable,
+    /** Firebase n'a pas pu vérifier que la demande vient de l'app (Play Integrity, reCAPTCHA). */
+    AppNotVerified,
+    /** Aucun compte Google sur le téléphone. */
+    NoGoogleAccount,
+    /** L'utilisateur a fermé la fenêtre (choix du compte Google, par exemple) : rien à afficher. */
+    Cancelled,
     UnknownError,
 }
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Écran de démarrage : l'icône sur le fond de l'app (fond/surface). -->
+    <style name="Theme.Tela.Splash" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/tela_surface</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/tela_accent</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Tela</item>
+    </style>
+
+    <style name="Theme.Tela" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tela_surface</item>
+    </style>
+</resources>

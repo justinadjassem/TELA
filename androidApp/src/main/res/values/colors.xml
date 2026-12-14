@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Repris de TelaColors (fond/surface, fond/accent). -->
+    <color name="tela_surface">#FFFFFF</color>
+    <color name="tela_accent">#F5A300</color>
+</resources>

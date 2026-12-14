@@ -25,6 +25,7 @@ data class SignInState(
     /** Passe à vrai une fois le code envoyé : l'écran de saisie du code peut s'ouvrir. */
     val codeSent: Boolean = false,
     val signedIn: Boolean = false,
+    val googleAvailable: Boolean = false,
 ) {
     val canRequestCode: Boolean
         get() = !busy && name.isNotBlank() && phoneDigits.length == PhoneRules.NATIONAL_LENGTH
@@ -34,7 +35,9 @@ class SignInViewModel(
     private val auth: AuthRepository,
     private val workshops: WorkshopRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SignInState(signedIn = auth.signedIn.value))
+    private val _state = MutableStateFlow(
+        SignInState(signedIn = auth.signedIn.value, googleAvailable = auth.googleSignInAvailable)
+    )
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
     private var countdown: Job? = null
@@ -44,8 +47,10 @@ class SignInViewModel(
             auth.signedIn.collect { signedIn ->
                 if (signedIn) {
                     countdown?.cancel()
-                    val name = _state.value.name.trim()
-                    if (name.isNotEmpty()) auth.updateDisplayName(name)
+                    // Le nom saisi à l'écran 02, sinon celui du compte Google.
+                    val typed = _state.value.name.trim()
+                    if (typed.isNotEmpty()) auth.updateDisplayName(typed)
+                    val name = typed.ifEmpty { auth.currentDisplayName.orEmpty() }
                     // Crée l'atelier et son catalogue à la première connexion ; sans effet ensuite.
                     try {
                         workshops.ensureWorkshop(name, auth.currentPhoneNumber.orEmpty())
@@ -65,9 +70,22 @@ class SignInViewModel(
 
     fun signOut() {
         countdown?.cancel()
-        _state.value = SignInState()
+        _state.value = SignInState(googleAvailable = auth.googleSignInAvailable)
         auth.signOut()
     }
+
+    fun signInWithGoogle() {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val result = auth.signInWithGoogle()
+            // En cas de succès, c'est auth.signedIn qui fait passer l'état à « connecté ».
+            _state.update { it.copy(busy = result == AuthResult.Success, error = result.takeIf { r -> r != AuthResult.Success }) }
+        }
+    }
+
+    /** Efface l'erreur affichée quand on change d'écran. */
+    fun clearError() = _state.update { it.copy(error = null) }
 
     fun onNameChange(value: String) = _state.update { it.copy(name = value.take(60)) }
 

@@ -12,7 +12,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Plateformes | Android et iOS, en Kotlin Multiplatform et Compose Multiplatform |
 | Périmètre v1 | Téléphone seul ; tablette et stylet plus tard, bien qu'ils soient maquettés |
 | Backend | Firebase (Authentication, Firestore, Storage) |
-| Connexion | Numéro de téléphone + code SMS via Firebase Phone Auth (à réévaluer avant le lancement, voir étape 12) |
+| Connexion | Numéro de téléphone + code SMS via Firebase Phone Auth (à réévaluer avant le lancement, voir étape 12) ; Google en complément ; Apple avec iOS |
+| Région Firestore | `europe-west1` (Belgique), la plus proche en latence depuis Lomé |
 | Pays | Togo (+228, 8 chiffres) pour commencer |
 | Identifiant de l'app | `com.tela.app` |
 
@@ -21,6 +22,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - **Firebase sur iOS :** passer par la bibliothèque communautaire GitLive, ou appeler le SDK iOS depuis Swift ? À trancher à l'étape 11.
 - **Mac pour iOS :** il faut un Mac ou une intégration continue macOS (GitHub Actions) pour compiler et publier l'app iOS.
 - **Écran 20 « Nouveau client » :** trois variantes dans la maquette, dont une à corriger (sous-titres copiés-collés). Laquelle est la bonne ?
+- **Écran 01, nouvelle version :** des cadres 01 et 02 hors de la section « Mobile » montrent une autre piste (photo de couturière, « Créer un compte / Me connecter », accent violet). Décision du 2026-12-14 : on garde la version pagne + orange.
+- **Icône définitive :** à dessiner dans Figma (page Assets) pour remplacer la version provisoire.
 - **Codes SMS :** la maquette montre 4 cases, Firebase envoie 6 chiffres. L'app affiche 6 cases ; à reporter dans la maquette.
 
 ---
@@ -30,21 +33,21 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - [x] Projet Kotlin Multiplatform (modules `shared`, `androidApp`, projet Xcode `iosApp`)
 - [x] Thème : couleurs, typographie Instrument Sans, mode clair
 - [x] Composants de base : boutons, en-tête retour, encart conseil
-- [ ] Couleurs du mode sombre reprises des variables Figma (actuellement estimées)
-- [ ] Icône de l'application et écran de démarrage
+- [x] Couleurs clair et sombre reprises des variables Figma (collections « TELA V2 » et « TELA V2 · Sombre »), jetons complets pour les écrans suivants
+- [~] Icône et écran de démarrage (Android et iOS) : version provisoire « T » noir sur orange, absente de la maquette ; régénérer les images avec `swift tools/AppIcon.swift`
 
 ## 2. Connexion — écrans 01 à 03
 
 - [x] 01 Connexion, 02 Vos coordonnées, 03 Code SMS
 - [x] Firebase Phone Auth branché sur Android, avec lecture automatique du SMS
 - [x] Test de bout en bout avec le numéro de test +228 90 00 00 00 : connexion, session conservée au redémarrage, déconnexion
-- [x] Empreintes SHA-1 / SHA-256 de debug déclarées et Togo autorisé dans les régions SMS
+- [x] Empreintes SHA-1 / SHA-256 de debug déclarées (dont celle du Mac actuel, `FF:DE:87…`) et Togo autorisé dans les régions SMS
 - [ ] Activer le forfait Blaze pour envoyer de vrais SMS (aujourd'hui : erreur BILLING_NOT_ENABLED)
-- [ ] Message d'erreur clair quand Firebase refuse l'envoi (aujourd'hui : message générique)
-- [ ] Photo de pagne en fond de l'écran 01 (à exporter depuis Figma)
-- [ ] Profil de l'atelier enregistré dans Firestore à la première connexion
-- [ ] Connexion Google
-- [ ] Connexion Apple (obligatoire sur l'App Store si Google est proposé)
+- [x] Message d'erreur clair quand Firebase refuse l'envoi (facturation, région, quota) ou ne peut pas vérifier l'app
+- [x] Photo de pagne (ciseaux et mètre) en fond de l'écran 01, exportée depuis Figma
+- [x] Profil de l'atelier enregistré dans Firestore à la première connexion, vérifié sur le serveur
+- [x] Connexion Google (Credential Manager) : testée de bout en bout sur l'émulateur, session conservée au redémarrage
+- [ ] Connexion Apple (obligatoire sur l'App Store si Google est proposé) : reportée à l'étape 11, avec Firebase iOS
 
 ## 3. Données
 
@@ -53,8 +56,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - [x] Catalogue de 15 mesures et 5 gabarits (Kaftan, Robe, Veste, Pantalon, Jupe) créés à la première connexion
 - [x] Règles de sécurité rédigées dans `firestore.rules` : chaque atelier ne voit que ses propres données
 - [x] Tests unitaires du modèle et des dépôts (7 tests)
-- [ ] Créer la base Firestore dans la console et y publier `firestore.rules`
-- [ ] Essai réel sur l'émulateur : atelier et catalogue bien écrits dans Firestore
+- [x] Base Firestore créée et `firestore.rules` publiées : un compte lit son atelier, l'atelier d'un autre compte et toute écriture hors `workshops` sont refusés
+- [x] Essai réel sur l'émulateur : atelier, 15 mesures et 5 gabarits bien écrits dans Firestore
 - [ ] Valider le catalogue par défaut avec un couturier (noms, mesures de chaque gabarit)
 
 ## 4. Navigation principale
@@ -125,4 +128,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 |---|---|
 | 2026-11-16 | Projet initialisé ; thème et écrans de connexion 01 à 03 avec connexion simulée |
 | 2026-11-21 | Firebase Phone Auth branché sur Android et testé de bout en bout avec un numéro de test ; plan de travail créé |
-| 2026-11-23 | Étape 3 : modèle de données, Firestore et catalogue par défaut ; en attente de la création de la base Firestore |
+| 2026-12-14 | Étape 3 : modèle de données, Firestore et catalogue par défaut ; en attente de la création de la base Firestore |
+| 2026-12-14 | Étape 2 : messages d'erreur Firebase précis, connexion Google côté code ; connexion Apple reportée à l'étape 11 |
+| 2026-12-14 | Étape 1 : couleurs Figma clair/sombre, icône et écran de démarrage provisoires ; photo de pagne sur l'écran 01 |
+| 2026-12-14 | Étape 3 validée contre le vrai Firestore ; connexion Google activée côté console |
+| 2026-12-14 | Connexion Google validée sur l'émulateur après ajout de l'empreinte SHA-1 de la clé de debug actuelle |

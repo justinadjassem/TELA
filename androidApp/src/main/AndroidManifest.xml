@@ -10,7 +10,7 @@
         android:name=".TelaApplication"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.Tela.Splash">
         <activity
             android:exported="true"
             android:screenOrientation="portrait"

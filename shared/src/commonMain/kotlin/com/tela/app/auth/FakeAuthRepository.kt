@@ -28,6 +28,12 @@ class FakeAuthRepository : AuthRepository {
         return AuthResult.Success
     }
 
+    override val currentDisplayName: String? get() = null
+
+    override val googleSignInAvailable: Boolean get() = false
+
+    override suspend fun signInWithGoogle(): AuthResult = AuthResult.UnknownError
+
     override suspend fun updateDisplayName(name: String) = Unit
 
     override fun signOut() {

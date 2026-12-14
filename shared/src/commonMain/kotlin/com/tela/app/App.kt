@@ -62,7 +62,14 @@ fun App() {
         }
         NavHost(navController = navController, startDestination = startDestination) {
             composable<WelcomeDestination> {
-                WelcomeScreen(onContinueWithPhone = { navController.navigate(DetailsDestination) })
+                WelcomeScreen(
+                    state = state,
+                    onContinueWithPhone = {
+                        signIn.clearError()
+                        navController.navigate(DetailsDestination)
+                    },
+                    onContinueWithGoogle = signIn::signInWithGoogle,
+                )
             }
             composable<DetailsDestination> {
                 DetailsScreen(
@@ -70,7 +77,10 @@ fun App() {
                     onNameChange = signIn::onNameChange,
                     onPhoneChange = signIn::onPhoneChange,
                     onSubmit = signIn::requestCode,
-                    onBack = { navController.popBackStack() },
+                    onBack = {
+                        signIn.clearError()
+                        navController.popBackStack()
+                    },
                 )
             }
             composable<CodeDestination> {

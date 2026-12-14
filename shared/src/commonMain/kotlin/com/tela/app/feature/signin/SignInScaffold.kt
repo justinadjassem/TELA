@@ -24,6 +24,9 @@ import com.tela.app.resources.error_code_invalid
 import com.tela.app.resources.error_generic
 import com.tela.app.resources.error_network
 import com.tela.app.resources.error_phone_invalid
+import com.tela.app.resources.error_app_not_verified
+import com.tela.app.resources.error_sms_unavailable
+import com.tela.app.resources.error_google_unavailable
 import com.tela.app.resources.error_too_many
 import com.tela.app.resources.signin_header
 import com.tela.app.theme.TelaTheme
@@ -65,11 +68,14 @@ internal fun SignInScaffold(
 @Composable
 internal fun AuthErrorText(error: AuthResult?, modifier: Modifier = Modifier) {
     val message = when (error) {
-        null, AuthResult.Success -> return
+        null, AuthResult.Success, AuthResult.Cancelled -> return
         AuthResult.InvalidCode -> stringResource(Res.string.error_code_invalid)
         AuthResult.InvalidPhoneNumber -> stringResource(Res.string.error_phone_invalid)
         AuthResult.TooManyRequests -> stringResource(Res.string.error_too_many)
         AuthResult.NetworkError -> stringResource(Res.string.error_network)
+        AuthResult.SmsUnavailable -> stringResource(Res.string.error_sms_unavailable)
+        AuthResult.AppNotVerified -> stringResource(Res.string.error_app_not_verified)
+        AuthResult.NoGoogleAccount -> stringResource(Res.string.error_google_unavailable)
         AuthResult.UnknownError -> stringResource(Res.string.error_generic)
     }
     BasicText(message, modifier, style = TelaTheme.typography.label13.copy(color = TelaTheme.colors.textPrimary))

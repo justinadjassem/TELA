@@ -29,6 +29,9 @@
     <string name="error_phone_invalid">Ce numéro n’est pas valide. Vérifiez-le et réessayez.</string>
     <string name="error_too_many">Trop d’essais. Patientez un moment avant de réessayer.</string>
     <string name="error_network">Pas de réseau. Réessayez quand la connexion revient.</string>
+    <string name="error_sms_unavailable">L’envoi de SMS est momentanément indisponible. Réessayez plus tard, ou connectez-vous avec Google.</string>
+    <string name="error_app_not_verified">Impossible de vérifier l’application. Mettez à jour Google Play et l’app, puis réessayez.</string>
+    <string name="error_google_unavailable">Aucun compte Google sur ce téléphone. Ajoutez-en un dans les réglages, ou continuez avec un numéro.</string>
     <string name="error_generic">Quelque chose n’a pas marché. Réessayez.</string>
 
     <string name="action_back">Retour</string>

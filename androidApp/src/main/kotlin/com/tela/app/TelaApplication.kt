@@ -28,7 +28,7 @@ class TelaApplication : Application() {
         })
         initKoin(
             module {
-                single<AuthRepository> { FirebasePhoneAuthRepository { resumedActivity.get() } }
+                single<AuthRepository> { FirebaseAuthRepository(this@TelaApplication) { resumedActivity.get() } }
                 single<DocumentStore> { FirestoreDocumentStore() }
             }
         )
