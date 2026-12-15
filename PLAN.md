@@ -62,8 +62,10 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 4. Navigation principale
 
-- [ ] Barre flottante à 4 onglets (Commandes, Clients, Gabarits, Réglages) et bouton Recherche
-- [ ] Dégradé de bas d'écran sous la barre
+- [x] Barre flottante à 4 onglets (Commandes, Clients, Gabarits, Réglages) et bouton Recherche, icônes reprises de Figma
+- [x] Dégradé de bas d'écran sous la barre
+- [x] « Retour » depuis un onglet ramène aux Commandes ; chaque onglet garde son état
+- [x] Écrans provisoires pour chaque onglet et pour la recherche ; déconnexion déplacée dans Réglages
 
 ## 5. Clients — écrans 19 à 22
 
@@ -133,3 +135,4 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | 2026-12-14 | Étape 1 : couleurs Figma clair/sombre, icône et écran de démarrage provisoires ; photo de pagne sur l'écran 01 |
 | 2026-12-14 | Étape 3 validée contre le vrai Firestore ; connexion Google activée côté console |
 | 2026-12-14 | Connexion Google validée sur l'émulateur après ajout de l'empreinte SHA-1 de la clé de debug actuelle |
+| 2026-12-15 | Étape 4 : navigation principale, testée sur l'émulateur en clair et en sombre |

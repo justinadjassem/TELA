@@ -1,0 +1,86 @@
+package com.tela.app.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.unit.dp
+
+/**
+ * Icônes au trait de la maquette (page « Composants V2 »). Les tracés sont repris tels quels
+ * des exports SVG Figma ; la couleur est appliquée à l'affichage avec [TelaIcon].
+ */
+object TelaIcons {
+    val Orders: ImageVector by lazy {
+        strokeIcon(
+            "Commandes", 22f, 1.55833f,
+            "M6.87492 4.125H15.1249C16.3906 4.125 17.4166 5.15101 17.4166 6.41667V16.5C17.4166 17.7657 16.3906 18.7917 15.1249 18.7917H6.87492C5.60927 18.7917 4.58325 17.7657 4.58325 16.5V6.41667C4.58325 5.15101 5.60927 4.125 6.87492 4.125Z",
+            "M8.25 10.5417H13.75M8.25 14.2083H11.9167M8.25 3.20834H13.75V5.95834H8.25V3.20834Z",
+        )
+    }
+
+    val Clients: ImageVector by lazy {
+        strokeIcon(
+            "Clients", 22f, 1.55833f,
+            "M12.3749 7.33333C12.3749 9.10525 10.9385 10.5417 9.16659 10.5417C7.39467 10.5417 5.95825 9.10525 5.95825 7.33333C5.95825 5.56142 7.39467 4.125 9.16659 4.125C10.9385 4.125 12.3749 5.56142 12.3749 7.33333Z",
+            "M3.20825 17.875V16.9583C3.20825 15.9859 3.59456 15.0532 4.28219 14.3656C4.96983 13.678 5.90246 13.2917 6.87492 13.2917H11.4583C12.4307 13.2917 13.3633 13.678 14.051 14.3656C14.7386 15.0532 15.1249 15.9859 15.1249 16.9583V17.875M14.6666 4.39999C15.2346 4.65164 15.7173 5.06278 16.0561 5.58349C16.395 6.1042 16.5753 6.71208 16.5753 7.33333C16.5753 7.95457 16.395 8.56245 16.0561 9.08316C15.7173 9.60387 15.2346 10.015 14.6666 10.2667M18.7916 17.875V16.9583C18.7901 16.2292 18.5713 15.5171 18.1631 14.9129C17.7549 14.3088 17.1758 13.8401 16.4999 13.5667",
+        )
+    }
+
+    val Templates: ImageVector by lazy {
+        strokeIcon(
+            "Gabarits", 22f, 1.55833f,
+            "M4.125 7.33333H17.875C18.6344 7.33333 19.25 7.94894 19.25 8.70833V13.2917C19.25 14.0511 18.6344 14.6667 17.875 14.6667H4.125C3.36561 14.6667 2.75 14.0511 2.75 13.2917V8.70833C2.75 7.94894 3.36561 7.33333 4.125 7.33333Z",
+            "M6.41675 7.33333V10.0833M10.0834 7.33333V11.4583M13.7501 7.33333V10.0833",
+        )
+    }
+
+    val Settings: ImageVector by lazy {
+        strokeIcon(
+            "Réglages", 22f, 1.55833f,
+            "M3.66675 6.41667H11.9167M16.5001 6.41667H18.3334M3.66675 15.5833H6.41675M11.0001 15.5833H18.3334",
+            "M16.5001 6.41667C16.5001 7.68232 15.4741 8.70833 14.2084 8.70833C12.9428 8.70833 11.9167 7.68232 11.9167 6.41667C11.9167 5.15101 12.9428 4.125 14.2084 4.125C15.4741 4.125 16.5001 5.15101 16.5001 6.41667Z",
+            "M11.0001 15.5833C11.0001 16.849 9.97407 17.875 8.70841 17.875C7.44276 17.875 6.41675 16.849 6.41675 15.5833C6.41675 14.3177 7.44276 13.2917 8.70841 13.2917C9.97407 13.2917 11.0001 14.3177 11.0001 15.5833Z",
+        )
+    }
+
+    val Search: ImageVector by lazy {
+        strokeIcon(
+            "Recherche", 24f, 1.8f,
+            "M17.5 11C17.5 14.5899 14.5899 17.5 11 17.5C7.41015 17.5 4.5 14.5899 4.5 11C4.5 7.41015 7.41015 4.5 11 4.5C14.5899 4.5 17.5 7.41015 17.5 11Z",
+            "M16 16L20 20",
+        )
+    }
+}
+
+private fun strokeIcon(name: String, size: Float, strokeWidth: Float, vararg paths: String): ImageVector =
+    ImageVector.Builder(name, size.dp, size.dp, size, size).apply {
+        paths.forEach { d ->
+            addPath(
+                pathData = PathParser().parsePathString(d).toNodes(),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = strokeWidth,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()
+
+/** Affiche une icône [TelaIcons] dans la couleur voulue, à sa taille d'origine. */
+@Composable
+fun TelaIcon(icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
+    Image(
+        rememberVectorPainter(icon),
+        contentDescription = null,
+        modifier = modifier.size(icon.defaultWidth, icon.defaultHeight),
+        colorFilter = ColorFilter.tint(color),
+    )
+}

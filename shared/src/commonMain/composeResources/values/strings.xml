@@ -36,7 +36,12 @@
 
     <string name="action_back">Retour</string>
 
-    <!-- 04 Commandes (provisoire) -->
-    <string name="orders_title">Commandes</string>
+    <!-- Navigation principale -->
+    <string name="tab_orders">Commandes</string>
+    <string name="tab_clients">Clients</string>
+    <string name="tab_templates">Gabarits</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="tab_search">Recherche</string>
+    <string name="coming_soon">Bientôt disponible.</string>
     <string name="action_sign_out">Se déconnecter</string>
 </resources>
