@@ -59,10 +59,62 @@ object TelaIcons {
             "M16 16L20 20",
         )
     }
+
+    // Icônes ci-dessous redessinées d'après les captures de la maquette (Figma indisponible) :
+    // même trait arrondi, à vérifier contre les composants quand la maquette sera relisible.
+
+    val SearchSmall: ImageVector by lazy {
+        strokeIcon("Recherche/18", 18f, 1.5f, "M13.125 8.25A4.875 4.875 0 1 1 3.375 8.25A4.875 4.875 0 1 1 13.125 8.25Z", "M12 12L15 15")
+    }
+
+    val Plus: ImageVector by lazy { strokeIcon("Plus/20", 20f, 1.6f, "M10 4.5V15.5M4.5 10H15.5") }
+
+    val ChevronRight: ImageVector by lazy { strokeIcon("Chevron droit/18", 18f, 1.5f, "M7 4.5L11.5 9L7 13.5") }
+
+    val Check: ImageVector by lazy { strokeIcon("Coche/14", 14f, 1.8f, "M3.5 7.3L5.9 9.6L10.5 4.6") }
+
+    /** Groupe de personnes (même tracé que l'onglet Clients, en 20). */
+    val Group: ImageVector by lazy {
+        strokeIcon(
+            "Groupe/20", 20f, 22f, 1.55833f,
+            "M12.3749 7.33333C12.3749 9.10525 10.9385 10.5417 9.16659 10.5417C7.39467 10.5417 5.95825 9.10525 5.95825 7.33333C5.95825 5.56142 7.39467 4.125 9.16659 4.125C10.9385 4.125 12.3749 5.56142 12.3749 7.33333Z",
+            "M3.20825 17.875V16.9583C3.20825 15.9859 3.59456 15.0532 4.28219 14.3656C4.96983 13.678 5.90246 13.2917 6.87492 13.2917H11.4583C12.4307 13.2917 13.3633 13.678 14.051 14.3656C14.7386 15.0532 15.1249 15.9859 15.1249 16.9583V17.875M14.6666 4.39999C15.2346 4.65164 15.7173 5.06278 16.0561 5.58349C16.395 6.1042 16.5753 6.71208 16.5753 7.33333C16.5753 7.95457 16.395 8.56245 16.0561 9.08316C15.7173 9.60387 15.2346 10.015 14.6666 10.2667M18.7916 17.875V16.9583C18.7901 16.2292 18.5713 15.5171 18.1631 14.9129C17.7549 14.3088 17.1758 13.8401 16.4999 13.5667",
+        )
+    }
+
+    /** Carnet de contacts : carnet à onglets avec une silhouette. */
+    val ContactBook: ImageVector by lazy {
+        strokeIcon(
+            "Carnet de contacts/20", 20f, 24f, 1.8f,
+            "M8 3H17A2 2 0 0 1 19 5V19A2 2 0 0 1 17 21H8A2 2 0 0 1 6 19V5A2 2 0 0 1 8 3Z",
+            "M4 7.5H6M4 12H6M4 16.5H6",
+            "M12.5 11.5A2.25 2.25 0 1 0 12.5 7A2.25 2.25 0 1 0 12.5 11.5Z",
+            "M9.25 16.5A3.25 3.25 0 0 1 15.75 16.5",
+        )
+    }
+
+    val Phone: ImageVector by lazy {
+        strokeIcon(
+            "Téléphone/18", 18f, 24f, 1.9f,
+            "M21 16.4V19.4A2 2 0 0 1 18.82 21.4A19.8 19.8 0 0 1 10.19 18.33A19.5 19.5 0 0 1 4.19 12.33A19.8 19.8 0 0 1 1.12 3.66A2 2 0 0 1 3.11 1.5H6.11A2 2 0 0 1 8.11 3.22C8.24 4.18 8.47 5.12 8.81 6.03A2 2 0 0 1 8.36 8.14L7.09 9.41A16 16 0 0 0 13.09 15.41L14.36 14.14A2 2 0 0 1 16.47 13.69C17.38 14.03 18.32 14.26 19.28 14.39A2 2 0 0 1 21 16.4Z",
+        )
+    }
+
+    val Pencil: ImageVector by lazy {
+        strokeIcon(
+            "Crayon/22", 22f, 24f, 1.7f,
+            "M16.5 3.5A2.12 2.12 0 0 1 19.5 6.5L7.5 18.5L3.5 19.5L4.5 15.5Z",
+            "M14.5 5.5L17.5 8.5",
+        )
+    }
 }
 
 private fun strokeIcon(name: String, size: Float, strokeWidth: Float, vararg paths: String): ImageVector =
-    ImageVector.Builder(name, size.dp, size.dp, size, size).apply {
+    strokeIcon(name, size, size, strokeWidth, *paths)
+
+/** [viewport] : taille du repère des tracés ; l'icône s'affiche en [size] dp. */
+private fun strokeIcon(name: String, size: Float, viewport: Float, strokeWidth: Float, vararg paths: String): ImageVector =
+    ImageVector.Builder(name, size.dp, size.dp, viewport, viewport).apply {
         paths.forEach { d ->
             addPath(
                 pathData = PathParser().parsePathString(d).toNodes(),

@@ -65,4 +65,31 @@ object PhoneRules {
     fun international(digits: String): String = COUNTRY_PREFIX + digits
 
     fun formatInternational(digits: String): String = "$COUNTRY_PREFIX ${formatNational(digits)}"
+
+    /**
+     * Ramène un numéro saisi n'importe comment (« 90 00 00 00 », « +228 90-00-00-00 »,
+     * « 0022890000000 ») au format international +228XXXXXXXX ; null si ce n'est pas un
+     * numéro togolais.
+     */
+    fun normalize(raw: String): String? {
+        val trimmed = raw.trim()
+        var digits = trimmed.filter(Char::isDigit)
+        if (trimmed.startsWith("00") || (!trimmed.startsWith("+") && digits.startsWith("00"))) digits = digits.drop(2)
+        val country = COUNTRY_PREFIX.drop(1)
+        return when {
+            digits.length == NATIONAL_LENGTH && !trimmed.startsWith("+") -> COUNTRY_PREFIX + digits
+            digits.length == country.length + NATIONAL_LENGTH && digits.startsWith(country) -> "+$digits"
+            else -> null
+        }
+    }
+
+    /** +22890000000 → 90000000 ; vide si le numéro n'est pas togolais. */
+    fun nationalDigits(international: String): String =
+        international.takeIf { it.startsWith(COUNTRY_PREFIX) }?.drop(COUNTRY_PREFIX.length).orEmpty()
+
+    /** Affichage d'un numéro enregistré : « +228 90 00 00 00 », ou tel quel s'il est étranger. */
+    fun display(international: String): String {
+        val national = nationalDigits(international)
+        return if (national.length == NATIONAL_LENGTH) formatInternational(national) else international
+    }
 }

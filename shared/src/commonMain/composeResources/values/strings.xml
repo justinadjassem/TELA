@@ -44,4 +44,70 @@
     <string name="tab_search">Recherche</string>
     <string name="coming_soon">Bientôt disponible.</string>
     <string name="action_sign_out">Se déconnecter</string>
+
+    <!-- 19 Clients -->
+    <string name="clients_add">Ajouter un client</string>
+    <string name="clients_empty">Aucun client pour l’instant. Touchez + pour ajouter votre premier client.</string>
+    <string name="clients_order_line">%1$s · %2$s</string>
+
+    <!-- 20 Nouveau client -->
+    <string name="new_client_header">Nouveau client</string>
+    <string name="new_client_header_order">Nouvelle commande</string>
+    <string name="new_client_step">Nouveau client</string>
+    <string name="new_client_step_sheet">Fiche</string>
+    <string name="new_client_title">Qui est votre client ?</string>
+    <string name="new_client_import">Importer depuis mes contacts</string>
+    <string name="new_client_import_hint">Nom et numéro remplis d’un coup</string>
+    <string name="new_client_or_type">ou saisir</string>
+    <string name="new_client_name_placeholder">Kossi Agbeko</string>
+    <string name="new_client_phone_label">Téléphone</string>
+    <string name="action_save">Enregistrer</string>
+
+    <!-- 21 Depuis les contacts -->
+    <string name="contacts_step">Contacts</string>
+    <string name="contacts_title">Choisir un contact</string>
+    <string name="contacts_search">Rechercher un nom ou un numéro</string>
+    <string name="contacts_already_client">Déjà client</string>
+    <string name="contacts_use">Utiliser ce contact</string>
+    <string name="contacts_loading">Chargement des contacts…</string>
+    <string name="contacts_empty">Aucun contact avec un numéro de téléphone.</string>
+    <string name="contacts_no_match">Aucun contact ne correspond.</string>
+    <string name="contacts_denied">TELA n’a pas accès à vos contacts. Autorisez-le dans les réglages du téléphone, ou revenez en arrière pour saisir le client à la main.</string>
+    <string name="contacts_retry">Réessayer</string>
+
+    <!-- 20 Que voulez-vous faire ? -->
+    <string name="next_title">Que voulez-vous faire ?</string>
+    <string name="next_measure">Prendre les mesures du client</string>
+    <string name="next_measure_hint">Ses mesures se prennent juste après</string>
+    <string name="next_order">Passer une commande pour ce client</string>
+    <string name="next_order_hint">Modèle, tissu, livraison et prix</string>
+    <string name="next_group">Passer une commande de groupe</string>
+    <string name="next_group_hint">Mariage, cérémonie, uniformes</string>
+
+    <!-- 22 Fiche client -->
+    <string name="client_step">Client</string>
+    <string name="client_call">Appeler</string>
+    <string name="client_all_templates">Toutes</string>
+    <string name="client_edit_measurements">Modifier</string>
+    <string name="client_no_measurements">Aucune mesure prise pour l’instant.</string>
+    <string name="client_units">En centimètres</string>
+    <string name="client_units_updated">En centimètres · mises à jour le %1$s</string>
+    <string name="client_current_order">Commande en cours</string>
+    <string name="client_order_delivery">Livraison %1$s</string>
+    <string name="client_order_remaining">reste %1$s</string>
+    <string name="client_note_placeholder">Ajouter une note : préférences, particularités…</string>
+    <string name="client_new_order">Nouvelle commande</string>
+
+    <!-- Saisie des mesures -->
+    <string name="measures_step">Mesures</string>
+    <string name="measures_all">Toutes les mesures</string>
+    <string name="measures_unit">cm</string>
+    <string name="measures_invalid">Vérifiez les valeurs en rouge : un nombre en centimètres, par exemple 41 ou 41,5.</string>
+
+    <!-- Statuts de commande -->
+    <string name="status_todo">À faire</string>
+    <string name="status_in_progress">En cours</string>
+    <string name="status_fitting">Essayage</string>
+    <string name="status_ready">Prêt</string>
+    <string name="status_delivered">Livré</string>
 </resources>

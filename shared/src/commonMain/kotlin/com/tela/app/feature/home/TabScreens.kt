@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.tela.app.resources.Res
 import com.tela.app.resources.action_sign_out
 import com.tela.app.resources.coming_soon
-import com.tela.app.resources.tab_clients
 import com.tela.app.resources.tab_orders
 import com.tela.app.resources.tab_search
 import com.tela.app.resources.tab_settings
@@ -28,15 +27,11 @@ import com.tela.app.ui.tabBarClearance
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// Écrans provisoires des onglets, remplacés au fil des étapes 5, 6, 8 et 10.
+// Écrans provisoires des onglets, remplacés au fil des étapes 6, 8 et 10.
 
 /** 04 Commandes (étape 8). */
 @Composable
 fun OrdersTabScreen() = TabPlaceholder(Res.string.tab_orders)
-
-/** 19 Clients (étape 5). */
-@Composable
-fun ClientsTabScreen() = TabPlaceholder(Res.string.tab_clients)
 
 /** 23 Gabarits (étape 6). */
 @Composable

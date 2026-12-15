@@ -13,6 +13,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Périmètre v1 | Téléphone seul ; tablette et stylet plus tard, bien qu'ils soient maquettés |
 | Backend | Firebase (Authentication, Firestore, Storage) |
 | Connexion | Numéro de téléphone + code SMS via Firebase Phone Auth (à réévaluer avant le lancement, voir étape 12) ; Google en complément ; Apple avec iOS |
+| Écran 20 | Version avec import des contacts ; après import, version pré-remplie sans la carte ; après « Enregistrer », « Que voulez-vous faire ? » (sous-titre corrigé : « Modèle, tissu, livraison et prix ») |
 | Région Firestore | `europe-west1` (Belgique), la plus proche en latence depuis Lomé |
 | Pays | Togo (+228, 8 chiffres) pour commencer |
 | Identifiant de l'app | `com.tela.app` |
@@ -21,8 +22,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 - **Firebase sur iOS :** passer par la bibliothèque communautaire GitLive, ou appeler le SDK iOS depuis Swift ? À trancher à l'étape 11.
 - **Mac pour iOS :** il faut un Mac ou une intégration continue macOS (GitHub Actions) pour compiler et publier l'app iOS.
-- **Écran 20 « Nouveau client » :** trois variantes dans la maquette, dont une à corriger (sous-titres copiés-collés). Laquelle est la bonne ?
 - **Écran 01, nouvelle version :** des cadres 01 et 02 hors de la section « Mobile » montrent une autre piste (photo de couturière, « Créer un compte / Me connecter », accent violet). Décision du 2026-12-14 : on garde la version pagne + orange.
+- **Figma, forfait Starter :** le quota de lectures du connecteur Figma est atteint ; en attendant, on travaille d'après des captures collées dans la conversation.
 - **Icône définitive :** à dessiner dans Figma (page Assets) pour remplacer la version provisoire.
 - **Codes SMS :** la maquette montre 4 cases, Firebase envoie 6 chiffres. L'app affiche 6 cases ; à reporter dans la maquette.
 
@@ -69,10 +70,15 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 5. Clients — écrans 19 à 22
 
-- [ ] 19 Liste des clients
-- [ ] 20 Nouveau client (saisie manuelle)
-- [ ] 21 Import depuis les contacts du téléphone
-- [ ] 22 Fiche client : mesures par gabarit, commande en cours, note libre, appel
+- [x] 19 Liste des clients, avec la commande en cours (modèle, date de livraison, point orange)
+- [x] 20 Nouveau client : saisie manuelle ou import ; après import, écran pré-rempli sans la carte d'import
+- [x] 21 Import depuis les contacts du téléphone (Android) : recherche, classement par lettre, « Déjà client », numéros togolais reconnus quel que soit leur format
+- [x] 20 « Que voulez-vous faire ? » après l'enregistrement ; les choix « commande » ouvrent la fiche en attendant les étapes 7 et 9
+- [x] 22 Fiche client : mesures par gabarit, date de mise à jour, commande en cours, note libre enregistrée au fil de la saisie, appel
+- [x] Saisie simple des mesures depuis « Modifier » (version provisoire de l'écran 10, voir étape 7)
+- [ ] Brancher « Nouvelle commande » de la fiche et les choix « commande » sur les étapes 7 et 9
+- [ ] Import des contacts sur iOS (étape 11)
+- [ ] Vérifier contre Figma les icônes redessinées d'après captures (carnet de contacts, téléphone, crayon, groupe, coche)
 
 ## 6. Gabarits et mesures — écrans 23 et 24
 
@@ -136,3 +142,4 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | 2026-12-14 | Étape 3 validée contre le vrai Firestore ; connexion Google activée côté console |
 | 2026-12-14 | Connexion Google validée sur l'émulateur après ajout de l'empreinte SHA-1 de la clé de debug actuelle |
 | 2026-12-15 | Étape 4 : navigation principale, testée sur l'émulateur en clair et en sombre |
+| 2026-12-15 | Étape 5 : clients (écrans 19 à 22), import des contacts Android, saisie simple des mesures ; testée sur l'émulateur |

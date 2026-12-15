@@ -5,11 +5,17 @@ import com.tela.app.data.repository.ClientRepository
 import com.tela.app.data.repository.GroupRepository
 import com.tela.app.data.repository.OrderRepository
 import com.tela.app.data.repository.WorkshopRepository
+import com.tela.app.feature.clients.ClientDetailViewModel
+import com.tela.app.feature.clients.ClientsViewModel
+import com.tela.app.feature.clients.ContactPickerViewModel
+import com.tela.app.feature.clients.EditMeasurementsViewModel
+import com.tela.app.feature.clients.NewClientViewModel
 import com.tela.app.feature.signin.SignInViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val repositoryModule = module {
@@ -22,10 +28,18 @@ val repositoryModule = module {
 
 val viewModelModule = module {
     viewModelOf(::SignInViewModel)
+    viewModelOf(::ClientsViewModel)
+    viewModelOf(::NewClientViewModel)
+    viewModelOf(::ContactPickerViewModel)
+    viewModel { params -> ClientDetailViewModel(params.get<String>(0), get(), get(), get()) }
+    viewModel { params ->
+        EditMeasurementsViewModel(params.get<String>(0), params.values.getOrNull(1) as String?, get(), get())
+    }
 }
 
 /**
- * [platformModule] fournit ce qui dépend de la plateforme : l'AuthRepository et le DocumentStore.
+ * [platformModule] fournit ce qui dépend de la plateforme : l'AuthRepository, le DocumentStore
+ * et l'accès aux contacts.
  */
 fun initKoin(platformModule: Module) {
     startKoin {

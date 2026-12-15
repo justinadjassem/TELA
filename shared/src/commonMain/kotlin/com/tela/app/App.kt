@@ -17,7 +17,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.tela.app.feature.home.ClientsTabScreen
+import androidx.navigation.toRoute
+import com.tela.app.contacts.PhoneContact
+import com.tela.app.feature.clients.ClientDetailScreen
+import com.tela.app.feature.clients.ClientsScreen
+import com.tela.app.feature.clients.ContactPickerScreen
+import com.tela.app.feature.clients.EditMeasurementsScreen
+import com.tela.app.feature.clients.NewClientScreen
+import com.tela.app.feature.clients.NewClientViewModel
+import com.tela.app.feature.clients.NextStepScreen
 import com.tela.app.feature.home.OrdersTabScreen
 import com.tela.app.feature.home.SearchScreen
 import com.tela.app.feature.home.SettingsTabScreen
@@ -29,7 +37,12 @@ import com.tela.app.feature.signin.WelcomeScreen
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.Tab
 import com.tela.app.ui.TabBar
+import com.tela.app.resources.Res
+import com.tela.app.resources.new_client_header
+import com.tela.app.resources.new_client_header_order
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.stringResource
+import org.koin.core.parameter.parametersOf
 import org.koin.compose.viewmodel.koinViewModel
 
 @Serializable
@@ -56,6 +69,26 @@ object SettingsDestination
 
 @Serializable
 object SearchDestination
+
+// Clients (étape 5). [forOrder] : parcours lancé depuis une nouvelle commande (en-tête différent).
+@Serializable
+data class NewClientDestination(val forOrder: Boolean = false)
+
+@Serializable
+data class ContactPickerDestination(val forOrder: Boolean = false)
+
+@Serializable
+data class NextStepDestination(val clientId: String, val forOrder: Boolean = false)
+
+@Serializable
+data class ClientDetailDestination(val clientId: String)
+
+@Serializable
+data class EditMeasurementsDestination(val clientId: String, val templateId: String? = null)
+
+/** Clés de retour de l'écran 21 vers l'écran 20. */
+private const val PICKED_NAME = "picked_name"
+private const val PICKED_PHONE = "picked_phone"
 
 private fun Tab.destination(): Any = when (this) {
     Tab.Orders -> OrdersDestination
@@ -154,7 +187,90 @@ fun App() {
                     )
                 }
                 composable<OrdersDestination> { OrdersTabScreen() }
-                composable<ClientsDestination> { ClientsTabScreen() }
+                composable<ClientsDestination> {
+                    ClientsScreen(
+                        onAddClient = { navController.navigate(NewClientDestination()) },
+                        onOpenClient = { navController.navigate(ClientDetailDestination(it)) },
+                    )
+                }
+                composable<NewClientDestination> { entry ->
+                    val args = entry.toRoute<NewClientDestination>()
+                    val vm: NewClientViewModel = koinViewModel()
+                    // Contact choisi à l'écran 21.
+                    LaunchedEffect(entry) {
+                        entry.savedStateHandle.getStateFlow<String?>(PICKED_PHONE, null).collect { phone ->
+                            if (phone != null) {
+                                vm.applyContact(PhoneContact(entry.savedStateHandle[PICKED_NAME] ?: "", phone))
+                                entry.savedStateHandle.remove<String>(PICKED_PHONE)
+                            }
+                        }
+                    }
+                    NewClientScreen(
+                        viewModel = vm,
+                        headerTitle = newClientHeader(args.forOrder),
+                        onImportContacts = { navController.navigate(ContactPickerDestination(args.forOrder)) },
+                        onSaved = { id ->
+                            navController.navigate(NextStepDestination(id, args.forOrder)) {
+                                popUpTo<NewClientDestination> { inclusive = true }
+                            }
+                        },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<ContactPickerDestination> { entry ->
+                    val args = entry.toRoute<ContactPickerDestination>()
+                    ContactPickerScreen(
+                        viewModel = koinViewModel(),
+                        headerTitle = newClientHeader(args.forOrder),
+                        onPicked = { contact ->
+                            navController.previousBackStackEntry?.savedStateHandle?.apply {
+                                set(PICKED_NAME, contact.name)
+                                set(PICKED_PHONE, contact.phoneNumber)
+                            }
+                            navController.popBackStack()
+                        },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<NextStepDestination> { entry ->
+                    val args = entry.toRoute<NextStepDestination>()
+                    // Les commandes arrivent aux étapes 7 et 9 : en attendant, on ouvre la fiche.
+                    val openClient = {
+                        navController.navigate(ClientDetailDestination(args.clientId)) {
+                            popUpTo<NextStepDestination> { inclusive = true }
+                        }
+                    }
+                    NextStepScreen(
+                        headerTitle = newClientHeader(args.forOrder),
+                        onTakeMeasurements = {
+                            openClient()
+                            navController.navigate(EditMeasurementsDestination(args.clientId))
+                        },
+                        onNewOrder = openClient,
+                        onGroupOrder = openClient,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<ClientDetailDestination> { entry ->
+                    val args = entry.toRoute<ClientDetailDestination>()
+                    ClientDetailScreen(
+                        viewModel = koinViewModel { parametersOf(args.clientId) },
+                        onEditMeasurements = { templateId ->
+                            navController.navigate(EditMeasurementsDestination(args.clientId, templateId))
+                        },
+                        // Étape 7 : la nouvelle commande partira d'ici.
+                        onNewOrder = {},
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<EditMeasurementsDestination> { entry ->
+                    val args = entry.toRoute<EditMeasurementsDestination>()
+                    EditMeasurementsScreen(
+                        viewModel = koinViewModel { parametersOf(args.clientId, args.templateId) },
+                        onDone = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable<TemplatesDestination> { TemplatesTabScreen() }
                 composable<SettingsDestination> { SettingsTabScreen(onSignOut = signIn::signOut) }
                 composable<SearchDestination> { SearchScreen(onBack = { navController.popBackStack() }) }
@@ -171,3 +287,7 @@ fun App() {
         }
     }
 }
+
+@Composable
+private fun newClientHeader(forOrder: Boolean): String =
+    stringResource(if (forOrder) Res.string.new_client_header_order else Res.string.new_client_header)

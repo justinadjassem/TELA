@@ -2,6 +2,8 @@ package com.tela.app
 
 import com.tela.app.auth.AuthRepository
 import com.tela.app.auth.FakeAuthRepository
+import com.tela.app.contacts.ContactsSource
+import com.tela.app.contacts.NoContactsSource
 import com.tela.app.data.store.DocumentStore
 import com.tela.app.data.store.InMemoryDocumentStore
 import com.tela.app.di.initKoin
@@ -16,6 +18,7 @@ fun startKoinIos() {
         module {
             single<AuthRepository> { FakeAuthRepository() }
             single<DocumentStore> { InMemoryDocumentStore() }
+            single<ContactsSource> { NoContactsSource() }
         }
     )
 }
