@@ -7,22 +7,22 @@ package com.tela.app.data
 object DefaultCatalog {
     val measurements: List<MeasurementDefinition> = listOf(
         // Haut du corps
-        m("stature", "Stature (hauteur totale)", "Stature", BodyZone.Upper),
-        m("tour_cou", "Tour de cou", "Cou", BodyZone.Upper),
-        m("largeur_epaules", "Largeur épaules", "Épaules", BodyZone.Upper),
-        m("tour_poitrine", "Tour de poitrine", "Poitrine", BodyZone.Upper),
-        m("tour_emmanchure", "Tour d’emmanchure", "Emmanchure", BodyZone.Upper),
-        m("longueur_bras", "Longueur bras", "Long. bras", BodyZone.Upper),
-        m("tour_bras", "Tour de bras", "Tour bras", BodyZone.Upper),
-        m("epaule_coude", "Épaule au coude", "Épaule-coude", BodyZone.Upper),
-        m("hauteur_taille", "Hauteur taille", "Haut. taille", BodyZone.Upper),
-        m("longueur_buste", "Longueur buste (cou aux hanches)", "Long. buste", BodyZone.Upper),
+        m("stature", "Stature (hauteur totale)", "Stature", BodyZone.Upper, "ST"),
+        m("tour_cou", "Tour de cou", "Cou", BodyZone.Upper, "TC"),
+        m("largeur_epaules", "Largeur épaules", "Épaules", BodyZone.Upper, "LE"),
+        m("tour_poitrine", "Tour de poitrine", "Poitrine", BodyZone.Upper, "TP"),
+        m("tour_emmanchure", "Tour d’emmanchure", "Emmanchure", BodyZone.Upper, "EM"),
+        m("longueur_bras", "Longueur bras", "Long. bras", BodyZone.Upper, "LB"),
+        m("tour_bras", "Tour de bras", "Tour bras", BodyZone.Upper, "TB"),
+        m("epaule_coude", "Épaule au coude", "Épaule-coude", BodyZone.Upper, "EC"),
+        m("hauteur_taille", "Hauteur taille", "Haut. taille", BodyZone.Upper, "HT"),
+        m("longueur_buste", "Longueur buste (cou aux hanches)", "Long. buste", BodyZone.Upper, "LBU"),
         // Bas du corps
-        m("tour_taille", "Tour de taille", "Taille", BodyZone.Lower),
-        m("tour_hanches", "Tour de hanches", "Hanches", BodyZone.Lower),
-        m("longueur_sous_taille", "Longueur sous-taille", "Sous-taille", BodyZone.Lower),
-        m("tour_cuisse", "Tour de cuisse", "Cuisse", BodyZone.Lower),
-        m("longueur_pantalon", "Longueur pantalon", "Long. pantalon", BodyZone.Lower),
+        m("tour_taille", "Tour de taille", "Taille", BodyZone.Lower, "TT"),
+        m("tour_hanches", "Tour de hanches", "Hanches", BodyZone.Lower, "TH"),
+        m("longueur_sous_taille", "Longueur sous-taille", "Sous-taille", BodyZone.Lower, "LST"),
+        m("tour_cuisse", "Tour de cuisse", "Cuisse", BodyZone.Lower, "TCU"),
+        m("longueur_pantalon", "Longueur pantalon", "Long. pantalon", BodyZone.Lower, "LPA"),
     )
 
     val templates: List<Template> = listOf(
@@ -69,6 +69,19 @@ object DefaultCatalog {
 
     private var nextPosition = 0
 
-    private fun m(id: String, name: String, shortName: String, zone: BodyZone) =
-        MeasurementDefinition(id, name, shortName, zone, position = nextPosition++)
+    private fun m(id: String, name: String, shortName: String, zone: BodyZone, code: String) =
+        MeasurementDefinition(id, name, shortName, zone, position = nextPosition++, code = code)
+
+    /** Code proposé pour une mesure : celui du catalogue par défaut, sinon les initiales du nom. */
+    fun suggestedCode(id: String, name: String): String =
+        measurements.firstOrNull { it.id == id }?.code ?: initials(name)
+
+    private val smallWords = setOf("de", "du", "des", "d", "la", "le", "les", "l", "au", "aux", "à", "a", "et")
+
+    /** « Longueur de poitrine » → « LP » ; « Tour d’emmanchure » → « TE ». */
+    fun initials(name: String): String =
+        name.split(' ', '’', '\'', '-', '(', ')')
+            .filter { it.isNotBlank() && it.lowercase() !in smallWords }
+            .take(3)
+            .joinToString("") { it.first().uppercase() }
 }

@@ -19,7 +19,6 @@ import com.tela.app.resources.coming_soon
 import com.tela.app.resources.tab_orders
 import com.tela.app.resources.tab_search
 import com.tela.app.resources.tab_settings
-import com.tela.app.resources.tab_templates
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BackHeader
 import com.tela.app.ui.LinkButton
@@ -27,15 +26,11 @@ import com.tela.app.ui.tabBarClearance
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// Écrans provisoires des onglets, remplacés au fil des étapes 6, 8 et 10.
+// Écrans provisoires des onglets, remplacés aux étapes 8 et 10.
 
 /** 04 Commandes (étape 8). */
 @Composable
 fun OrdersTabScreen() = TabPlaceholder(Res.string.tab_orders)
-
-/** 23 Gabarits (étape 6). */
-@Composable
-fun TemplatesTabScreen() = TabPlaceholder(Res.string.tab_templates)
 
 /** 25 Réglages (étape 10) ; pour l'instant, seulement la déconnexion. */
 @Composable

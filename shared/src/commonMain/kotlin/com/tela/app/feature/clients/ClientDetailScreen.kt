@@ -137,7 +137,7 @@ fun ClientDetailScreen(
                         if (def == null) {
                             EditCell { onEditMeasurements(state.selectedTemplateId) }
                         } else {
-                            MeasurementCell(def.shortName, client.measurements[def.id])
+                            MeasurementCell(def.shortName, def.code, client.measurements[def.id])
                         }
                     }
                 }
@@ -196,14 +196,19 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MeasurementCell(label: String, value: Double?) {
+private fun MeasurementCell(label: String, code: String, value: Double?) {
     val colors = TelaTheme.colors
     Column {
         BasicText(
             value?.let(Format::measurement) ?: "—",
             style = TelaTheme.typography.value28.copy(color = if (value == null) colors.textTertiary else colors.textPrimary),
         )
-        BasicText(label, style = TelaTheme.typography.label13.copy(color = colors.textSecondary))
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(label, style = TelaTheme.typography.label13.copy(color = colors.textSecondary))
+            if (code.isNotEmpty()) {
+                BasicText(code, style = TelaTheme.typography.label12Strong.copy(color = colors.textTertiary))
+            }
+        }
     }
 }
 
@@ -311,13 +316,16 @@ fun EditMeasurementsScreen(
         }
         state.fields.forEachIndexed { index, def ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(
-                    def.name,
-                    modifier = Modifier.weight(1f),
-                    style = TelaTheme.typography.body15.copy(
-                        color = if (def.id in invalid) colors.textAccent else colors.textPrimary,
-                    ),
-                )
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(
+                        def.name,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = TelaTheme.typography.body15.copy(
+                            color = if (def.id in invalid) colors.textAccent else colors.textPrimary,
+                        ),
+                    )
+                    BasicText(def.code, style = TelaTheme.typography.label12Strong.copy(color = colors.textTertiary))
+                }
                 LineTextField(
                     value = state.drafts[def.id].orEmpty(),
                     onValueChange = { viewModel.onChange(def.id, it) },

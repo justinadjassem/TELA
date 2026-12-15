@@ -46,7 +46,10 @@ fun PageScaffold(
     breadcrumb: List<String> = emptyList(),
     headerAction: (@Composable () -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
+    bottomAlignment: Alignment = Alignment.CenterEnd,
     scrollable: Boolean = true,
+    /** Remplace le titre texte (titre modifiable de l'éditeur de gabarit, par exemple). */
+    titleContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -76,13 +79,17 @@ fun PageScaffold(
                 Breadcrumb(breadcrumb)
                 Spacer(Modifier.height(6.dp))
             }
-            BasicText(title, style = TelaTheme.typography.title30.copy(color = TelaTheme.colors.textPrimary))
+            if (titleContent != null) {
+                titleContent()
+            } else {
+                BasicText(title, style = TelaTheme.typography.title30.copy(color = TelaTheme.colors.textPrimary))
+            }
             Spacer(Modifier.height(20.dp))
             content()
             Spacer(Modifier.height(16.dp))
         }
         if (bottomAction != null) {
-            Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = bottomAlignment) {
                 bottomAction()
             }
         }

@@ -27,6 +27,7 @@ internal object Mappers {
         "shortName" to m.shortName,
         "zone" to m.zone.key,
         "position" to m.position.toLong(),
+        "code" to m.code,
     )
 
     fun measurementFromMap(id: String, data: Map<String, Any?>) = MeasurementDefinition(
@@ -35,6 +36,8 @@ internal object Mappers {
         shortName = data.string("shortName").ifEmpty { data.string("name") },
         zone = BodyZone.fromKey(data["zone"] as? String),
         position = data.long("position").toInt(),
+        // Ateliers créés avant l'ajout des codes : code proposé par défaut.
+        code = data.string("code").ifEmpty { DefaultCatalog.suggestedCode(id, data.string("name")) },
     )
 
     fun templateToMap(t: Template): Map<String, Any?> = mapOf(

@@ -14,6 +14,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Backend | Firebase (Authentication, Firestore, Storage) |
 | Connexion | Numéro de téléphone + code SMS via Firebase Phone Auth (à réévaluer avant le lancement, voir étape 12) ; Google en complément ; Apple avec iOS |
 | Écran 20 | Version avec import des contacts ; après import, version pré-remplie sans la carte ; après « Enregistrer », « Que voulez-vous faire ? » (sous-titre corrigé : « Modèle, tissu, livraison et prix ») |
+| Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Nouvelle étape 8b, après les commandes |
+| Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
 | Région Firestore | `europe-west1` (Belgique), la plus proche en latence depuis Lomé |
 | Pays | Togo (+228, 8 chiffres) pour commencer |
 | Identifiant de l'app | `com.tela.app` |
@@ -82,8 +84,11 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 6. Gabarits et mesures — écrans 23 et 24
 
-- [ ] 23 Liste des gabarits
-- [ ] 24 Éditeur de gabarit : choisir les mesures, ajouter une mesure
+- [x] 23 Liste des gabarits : nombre de mesures, répartition haut / bas du corps
+- [x] 24 Éditeur de gabarit : nom modifiable, mesures à cocher, création et suppression (avec confirmation)
+- [x] Sections « Haut du corps » / « Bas du corps » repliables, avec compteur et chevron
+- [x] Ajouter une mesure au catalogue (nom, code, partie du corps), cochée d'office dans le gabarit
+- [x] Codes de mesure (TC, TP, LE…) proposés pour les 15 mesures, modifiables, uniques ; affichés dans l'éditeur, sur la fiche client et à la saisie
 
 ## 7. Nouvelle commande — écrans 07 à 14
 
@@ -100,6 +105,17 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 - [ ] 04 Liste groupée Aujourd'hui / Cette semaine / Plus tard
 - [ ] 05 Détail : statut en 5 étapes (À faire → En cours → Essayage → Prêt → Livré), paiement, mesures
+
+## 8b. Tâches de l'atelier (demande du 2026-12-15, hors maquette)
+
+Le tailleur découpe une commande en tâches et les confie à ses apprentis ou collaborateurs.
+
+- [ ] Équipe : liste des apprentis et collaborateurs (nom, téléphone, rôle)
+- [ ] Tâches d'une commande (coupe, couture, broderie, finitions…) : responsable, échéance, statut
+- [ ] Vue « mes tâches » par personne et avancement visible dans le détail de la commande
+- [ ] Envoyer une tâche par WhatsApp ou SMS
+- [ ] Plus tard : accès des apprentis et collaborateurs à l'app. Le tailleur crée leur accès, choisit le niveau d'autorisation (voir seulement leurs tâches, mettre à jour un statut, voir les mesures…) et peut le retirer à tout moment. Nécessite des comptes par membre, des rôles et de nouvelles règles Firestore.
+- [ ] Maquettes à faire dans Figma
 
 ## 9. Commande de groupe — écrans 15 à 18
 
@@ -143,3 +159,4 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | 2026-12-14 | Connexion Google validée sur l'émulateur après ajout de l'empreinte SHA-1 de la clé de debug actuelle |
 | 2026-12-15 | Étape 4 : navigation principale, testée sur l'émulateur en clair et en sombre |
 | 2026-12-15 | Étape 5 : clients (écrans 19 à 22), import des contacts Android, saisie simple des mesures ; testée sur l'émulateur |
+| 2026-12-15 | Étape 6 : gabarits (écrans 23 et 24), sections repliables, codes de mesure ; étape 8b (tâches) ajoutée au plan |

@@ -110,4 +110,42 @@
     <string name="status_fitting">Essayage</string>
     <string name="status_ready">Prêt</string>
     <string name="status_delivered">Livré</string>
+
+    <!-- 23 Gabarits -->
+    <string name="templates_add">Nouveau gabarit</string>
+    <string name="templates_subtitle">Chaque gabarit pioche dans vos %1$d mesures.</string>
+    <string name="templates_empty">Aucun gabarit. Touchez + pour en créer un.</string>
+    <string name="templates_upper">%1$d haut du corps</string>
+    <string name="templates_lower">%1$d bas du corps</string>
+    <string name="templates_none">Aucune mesure</string>
+
+    <!-- 24 Éditeur de gabarit -->
+    <string name="template_step">Gabarit</string>
+    <string name="template_count">%1$d mesures sur %2$d</string>
+    <string name="template_name_placeholder">Nom du gabarit</string>
+    <string name="template_name_missing">Donnez un nom au gabarit.</string>
+    <string name="zone_upper">Haut du corps</string>
+    <string name="zone_lower">Bas du corps</string>
+    <string name="zone_count">%1$d sur %2$d</string>
+    <string name="zone_expand">Déplier</string>
+    <string name="zone_collapse">Replier</string>
+    <string name="template_add_measurement">Ajouter une mesure</string>
+    <string name="template_edit_code">Modifier la mesure %1$s</string>
+    <string name="template_delete">Supprimer ce gabarit</string>
+    <string name="template_delete_title">Supprimer « %1$s » ?</string>
+    <string name="template_delete_body">Les fiches clients gardent toutes leurs mesures.</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_cancel">Annuler</string>
+
+    <!-- Fiche mesure -->
+    <string name="measure_new_title">Nouvelle mesure</string>
+    <string name="measure_edit_title">Modifier la mesure</string>
+    <string name="measure_name_label">Nom de la mesure</string>
+    <string name="measure_name_placeholder">Longueur de poitrine</string>
+    <string name="measure_code_label">Code</string>
+    <string name="measure_code_placeholder">LP</string>
+    <string name="measure_zone_label">Partie du corps</string>
+    <string name="measure_error_name">Donnez un nom à la mesure.</string>
+    <string name="measure_error_code">Donnez un code à la mesure (2 à 4 lettres).</string>
+    <string name="measure_error_code_taken">Ce code est déjà pris par une autre mesure.</string>
 </resources>

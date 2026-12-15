@@ -29,7 +29,8 @@ import com.tela.app.feature.clients.NextStepScreen
 import com.tela.app.feature.home.OrdersTabScreen
 import com.tela.app.feature.home.SearchScreen
 import com.tela.app.feature.home.SettingsTabScreen
-import com.tela.app.feature.home.TemplatesTabScreen
+import com.tela.app.feature.templates.TemplateEditorScreen
+import com.tela.app.feature.templates.TemplatesScreen
 import com.tela.app.feature.signin.CodeScreen
 import com.tela.app.feature.signin.DetailsScreen
 import com.tela.app.feature.signin.SignInViewModel
@@ -85,6 +86,10 @@ data class ClientDetailDestination(val clientId: String)
 
 @Serializable
 data class EditMeasurementsDestination(val clientId: String, val templateId: String? = null)
+
+// Gabarits (étape 6). templateId null : nouveau gabarit.
+@Serializable
+data class TemplateEditorDestination(val templateId: String? = null)
 
 /** Clés de retour de l'écran 21 vers l'écran 20. */
 private const val PICKED_NAME = "picked_name"
@@ -271,7 +276,19 @@ fun App() {
                         onBack = { navController.popBackStack() },
                     )
                 }
-                composable<TemplatesDestination> { TemplatesTabScreen() }
+                composable<TemplatesDestination> {
+                    TemplatesScreen(
+                        onAdd = { navController.navigate(TemplateEditorDestination()) },
+                        onOpen = { navController.navigate(TemplateEditorDestination(it)) },
+                    )
+                }
+                composable<TemplateEditorDestination> { entry ->
+                    val args = entry.toRoute<TemplateEditorDestination>()
+                    TemplateEditorScreen(
+                        viewModel = koinViewModel { parametersOf(args.templateId) },
+                        onClose = { navController.popBackStack() },
+                    )
+                }
                 composable<SettingsDestination> { SettingsTabScreen(onSignOut = signIn::signOut) }
                 composable<SearchDestination> { SearchScreen(onBack = { navController.popBackStack() }) }
             }
