@@ -44,4 +44,5 @@ object Collections {
     const val CLIENTS = "clients"
     const val ORDERS = "orders"
     const val GROUPS = "groups"
+    const val MEASUREMENT_VERSIONS = "measurementVersions"
 }

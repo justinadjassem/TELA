@@ -107,7 +107,41 @@ object TelaIcons {
             "M14.5 5.5L17.5 8.5",
         )
     }
+
+    /** Cintre (« Photo à venir »). */
+    val Hanger: ImageVector by lazy {
+        strokeIcon(
+            "Cintre/32", 32f, 1.6f,
+            "M13.5 10.5A2.5 2.5 0 1 1 16 13V14.6",
+            "M16 14.6L4.6 22.2A1.3 1.3 0 0 0 5.3 24.6H26.7A1.3 1.3 0 0 0 27.4 22.2Z",
+        )
+    }
+
+    val Camera: ImageVector by lazy {
+        strokeIcon(
+            "Appareil photo/28", 28f, 24f, 1.6f,
+            "M4 8.5A2 2 0 0 1 6 6.5H8.2L9.6 4.5H14.4L15.8 6.5H18A2 2 0 0 1 20 8.5V17.5A2 2 0 0 1 18 19.5H6A2 2 0 0 1 4 17.5Z",
+            "M15.25 12.75A3.25 3.25 0 1 1 8.75 12.75A3.25 3.25 0 1 1 15.25 12.75Z",
+        )
+    }
+
+    val Calendar: ImageVector by lazy {
+        strokeIcon(
+            "Calendrier/15", 15f, 24f, 2f,
+            "M5 5H19A2 2 0 0 1 21 7V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V7A2 2 0 0 1 5 5Z",
+            "M3 10H21M8 3V7M16 3V7",
+        )
+    }
+
+    val Backspace: ImageVector by lazy {
+        strokeIcon(
+            "Effacer/24", 24f, 1.6f,
+            "M9 5H20A1 1 0 0 1 21 6V18A1 1 0 0 1 20 19H9L3 12Z",
+            "M12 9.5L17 14.5M17 9.5L12 14.5",
+        )
+    }
 }
+
 
 private fun strokeIcon(name: String, size: Float, strokeWidth: Float, vararg paths: String): ImageVector =
     strokeIcon(name, size, size, strokeWidth, *paths)

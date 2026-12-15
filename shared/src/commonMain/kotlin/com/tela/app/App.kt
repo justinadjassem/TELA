@@ -14,7 +14,9 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -25,7 +27,16 @@ import com.tela.app.feature.clients.ContactPickerScreen
 import com.tela.app.feature.clients.EditMeasurementsScreen
 import com.tela.app.feature.clients.NewClientScreen
 import com.tela.app.feature.clients.NewClientViewModel
+import com.tela.app.feature.clients.MeasurementHistoryScreen
 import com.tela.app.feature.clients.NextStepScreen
+import com.tela.app.feature.order.NewOrderViewModel
+import com.tela.app.feature.order.OrderClientScreen
+import com.tela.app.feature.order.OrderDeliveryScreen
+import com.tela.app.feature.order.OrderFabricScreen
+import com.tela.app.feature.order.OrderMeasureScreen
+import com.tela.app.feature.order.OrderModelScreen
+import com.tela.app.feature.order.OrderPaymentScreen
+import com.tela.app.feature.order.OrderSummaryScreen
 import com.tela.app.feature.home.OrdersTabScreen
 import com.tela.app.feature.home.SearchScreen
 import com.tela.app.feature.home.SettingsTabScreen
@@ -90,6 +101,38 @@ data class EditMeasurementsDestination(val clientId: String, val templateId: Str
 // Gabarits (étape 6). templateId null : nouveau gabarit.
 @Serializable
 data class TemplateEditorDestination(val templateId: String? = null)
+
+@Serializable
+data class MeasurementHistoryDestination(val clientId: String)
+
+// Nouvelle commande (étape 7) : un graphe de 7 écrans qui partagent un même ViewModel.
+// clientId renseigné : commande lancée depuis la fiche d'un client, l'écran 01 est sauté.
+@Serializable
+data class NewOrderGraph(val clientId: String? = null)
+
+@Serializable
+object OrderClientStep
+
+@Serializable
+object OrderModelStep
+
+@Serializable
+object OrderFabricStep
+
+@Serializable
+object OrderMeasureStep
+
+@Serializable
+object OrderDeliveryStep
+
+@Serializable
+object OrderPaymentStep
+
+@Serializable
+object OrderSummaryStep
+
+/** Client créé depuis l'écran 01 de la commande, renvoyé à cet écran. */
+private const val NEW_CLIENT_ID = "new_client_id"
 
 /** Clés de retour de l'écran 21 vers l'écran 20. */
 private const val PICKED_NAME = "picked_name"
@@ -191,7 +234,17 @@ fun App() {
                         onBack = { navController.popBackStack() },
                     )
                 }
-                composable<OrdersDestination> { OrdersTabScreen() }
+                composable<OrdersDestination> {
+                    OrdersTabScreen(onNewOrder = { navController.navigate(NewOrderGraph()) })
+                }
+                composable<MeasurementHistoryDestination> { entry ->
+                    val args = entry.toRoute<MeasurementHistoryDestination>()
+                    MeasurementHistoryScreen(
+                        viewModel = koinViewModel { parametersOf(args.clientId) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                newOrderGraph(navController)
                 composable<ClientsDestination> {
                     ClientsScreen(
                         onAddClient = { navController.navigate(NewClientDestination()) },
@@ -215,8 +268,14 @@ fun App() {
                         headerTitle = newClientHeader(args.forOrder),
                         onImportContacts = { navController.navigate(ContactPickerDestination(args.forOrder)) },
                         onSaved = { id ->
-                            navController.navigate(NextStepDestination(id, args.forOrder)) {
-                                popUpTo<NewClientDestination> { inclusive = true }
+                            if (args.forOrder) {
+                                // Retour à la commande, avec ce client choisi.
+                                navController.previousBackStackEntry?.savedStateHandle?.set(NEW_CLIENT_ID, id)
+                                navController.popBackStack()
+                            } else {
+                                navController.navigate(NextStepDestination(id, args.forOrder)) {
+                                    popUpTo<NewClientDestination> { inclusive = true }
+                                }
                             }
                         },
                         onBack = { navController.popBackStack() },
@@ -251,7 +310,10 @@ fun App() {
                             openClient()
                             navController.navigate(EditMeasurementsDestination(args.clientId))
                         },
-                        onNewOrder = openClient,
+                        onNewOrder = {
+                            openClient()
+                            navController.navigate(NewOrderGraph(args.clientId))
+                        },
                         onGroupOrder = openClient,
                         onBack = { navController.popBackStack() },
                     )
@@ -263,8 +325,8 @@ fun App() {
                         onEditMeasurements = { templateId ->
                             navController.navigate(EditMeasurementsDestination(args.clientId, templateId))
                         },
-                        // Étape 7 : la nouvelle commande partira d'ici.
-                        onNewOrder = {},
+                        onHistory = { navController.navigate(MeasurementHistoryDestination(args.clientId)) },
+                        onNewOrder = { navController.navigate(NewOrderGraph(args.clientId)) },
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -308,3 +370,137 @@ fun App() {
 @Composable
 private fun newClientHeader(forOrder: Boolean): String =
     stringResource(if (forOrder) Res.string.new_client_header_order else Res.string.new_client_header)
+
+/** ViewModel de la commande en cours, partagé par les 7 écrans du graphe. */
+@Composable
+private fun orderViewModel(navController: NavHostController, entry: NavBackStackEntry): NewOrderViewModel {
+    val graphEntry = remember(entry) { navController.getBackStackEntry<NewOrderGraph>() }
+    val clientId = graphEntry.toRoute<NewOrderGraph>().clientId
+    return koinViewModel(viewModelStoreOwner = graphEntry) { parametersOf(clientId) }
+}
+
+private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: NavHostController) {
+    navigation<NewOrderGraph>(startDestination = OrderClientStep) {
+        composable<OrderClientStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            // Commande lancée depuis une fiche client : on passe directement au modèle.
+            LaunchedEffect(state.clientPreset, state.client) {
+                if (state.clientPreset && state.client != null) {
+                    navController.navigate(OrderModelStep) { popUpTo<OrderClientStep> { inclusive = true } }
+                }
+            }
+            // Client créé depuis cet écran.
+            LaunchedEffect(entry) {
+                entry.savedStateHandle.getStateFlow<String?>(NEW_CLIENT_ID, null).collect { id ->
+                    if (id != null) {
+                        vm.selectClientById(id)
+                        entry.savedStateHandle.remove<String>(NEW_CLIENT_ID)
+                        navController.navigate(OrderModelStep)
+                    }
+                }
+            }
+            if (!state.clientPreset) {
+                OrderClientScreen(
+                    state = state,
+                    onQuery = vm::onClientQuery,
+                    onSelect = vm::selectClient,
+                    onNewClient = { navController.navigate(NewClientDestination(forOrder = true)) },
+                    onNext = { navController.navigate(OrderModelStep) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+        composable<OrderModelStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            OrderModelScreen(
+                state = state,
+                onSelect = vm::selectTemplate,
+                onNext = { navController.navigate(OrderFabricStep) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<OrderFabricStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            OrderFabricScreen(
+                state = state,
+                onTakePhoto = vm::takeFabricPhoto,
+                onWithoutPhoto = vm::newFabricWithoutPhoto,
+                onSelect = vm::selectFabric,
+                onSheetName = vm::onFabricSheetName,
+                onSheetProvided = vm::onFabricSheetProvided,
+                onSheetSave = vm::saveFabricSheet,
+                onSheetDismiss = vm::closeFabricSheet,
+                onNext = { navController.navigate(OrderMeasureStep) },
+                onSkip = { navController.navigate(OrderMeasureStep) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<OrderMeasureStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            val goOn = { finished: Boolean -> if (finished) navController.navigate(OrderDeliveryStep) }
+            OrderMeasureScreen(
+                state = state,
+                onStart = vm::startMeasures,
+                onKey = vm::onKey,
+                onIncrement = vm::increment,
+                onNext = { goOn(vm.nextMeasure(skip = false)) },
+                onSkip = { goOn(vm.nextMeasure(skip = true)) },
+                onBack = { if (!vm.previousMeasure()) navController.popBackStack() },
+            )
+        }
+        composable<OrderDeliveryStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            OrderDeliveryScreen(
+                state = state,
+                onStart = vm::ensureDeliveryDefault,
+                onSelect = vm::selectDelivery,
+                onFitting = vm::openFittingSheet,
+                onFittingSelect = vm::selectFitting,
+                onFittingClose = vm::closeFittingSheet,
+                onFittingRemove = vm::removeFitting,
+                onNext = { navController.navigate(OrderPaymentStep) },
+                onSkip = {
+                    vm.clearDelivery()
+                    navController.navigate(OrderPaymentStep)
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<OrderPaymentStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            OrderPaymentScreen(
+                state = state,
+                onKey = vm::onPriceKey,
+                onAdvance = vm::selectAdvance,
+                onNext = { navController.navigate(OrderSummaryStep) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<OrderSummaryStep> { entry ->
+            val vm = orderViewModel(navController, entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            OrderSummaryScreen(
+                state = state,
+                onConfirm = vm::confirm,
+                onChooseUpdateCard = vm::chooseUpdateCard,
+                onCloseSheet = vm::closeAdjustmentSheet,
+                onSaved = { _, clientId ->
+                    // Commande enregistrée : on ferme le parcours et on ouvre la fiche du client
+                    // (le détail de commande arrive à l'étape 8).
+                    navController.popBackStack<NewOrderGraph>(inclusive = true)
+                    val onClient = navController.currentBackStackEntry?.let {
+                        it.destination.hasRoute<ClientDetailDestination>() && it.toRoute<ClientDetailDestination>().clientId == clientId
+                    } == true
+                    if (!onClient) navController.navigate(ClientDetailDestination(clientId))
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}

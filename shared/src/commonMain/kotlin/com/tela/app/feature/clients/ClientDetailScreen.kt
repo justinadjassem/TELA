@@ -30,7 +30,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tela.app.auth.PhoneRules
@@ -39,6 +42,7 @@ import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.Order
 import com.tela.app.data.OrderStatus
 import com.tela.app.resources.Res
+import com.tela.app.resources.history_link
 import com.tela.app.resources.action_save
 import com.tela.app.resources.client_all_templates
 import com.tela.app.resources.client_call
@@ -71,6 +75,7 @@ import com.tela.app.ui.PrimaryButton
 import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.TelaIcons
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** 22 Fiche client */
@@ -78,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 fun ClientDetailScreen(
     viewModel: ClientDetailViewModel,
     onEditMeasurements: (templateId: String?) -> Unit,
+    onHistory: () -> Unit,
     onNewOrder: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -152,6 +158,14 @@ fun ClientDetailScreen(
             } ?: stringResource(Res.string.client_units),
             style = type.label13.copy(color = colors.textSecondary),
         )
+        // Les mesures sont versionnées : chaque mise à jour garde l'ancienne valeur.
+        if (state.versionCount > 0) {
+            BasicText(
+                pluralStringResource(Res.plurals.history_link, state.versionCount, state.versionCount),
+                modifier = Modifier.padding(top = 6.dp).clickable(role = Role.Button, onClick = onHistory),
+                style = type.label13.copy(color = colors.textPrimary, textDecoration = TextDecoration.Underline),
+            )
+        }
 
         // Commande en cours
         state.currentOrder?.let { order ->
@@ -203,12 +217,19 @@ private fun MeasurementCell(label: String, code: String, value: Double?) {
             value?.let(Format::measurement) ?: "—",
             style = TelaTheme.typography.value28.copy(color = if (value == null) colors.textTertiary else colors.textPrimary),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(label, style = TelaTheme.typography.label13.copy(color = colors.textSecondary))
-            if (code.isNotEmpty()) {
-                BasicText(code, style = TelaTheme.typography.label12Strong.copy(color = colors.textTertiary))
-            }
-        }
+        // Nom et code dans un même texte, qui passe à la ligne sans déborder sur la case voisine.
+        val codeStyle = TelaTheme.typography.label12Strong.toSpanStyle().copy(color = colors.textTertiary)
+        BasicText(
+            buildAnnotatedString {
+                append(label)
+                if (code.isNotEmpty()) {
+                    append("\u00A0\u00A0")
+                    withStyle(codeStyle) { append(code) }
+                }
+            },
+            modifier = Modifier.padding(end = 8.dp),
+            style = TelaTheme.typography.label13.copy(color = colors.textSecondary),
+        )
     }
 }
 

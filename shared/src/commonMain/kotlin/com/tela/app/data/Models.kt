@@ -54,7 +54,24 @@ data class Client(
     /** Mesures de référence, par identifiant de mesure. */
     val measurements: Map<String, Double> = emptyMap(),
     val measurementsUpdatedOn: LocalDate? = null,
+    /** Version de mesures dont [measurements] est la copie ; null tant qu'aucune version n'existe. */
+    val currentVersionId: String? = null,
     val createdAt: Long,
+)
+
+/**
+ * Version des mesures d'un client. Les mesures ne sont jamais écrasées : chaque mise à jour
+ * ajoute une version (copie complète des valeurs), et la fiche client affiche la dernière.
+ */
+data class MeasurementVersion(
+    val id: String,
+    val clientId: String,
+    /** Toutes les mesures de référence du client à cette date, par identifiant de mesure. */
+    val values: Map<String, Double>,
+    val takenOn: LocalDate,
+    val createdAt: Long,
+    /** Commande au cours de laquelle les mesures ont été prises, le cas échéant. */
+    val orderId: String? = null,
 )
 
 /** Les cinq étapes de statut de l'écran « Détail commande ». */
@@ -74,8 +91,8 @@ enum class OrderStatus(val key: String) {
 
 data class Fabric(
     val name: String,
-    /** Photo du tissu une fois envoyée en ligne ; null si aucune photo. */
-    val photoUrl: String? = null,
+    /** Photo du tissu, enregistrée sur le téléphone (voir PhotoStore) ; null si aucune photo. */
+    val photo: String? = null,
     /** Vrai si le client a apporté son propre tissu. */
     val providedByClient: Boolean = false,
 )

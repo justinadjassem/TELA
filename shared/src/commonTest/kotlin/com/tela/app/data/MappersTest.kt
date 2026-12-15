@@ -14,7 +14,7 @@ class MappersTest {
             clientName = "Kossi Agbeko",
             title = "Kaftan en lainage",
             templateId = "kaftan",
-            fabric = Fabric("Lainage vert", photoUrl = null, providedByClient = true),
+            fabric = Fabric("Lainage vert", photo = null, providedByClient = true),
             measurements = mapOf("tour_poitrine" to 102.0, "tour_cou" to 41.5),
             adjustedMeasurementIds = setOf("tour_poitrine"),
             status = OrderStatus.Fitting,

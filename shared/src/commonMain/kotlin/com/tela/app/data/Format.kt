@@ -43,6 +43,18 @@ object Format {
     fun shortDayDate(date: LocalDate): String =
         "${shortDayName(date.dayOfWeek)} ${date.day} ${shortMonths[date.month.ordinal]}"
 
+    /** « sam. 17 » */
+    fun shortDay(date: LocalDate): String = "${shortDayName(date.dayOfWeek)} ${date.day}"
+
+    /** « octobre » */
+    fun monthName(date: LocalDate): String = months[date.month.ordinal]
+
+    /** « jeu. 8 oct. » (alias lisible de [shortDayDate]). */
+    fun dayMonth(date: LocalDate): String = shortDayDate(date)
+
+    /** 85000 → « 85 000 » (sans la devise). */
+    fun thousands(value: Long): String = value.toString().reversed().chunked(3).joinToString("\u202F").reversed()
+
     /** « 6 oct. » */
     fun shortDate(date: LocalDate): String = "${date.day} ${shortMonths[date.month.ordinal]}"
 

@@ -161,6 +161,7 @@ data class ClientDetailState(
     val currentOrder: Order? = null,
     /** Gabarit choisi dans les puces ; null pour « Toutes ». */
     val selectedTemplateId: String? = null,
+    val versionCount: Int = 0,
 ) {
     /** Mesures à afficher : celles du gabarit choisi, ou toutes celles déjà prises pour « Toutes ». */
     val shownMeasurements: List<MeasurementDefinition>
@@ -187,12 +188,12 @@ class ClientDetailViewModel(
     private val selection = MutableStateFlow(Selection(touched = false, templateId = null))
 
     val state: StateFlow<ClientDetailState> = combine(
-        clients.observeClient(clientId),
+        combine(clients.observeClient(clientId), clients.observeVersions(clientId)) { c, v -> c to v.size },
         catalog.observeTemplates(),
         catalog.observeMeasurements(),
         orders.observeOrdersForClient(clientId),
         selection,
-    ) { client, templates, defs, clientOrders, selected ->
+    ) { (client, versionCount), templates, defs, clientOrders, selected ->
         val current = clientOrders.currentOrder()
         // Par défaut, le gabarit de la commande en cours.
         val effective = if (selected.touched) {
@@ -200,7 +201,7 @@ class ClientDetailViewModel(
         } else {
             current?.templateId?.takeIf { id -> templates.any { it.id == id } }
         }
-        ClientDetailState(client, templates, defs, current, effective)
+        ClientDetailState(client, templates, defs, current, effective, versionCount)
     }.stateIn(viewModelScope, stateTimeout, ClientDetailState())
 
     private val _note = MutableStateFlow<String?>(null)
@@ -290,19 +291,9 @@ class EditMeasurementsViewModel(
         val s = _state.value
         val client = s.client ?: return
         if (s.invalidIds.isNotEmpty()) return
-        val updated = client.measurements.toMutableMap()
-        s.fields.forEach { d ->
-            val value = Format.parseMeasurement(s.drafts[d.id].orEmpty())
-            if (value == null) updated.remove(d.id) else updated[d.id] = value
-        }
-        if (updated != client.measurements) {
-            clients.saveClient(
-                client.copy(
-                    measurements = updated,
-                    measurementsUpdatedOn = Clock.System.todayIn(TimeZone.currentSystemDefault()),
-                )
-            )
-        }
+        // Nouvelle version des mesures : l'ancienne reste dans l'historique.
+        val changes = s.fields.associate { d -> d.id to Format.parseMeasurement(s.drafts[d.id].orEmpty()) }
+        clients.recordMeasurements(client, changes, Clock.System.todayIn(TimeZone.currentSystemDefault()))
         _state.update { it.copy(saved = true) }
     }
 }

@@ -3,6 +3,7 @@ package com.tela.app.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -11,16 +12,20 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tela.app.resources.Res
 import com.tela.app.resources.action_sign_out
 import com.tela.app.resources.coming_soon
+import com.tela.app.resources.order_header
 import com.tela.app.resources.tab_orders
 import com.tela.app.resources.tab_search
 import com.tela.app.resources.tab_settings
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BackHeader
+import com.tela.app.ui.FilledIconButton
+import com.tela.app.ui.TelaIcons
 import com.tela.app.ui.LinkButton
 import com.tela.app.ui.tabBarClearance
 import org.jetbrains.compose.resources.StringResource
@@ -28,9 +33,12 @@ import org.jetbrains.compose.resources.stringResource
 
 // Écrans provisoires des onglets, remplacés aux étapes 8 et 10.
 
-/** 04 Commandes (étape 8). */
+/** 04 Commandes (étape 8) ; pour l'instant, seulement le bouton de nouvelle commande. */
 @Composable
-fun OrdersTabScreen() = TabPlaceholder(Res.string.tab_orders)
+fun OrdersTabScreen(onNewOrder: () -> Unit) = TabPlaceholder(
+    Res.string.tab_orders,
+    action = { FilledIconButton(TelaIcons.Plus, stringResource(Res.string.order_header), onNewOrder) },
+)
 
 /** 25 Réglages (étape 10) ; pour l'instant, seulement la déconnexion. */
 @Composable
@@ -56,7 +64,11 @@ fun SearchScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun TabPlaceholder(title: StringResource, content: @Composable ColumnScope.() -> Unit = {}) {
+private fun TabPlaceholder(
+    title: StringResource,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -64,10 +76,14 @@ private fun TabPlaceholder(title: StringResource, content: @Composable ColumnSco
             .statusBarsPadding()
             .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = tabBarClearance()),
     ) {
-        BasicText(
-            stringResource(title),
-            style = TelaTheme.typography.title30.copy(color = TelaTheme.colors.textPrimary),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(
+                stringResource(title),
+                modifier = Modifier.weight(1f),
+                style = TelaTheme.typography.title30.copy(color = TelaTheme.colors.textPrimary),
+            )
+            action?.invoke()
+        }
         Spacer(Modifier.height(8.dp))
         BasicText(
             stringResource(Res.string.coming_soon),

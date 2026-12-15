@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import com.tela.app.auth.AuthRepository
 import com.tela.app.contacts.ContactsSource
+import com.tela.app.photos.PhotoStore
 import com.tela.app.data.store.DocumentStore
 import com.tela.app.di.initKoin
 import org.koin.dsl.module
@@ -32,6 +33,7 @@ class TelaApplication : Application() {
                 single<AuthRepository> { FirebaseAuthRepository(this@TelaApplication) { resumedActivity.get() } }
                 single<DocumentStore> { FirestoreDocumentStore() }
                 single<ContactsSource> { AndroidContactsSource(this@TelaApplication) { resumedActivity.get() } }
+                single<PhotoStore> { AndroidPhotoStore(this@TelaApplication) { resumedActivity.get() } }
             }
         )
     }

@@ -63,4 +63,28 @@ class RepositoriesTest {
         assertEquals(102.0, clients.observeClient("c1").first()?.measurements?.get("tour_poitrine"))
         assertEquals("Kaftan", orders.observeOrder("o1").first()?.title)
     }
+
+    @Test
+    fun measurementsAreVersionedNeverOverwritten() = runTest {
+        val clients = ClientRepository(store)
+        // Fiche antérieure au versionnage : 101 cm, sans version.
+        val legacy = Client(id = "c2", name = "Ayélé", measurements = mapOf("tour_poitrine" to 101.0), createdAt = 1)
+        clients.saveClient(legacy)
+
+        val updated = clients.recordMeasurements(
+            legacy, mapOf("tour_poitrine" to 102.0, "tour_cou" to 41.0), LocalDate(2026, 12, 15), orderId = "o9",
+        )
+
+        val versions = clients.observeVersions("c2").first()
+        assertEquals(2, versions.size)
+        assertEquals(mapOf("tour_poitrine" to 102.0, "tour_cou" to 41.0), versions[0].values)
+        assertEquals("o9", versions[0].orderId)
+        assertEquals(mapOf("tour_poitrine" to 101.0), versions[1].values)
+        assertEquals(versions[0].id, clients.observeClient("c2").first()?.currentVersionId)
+        assertEquals(102.0, updated.measurements["tour_poitrine"])
+
+        // Rien de nouveau : pas de version supplémentaire.
+        clients.recordMeasurements(updated, mapOf("tour_poitrine" to 102.0), LocalDate(2026, 12, 16))
+        assertEquals(2, clients.observeVersions("c2").first().size)
+    }
 }

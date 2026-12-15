@@ -9,6 +9,8 @@ import com.tela.app.feature.clients.ClientDetailViewModel
 import com.tela.app.feature.clients.ClientsViewModel
 import com.tela.app.feature.clients.ContactPickerViewModel
 import com.tela.app.feature.clients.EditMeasurementsViewModel
+import com.tela.app.feature.clients.MeasurementHistoryViewModel
+import com.tela.app.feature.order.NewOrderViewModel
 import com.tela.app.feature.clients.NewClientViewModel
 import com.tela.app.feature.signin.SignInViewModel
 import com.tela.app.feature.templates.TemplateEditorViewModel
@@ -35,6 +37,8 @@ val viewModelModule = module {
     viewModelOf(::ContactPickerViewModel)
     viewModel { params -> ClientDetailViewModel(params.get<String>(0), get(), get(), get()) }
     viewModelOf(::TemplatesViewModel)
+    viewModel { params -> MeasurementHistoryViewModel(params.get<String>(0), get(), get()) }
+    viewModel { params -> NewOrderViewModel(params.values.getOrNull(0) as String?, get(), get(), get(), get()) }
     viewModel { params -> TemplateEditorViewModel(params.values.getOrNull(0) as String?, get()) }
     viewModel { params ->
         EditMeasurementsViewModel(params.get<String>(0), params.values.getOrNull(1) as String?, get(), get())

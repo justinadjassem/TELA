@@ -16,6 +16,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Écran 20 | Version avec import des contacts ; après import, version pré-remplie sans la carte ; après « Enregistrer », « Que voulez-vous faire ? » (sous-titre corrigé : « Modèle, tissu, livraison et prix ») |
 | Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Nouvelle étape 8b, après les commandes |
 | Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
+| Mesures | Versionnées, jamais écrasées : chaque mise à jour ajoute une version (copie complète) ; la fiche affiche la dernière. Une mesure nouvelle rejoint la fiche sans question ; une mesure qui change une valeur passe par l'écran 14 |
+| Photos | Enregistrées sur le téléphone uniquement (compressées, ~300 Ko), pas de Firebase Storage pour l'instant |
 | Région Firestore | `europe-west1` (Belgique), la plus proche en latence depuis Lomé |
 | Pays | Togo (+228, 8 chiffres) pour commencer |
 | Identifiant de l'app | `com.tela.app` |
@@ -92,14 +94,19 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 7. Nouvelle commande — écrans 07 à 14
 
-- [ ] 07 Pour qui (client récent, nouveau client, commande de groupe)
-- [ ] 08 Modèle
-- [ ] 09 Tissu, avec photo
-- [ ] 10 Saisie des mesures une à une, pavé numérique et boutons +/−
-- [ ] 11 Date de livraison et d'essayage, livraisons déjà prévues ce jour
-- [ ] 12 Prix et avance, reste à payer
-- [ ] 13 Récapitulatif
-- [ ] 14 Mesure ajustée : appliquer à la commande ou mettre à jour la fiche client
+- [x] 07 Pour qui : recherche, clients récents, nouveau client (retour direct dans la commande) ; sauté quand la commande part d'une fiche client
+- [ ] 07 Commande de groupe (étape 9 ; carte affichée grisée)
+- [x] 08 Modèle : grille des gabarits ; photos des modèles « à venir »
+- [x] 09 Tissu : photo prise avec l'appareil, enregistrée sur le téléphone ; tissus déjà utilisés réaffichés ; saisie sans photo ; tissu du client ou de l'atelier
+- [x] 10 Saisie des mesures une à une : pavé numérique, boutons ±0,5 et ±1, valeur de la fiche pré-remplie, mesures voisines en fantôme, « Passer »
+- [x] 11 Date de livraison (roue) et d'essayage, livraisons déjà prévues ce jour
+- [x] 12 Prix et avance (aucune, ~25 %, ~50 %, autre), reste à payer
+- [x] 13 Récapitulatif
+- [x] 14 Mesure ajustée : appliquer à la commande seulement, ou mettre à jour la fiche (nouvelle version)
+- [x] Mesures versionnées : jamais écrasées ; chaque mise à jour crée une version, historique consultable depuis la fiche client
+- [x] Enregistrement testé contre Firestore (règles publiées avec `measurementVersions`) : commande, nouvelle version des mesures et fiche mises à jour en une seule écriture
+- [ ] Photos des modèles (gabarits) et réglage des incréments du pavé (écran 25)
+- [ ] Sauvegarde en ligne optionnelle des photos (Firebase Storage, forfait Blaze)
 
 ## 8. Commandes — écrans 04 et 05
 
@@ -160,3 +167,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-15 | Étape 4 : navigation principale, testée sur l'émulateur en clair et en sombre |
 | 2026-12-15 | Étape 5 : clients (écrans 19 à 22), import des contacts Android, saisie simple des mesures ; testée sur l'émulateur |
 | 2026-12-15 | Étape 6 : gabarits (écrans 23 et 24), sections repliables, codes de mesure ; étape 8b (tâches) ajoutée au plan |
+| 2026-12-15 | Étape 7 : parcours de nouvelle commande (écrans 07 à 14), photos locales, mesures versionnées et historique |

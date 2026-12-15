@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,14 +51,16 @@ fun PageScaffold(
     scrollable: Boolean = true,
     /** Remplace le titre texte (titre modifiable de l'éditeur de gabarit, par exemple). */
     titleContent: (@Composable () -> Unit)? = null,
+    /** Faux quand un élément sous la page (pavé numérique) gère lui-même le bas de l'écran. */
+    bottomInsets: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         Modifier
             .fillMaxSize()
             .background(TelaTheme.colors.surface)
-            .systemBarsPadding()
-            .imePadding()
+            .statusBarsPadding()
+            .then(if (bottomInsets) Modifier.navigationBarsPadding().imePadding() else Modifier)
             .padding(horizontal = 24.dp),
     ) {
         Spacer(Modifier.height(12.dp))
@@ -81,10 +84,13 @@ fun PageScaffold(
             }
             if (titleContent != null) {
                 titleContent()
-            } else {
+                Spacer(Modifier.height(20.dp))
+            } else if (title.isNotEmpty()) {
                 BasicText(title, style = TelaTheme.typography.title30.copy(color = TelaTheme.colors.textPrimary))
+                Spacer(Modifier.height(20.dp))
+            } else {
+                Spacer(Modifier.height(6.dp))
             }
-            Spacer(Modifier.height(20.dp))
             content()
             Spacer(Modifier.height(16.dp))
         }

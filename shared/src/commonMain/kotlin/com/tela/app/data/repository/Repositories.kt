@@ -4,6 +4,7 @@ import com.tela.app.data.Client
 import com.tela.app.data.DefaultCatalog
 import com.tela.app.data.Mappers
 import com.tela.app.data.MeasurementDefinition
+import com.tela.app.data.MeasurementVersion
 import com.tela.app.data.Order
 import com.tela.app.data.OrderGroup
 import com.tela.app.data.Template
@@ -14,6 +15,7 @@ import com.tela.app.data.store.Filter
 import com.tela.app.data.store.Write
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -77,6 +79,57 @@ class CatalogRepository(private val store: DocumentStore) {
 }
 
 class ClientRepository(private val store: DocumentStore) {
+    /** Versions des mesures d'un client, la plus récente d'abord. */
+    fun observeVersions(clientId: String): Flow<List<MeasurementVersion>> =
+        store.observeCollection(Collections.MEASUREMENT_VERSIONS, Filter("clientId", clientId)).map { docs ->
+            docs.map { Mappers.versionFromMap(it.id, it.data) }.sortedByDescending { it.createdAt }
+        }
+
+    /**
+     * Enregistre de nouvelles valeurs de mesures sans rien écraser : une nouvelle version est
+     * ajoutée et la fiche client pointe dessus. [changes] : valeur par mesure, null pour retirer
+     * une mesure de la référence. Renvoie le client à jour (inchangé s'il n'y a rien de nouveau).
+     */
+    fun recordMeasurements(
+        client: Client,
+        changes: Map<String, Double?>,
+        takenOn: LocalDate,
+        orderId: String? = null,
+        extraWrites: List<Write> = emptyList(),
+    ): Client {
+        val merged = client.measurements.toMutableMap()
+        changes.forEach { (id, value) -> if (value == null) merged.remove(id) else merged[id] = value }
+        if (merged == client.measurements) {
+            if (extraWrites.isNotEmpty()) store.write(extraWrites)
+            return client
+        }
+        val writes = mutableListOf<Write>()
+        // Fiche antérieure au versionnage : ses valeurs deviennent la première version.
+        if (client.currentVersionId == null && client.measurements.isNotEmpty()) {
+            val legacy = MeasurementVersion(
+                id = Ids.newId(),
+                clientId = client.id,
+                values = client.measurements,
+                takenOn = client.measurementsUpdatedOn ?: takenOn,
+                createdAt = Ids.now() - 1,
+            )
+            writes += Write.Set(Collections.MEASUREMENT_VERSIONS, legacy.id, Mappers.versionToMap(legacy))
+        }
+        val version = MeasurementVersion(
+            id = Ids.newId(),
+            clientId = client.id,
+            values = merged,
+            takenOn = takenOn,
+            createdAt = Ids.now(),
+            orderId = orderId,
+        )
+        val updated = client.copy(measurements = merged, measurementsUpdatedOn = takenOn, currentVersionId = version.id)
+        writes += Write.Set(Collections.MEASUREMENT_VERSIONS, version.id, Mappers.versionToMap(version))
+        writes += Write.Set(Collections.CLIENTS, client.id, Mappers.clientToMap(updated))
+        store.write(writes + extraWrites)
+        return updated
+    }
+
     fun observeClients(): Flow<List<Client>> =
         store.observeCollection(Collections.CLIENTS).map { docs ->
             docs.map { Mappers.clientFromMap(it.id, it.data) }.sortedBy { it.name.lowercase() }

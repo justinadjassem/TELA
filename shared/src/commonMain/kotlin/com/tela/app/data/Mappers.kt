@@ -59,6 +59,7 @@ internal object Mappers {
         "note" to c.note,
         "measurements" to c.measurements,
         "measurementsUpdatedOn" to c.measurementsUpdatedOn?.toString(),
+        "currentVersionId" to c.currentVersionId,
         "createdAt" to c.createdAt,
     )
 
@@ -69,7 +70,25 @@ internal object Mappers {
         note = data.string("note"),
         measurements = data.doubleMap("measurements"),
         measurementsUpdatedOn = data.date("measurementsUpdatedOn"),
+        currentVersionId = data["currentVersionId"] as? String,
         createdAt = data.long("createdAt"),
+    )
+
+    fun versionToMap(v: MeasurementVersion): Map<String, Any?> = mapOf(
+        "clientId" to v.clientId,
+        "values" to v.values,
+        "takenOn" to v.takenOn.toString(),
+        "createdAt" to v.createdAt,
+        "orderId" to v.orderId,
+    )
+
+    fun versionFromMap(id: String, data: Map<String, Any?>) = MeasurementVersion(
+        id = id,
+        clientId = data.string("clientId"),
+        values = data.doubleMap("values"),
+        takenOn = data.date("takenOn") ?: LocalDate(1970, 1, 1),
+        createdAt = data.long("createdAt"),
+        orderId = data["orderId"] as? String,
     )
 
     fun orderToMap(o: Order): Map<String, Any?> = mapOf(
@@ -78,7 +97,7 @@ internal object Mappers {
         "title" to o.title,
         "templateId" to o.templateId,
         "fabric" to o.fabric?.let {
-            mapOf("name" to it.name, "photoUrl" to it.photoUrl, "providedByClient" to it.providedByClient)
+            mapOf("name" to it.name, "photo" to it.photo, "providedByClient" to it.providedByClient)
         },
         "measurements" to o.measurements,
         "adjustedMeasurementIds" to o.adjustedMeasurementIds.toList(),
@@ -102,7 +121,7 @@ internal object Mappers {
         fabric = (data["fabric"] as? Map<*, *>)?.let { f ->
             Fabric(
                 name = f["name"] as? String ?: "",
-                photoUrl = f["photoUrl"] as? String,
+                photo = f["photo"] as? String,
                 providedByClient = f["providedByClient"] as? Boolean ?: false,
             )
         },

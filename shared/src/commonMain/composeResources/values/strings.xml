@@ -148,4 +148,104 @@
     <string name="measure_error_name">Donnez un nom à la mesure.</string>
     <string name="measure_error_code">Donnez un code à la mesure (2 à 4 lettres).</string>
     <string name="measure_error_code_taken">Ce code est déjà pris par une autre mesure.</string>
+
+    <!-- Nouvelle commande (étapes 07 à 14) -->
+    <string name="order_header">Nouvelle commande</string>
+    <string name="order_next">Étape suivante</string>
+    <string name="order_skip">Passer</string>
+    <string name="order_step_count">%1$s/07</string>
+    <string name="order_step_client">Client</string>
+    <string name="order_step_model">Modèle</string>
+    <string name="order_step_fabric">Tissu</string>
+    <string name="order_step_measures">Mesures</string>
+    <string name="order_step_delivery">Livraison</string>
+    <string name="order_step_payment">Paiement</string>
+    <string name="order_step_summary">Récapitulatif</string>
+
+    <string name="order_client_title">Pour qui est cette commande ?</string>
+    <string name="order_client_search">Rechercher un client</string>
+    <string name="order_client_recent">Clients récents</string>
+    <string name="order_client_none">Aucun client ne correspond.</string>
+    <string name="order_client_or">Ou bien</string>
+    <string name="order_client_new">Nouveau client</string>
+    <string name="order_client_new_hint">Ses mesures se prennent juste après</string>
+    <string name="order_client_group">Commande de groupe</string>
+    <string name="order_client_group_hint">Mariage, cérémonie, uniformes · bientôt</string>
+
+    <string name="order_model_title">Que confectionne-t-on pour %1$s ?</string>
+    <string name="order_model_count">%1$s · %2$d mesures</string>
+    <string name="order_model_no_photo">Photo à venir</string>
+    <string name="order_model_empty">Aucun gabarit. Créez-en un dans l’onglet Gabarits.</string>
+
+    <string name="order_fabric_title">Quel tissu pour le %1$s ?</string>
+    <string name="order_fabric_photo">Photographier</string>
+    <string name="order_fabric_client">Tissu du client</string>
+    <string name="order_fabric_no_photo">Sans photo</string>
+    <string name="order_fabric_type_name">Saisir le nom</string>
+    <string name="order_fabric_sheet_title">Quel est ce tissu ?</string>
+    <string name="order_fabric_name_label">Nom du tissu</string>
+    <string name="order_fabric_name_placeholder">Lainage vert</string>
+    <string name="order_fabric_provided">Apporté par le client</string>
+    <string name="order_fabric_from_shop">Fourni par l’atelier</string>
+
+    <string name="order_measure_context">%1$s · mesure %2$d sur %3$d</string>
+    <string name="order_measure_card">fiche : %1$s cm</string>
+    <string name="order_measure_next">Suivante : %1$s</string>
+    <string name="order_measure_done">Terminer les mesures</string>
+    <string name="order_measure_none">Ce gabarit n’a aucune mesure.</string>
+    <string name="order_measure_unit">cm</string>
+    <string name="action_erase">Effacer</string>
+
+    <string name="order_delivery_title">Quand livrer le %1$s ?</string>
+    <string name="order_fitting">Essayage</string>
+    <string name="order_fitting_choose">Choisir</string>
+    <string name="order_fitting_title">Date d’essayage</string>
+    <string name="order_fitting_remove">Pas d’essayage</string>
+    <string name="order_other_deliveries">Autres livraisons ce jour</string>
+    <string name="order_other_none">Aucune</string>
+        <string name="action_ok">Valider</string>
+
+    <string name="order_price_title">Quel est le prix ?</string>
+    <string name="order_currency">F CFA</string>
+    <string name="order_advance">Avance reçue</string>
+    <string name="order_advance_none">Aucune</string>
+    <string name="order_advance_other">Autre</string>
+    <string name="order_advance_other_value">Avance saisie : %1$s</string>
+    <string name="order_remaining">Reste à payer à la livraison</string>
+
+    <string name="order_summary_delivery">Livraison %1$s</string>
+    <string name="order_summary_no_delivery">Livraison à fixer</string>
+    <string name="order_summary_for">pour %1$s</string>
+    <string name="order_summary_advance">Avance de %1$s reçue</string>
+    <string name="order_summary_no_advance">Aucune avance reçue</string>
+    <string name="order_summary_remaining">Reste %1$s à la livraison</string>
+    <string name="order_summary_fitting">Essayage %1$s</string>
+    <string name="order_summary_no_fitting">Pas d’essayage prévu</string>
+    <string name="order_summary_measures">%1$d mesures prises</string>
+    <string name="order_confirm">Confirmer la commande</string>
+
+        <string name="order_adjusted_question">Que faire de ces nouvelles valeurs ?</string>
+    <string name="order_adjusted_only">Appliquer uniquement à cette commande</string>
+    <string name="order_adjusted_only_hint">La fiche de %1$s garde ses valeurs.</string>
+    <string name="order_adjusted_update">Mettre à jour la fiche client</string>
+    <string name="order_adjusted_update_hint">Une nouvelle version des mesures est créée ; l’ancienne reste dans l’historique.</string>
+
+    <!-- Historique des mesures -->
+        <string name="history_title">Historique des mesures</string>
+    <string name="history_version">%1$s</string>
+    <string name="history_from_order">pendant une commande</string>
+    <string name="history_first">première version</string>
+    <string name="history_changes_none">aucune mesure changée</string>
+    <plurals name="order_adjusted_title">
+        <item quantity="one">%1$d mesure ajustée</item>
+        <item quantity="other">%1$d mesures ajustées</item>
+    </plurals>
+    <plurals name="order_other_count">
+        <item quantity="one">%1$d commande</item>
+        <item quantity="other">%1$d commandes</item>
+    </plurals>
+    <plurals name="history_link">
+        <item quantity="one">Historique · %1$d version</item>
+        <item quantity="other">Historique · %1$d versions</item>
+    </plurals>
 </resources>

@@ -83,6 +83,9 @@ class FirestoreDocumentStore(
                 val registration = query.addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         Log.w(TAG, "Lecture de $collection impossible", error)
+                        // Liste vide plutôt que rien : un écran qui combine plusieurs lectures
+                        // ne doit pas rester bloqué parce que l'une d'elles échoue.
+                        trySend(emptyList())
                         return@addSnapshotListener
                     }
                     trySend(snapshot?.documents.orEmpty().map { Document(it.id, it.data.orEmpty()) })
