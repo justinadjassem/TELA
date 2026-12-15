@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.tela.app.auth.PhoneRules
 import com.tela.app.contacts.ContactsSource
 import com.tela.app.contacts.PhoneContact
+import com.tela.app.data.BodyZone
 import com.tela.app.data.Client
+import com.tela.app.feature.measures.cleanMeasureInput
+import com.tela.app.feature.measures.invalidDrafts
 import com.tela.app.data.Format
 import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.Order
@@ -248,10 +251,10 @@ data class EditMeasurementsState(
     val template: Template? = null,
     val fields: List<MeasurementDefinition> = emptyList(),
     val drafts: Map<String, String> = emptyMap(),
+    val collapsed: Set<BodyZone> = emptySet(),
     val saved: Boolean = false,
 ) {
-    val invalidIds: Set<String>
-        get() = drafts.filter { (_, v) -> v.isNotBlank() && Format.parseMeasurement(v) == null }.keys
+    val invalidIds: Set<String> get() = invalidDrafts(drafts)
 }
 
 class EditMeasurementsViewModel(
@@ -283,8 +286,10 @@ class EditMeasurementsViewModel(
         }
     }
 
-    fun onChange(id: String, value: String) = _state.update {
-        it.copy(drafts = it.drafts + (id to value.filter { c -> c.isDigit() || c == ',' || c == '.' }.take(5)))
+    fun onChange(id: String, value: String) = _state.update { it.copy(drafts = it.drafts + (id to cleanMeasureInput(value))) }
+
+    fun toggleZone(zone: BodyZone) = _state.update {
+        it.copy(collapsed = if (zone in it.collapsed) it.collapsed - zone else it.collapsed + zone)
     }
 
     fun save() {

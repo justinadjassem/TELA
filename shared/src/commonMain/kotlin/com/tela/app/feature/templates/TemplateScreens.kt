@@ -79,6 +79,7 @@ import com.tela.app.resources.zone_upper
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.ChoiceChip
+import com.tela.app.ui.CollapsibleHeader
 import com.tela.app.ui.FilledIconButton
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.LabeledField
@@ -274,33 +275,19 @@ private fun ZoneSection(
 ) {
     val colors = TelaTheme.colors
     val type = TelaTheme.typography
-    val title = stringResource(zone.label())
-    val actionLabel = stringResource(if (collapsed) Res.string.zone_expand else Res.string.zone_collapse)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(role = Role.Button, onClick = onToggleSection)
-            .semantics { stateDescription = actionLabel }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(title, modifier = Modifier.weight(1f), style = type.body15Medium.copy(color = colors.textPrimary))
+    CollapsibleHeader(stringResource(zone.label()), collapsed, onToggleSection) {
         BasicText(
             stringResource(Res.string.zone_count, measurements.count { it.id in selected }, measurements.size),
             style = type.label13.copy(color = colors.textSecondary),
         )
-        Spacer(Modifier.width(8.dp))
-        TelaIcon(TelaIcons.ChevronRight, colors.textSecondary, Modifier.rotate(if (collapsed) 0f else 90f))
     }
-    Box(Modifier.fillMaxWidth().height(1.5.dp).background(colors.borderSubtle))
     if (collapsed) return
     measurements.forEach { def ->
         MeasurementToggleRow(def, def.id in selected, onToggle = { onToggle(def.id) }, onEdit = { onEdit(def) })
     }
 }
 
-private fun BodyZone.label(): StringResource = when (this) {
+internal fun BodyZone.label(): StringResource = when (this) {
     BodyZone.Upper -> Res.string.zone_upper
     BodyZone.Lower -> Res.string.zone_lower
 }

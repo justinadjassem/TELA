@@ -31,6 +31,9 @@ object Ids {
 class WorkshopRepository(private val store: DocumentStore) {
     fun observeWorkshop(): Flow<Workshop?> = store.observeRoot().map { it?.let(Mappers::workshopFromMap) }
 
+    /** Enregistre un réglage de l'atelier (affichage de la prise de mesures, par exemple). */
+    fun saveWorkshop(workshop: Workshop) = store.write(listOf(Write.Set(null, null, Mappers.workshopToMap(workshop))))
+
     /**
      * Crée l'atelier et son catalogue par défaut à la première connexion. Sans effet si l'atelier
      * existe déjà, sauf pour compléter un nom resté vide.

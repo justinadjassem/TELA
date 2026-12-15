@@ -18,27 +18,16 @@ import androidx.compose.ui.unit.dp
 import com.tela.app.resources.Res
 import com.tela.app.resources.action_sign_out
 import com.tela.app.resources.coming_soon
-import com.tela.app.resources.order_header
-import com.tela.app.resources.tab_orders
 import com.tela.app.resources.tab_search
 import com.tela.app.resources.tab_settings
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BackHeader
-import com.tela.app.ui.FilledIconButton
-import com.tela.app.ui.TelaIcons
 import com.tela.app.ui.LinkButton
 import com.tela.app.ui.tabBarClearance
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// Écrans provisoires des onglets, remplacés aux étapes 8 et 10.
-
-/** 04 Commandes (étape 8) ; pour l'instant, seulement le bouton de nouvelle commande. */
-@Composable
-fun OrdersTabScreen(onNewOrder: () -> Unit) = TabPlaceholder(
-    Res.string.tab_orders,
-    action = { FilledIconButton(TelaIcons.Plus, stringResource(Res.string.order_header), onNewOrder) },
-)
+// Écrans provisoires des onglets, remplacés à l'étape 10.
 
 /** 25 Réglages (étape 10) ; pour l'instant, seulement la déconnexion. */
 @Composable

@@ -21,6 +21,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.tela.app.contacts.PhoneContact
+import com.tela.app.data.MeasureEntryMode
 import com.tela.app.feature.clients.ClientDetailScreen
 import com.tela.app.feature.clients.ClientsScreen
 import com.tela.app.feature.clients.ContactPickerScreen
@@ -37,7 +38,9 @@ import com.tela.app.feature.order.OrderMeasureScreen
 import com.tela.app.feature.order.OrderModelScreen
 import com.tela.app.feature.order.OrderPaymentScreen
 import com.tela.app.feature.order.OrderSummaryScreen
-import com.tela.app.feature.home.OrdersTabScreen
+import com.tela.app.feature.orders.EditOrderMeasurementsScreen
+import com.tela.app.feature.orders.OrderDetailScreen
+import com.tela.app.feature.orders.OrdersScreen
 import com.tela.app.feature.home.SearchScreen
 import com.tela.app.feature.home.SettingsTabScreen
 import com.tela.app.feature.templates.TemplateEditorScreen
@@ -104,6 +107,13 @@ data class TemplateEditorDestination(val templateId: String? = null)
 
 @Serializable
 data class MeasurementHistoryDestination(val clientId: String)
+
+// Commandes (étape 8).
+@Serializable
+data class OrderDetailDestination(val orderId: String)
+
+@Serializable
+data class EditOrderMeasurementsDestination(val orderId: String)
 
 // Nouvelle commande (étape 7) : un graphe de 7 écrans qui partagent un même ViewModel.
 // clientId renseigné : commande lancée depuis la fiche d'un client, l'écran 01 est sauté.
@@ -235,7 +245,27 @@ fun App() {
                     )
                 }
                 composable<OrdersDestination> {
-                    OrdersTabScreen(onNewOrder = { navController.navigate(NewOrderGraph()) })
+                    OrdersScreen(
+                        onNewOrder = { navController.navigate(NewOrderGraph()) },
+                        onOpen = { navController.navigate(OrderDetailDestination(it)) },
+                    )
+                }
+                composable<OrderDetailDestination> { entry ->
+                    val args = entry.toRoute<OrderDetailDestination>()
+                    OrderDetailScreen(
+                        viewModel = koinViewModel { parametersOf(args.orderId) },
+                        onOpenClient = { navController.navigate(ClientDetailDestination(it)) },
+                        onEditMeasurements = { navController.navigate(EditOrderMeasurementsDestination(args.orderId)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<EditOrderMeasurementsDestination> { entry ->
+                    val args = entry.toRoute<EditOrderMeasurementsDestination>()
+                    EditOrderMeasurementsScreen(
+                        viewModel = koinViewModel { parametersOf(args.orderId) },
+                        onDone = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable<MeasurementHistoryDestination> { entry ->
                     val args = entry.toRoute<MeasurementHistoryDestination>()
@@ -326,6 +356,7 @@ fun App() {
                             navController.navigate(EditMeasurementsDestination(args.clientId, templateId))
                         },
                         onHistory = { navController.navigate(MeasurementHistoryDestination(args.clientId)) },
+                        onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
                         onNewOrder = { navController.navigate(NewOrderGraph(args.clientId)) },
                         onBack = { navController.popBackStack() },
                     )
@@ -445,11 +476,20 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
             OrderMeasureScreen(
                 state = state,
                 onStart = vm::startMeasures,
+                onMode = vm::setEntryMode,
                 onKey = vm::onKey,
+                onStartTyping = vm::startTyping,
+                onWheel = vm::setMeasureValue,
                 onIncrement = vm::increment,
                 onNext = { goOn(vm.nextMeasure(skip = false)) },
                 onSkip = { goOn(vm.nextMeasure(skip = true)) },
-                onBack = { if (!vm.previousMeasure()) navController.popBackStack() },
+                onAllChange = vm::onAllChange,
+                onToggleZone = vm::toggleZone,
+                onFinishAll = { goOn(vm.finishAll()) },
+                onBack = {
+                    val stepBack = state.entryMode == MeasureEntryMode.OneByOne && vm.previousMeasure()
+                    if (!stepBack) navController.popBackStack()
+                },
             )
         }
         composable<OrderDeliveryStep> { entry ->
@@ -490,14 +530,11 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
                 onConfirm = vm::confirm,
                 onChooseUpdateCard = vm::chooseUpdateCard,
                 onCloseSheet = vm::closeAdjustmentSheet,
-                onSaved = { _, clientId ->
-                    // Commande enregistrée : on ferme le parcours et on ouvre la fiche du client
-                    // (le détail de commande arrive à l'étape 8).
-                    navController.popBackStack<NewOrderGraph>(inclusive = true)
-                    val onClient = navController.currentBackStackEntry?.let {
-                        it.destination.hasRoute<ClientDetailDestination>() && it.toRoute<ClientDetailDestination>().clientId == clientId
-                    } == true
-                    if (!onClient) navController.navigate(ClientDetailDestination(clientId))
+                onSaved = { orderId, _ ->
+                    // Commande enregistrée : on ferme le parcours et on ouvre son détail.
+                    navController.navigate(OrderDetailDestination(orderId)) {
+                        popUpTo<NewOrderGraph> { inclusive = true }
+                    }
                 },
                 onBack = { navController.popBackStack() },
             )

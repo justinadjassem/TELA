@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tela.app.auth.PhoneRules
 import com.tela.app.data.Format
+import com.tela.app.feature.measures.MeasurementGrid
+import com.tela.app.feature.measures.MeasurementsForm
 import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.Order
 import com.tela.app.data.OrderStatus
@@ -84,6 +86,7 @@ fun ClientDetailScreen(
     viewModel: ClientDetailViewModel,
     onEditMeasurements: (templateId: String?) -> Unit,
     onHistory: () -> Unit,
+    onOpenOrder: (String) -> Unit,
     onNewOrder: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -135,22 +138,7 @@ fun ClientDetailScreen(
                 style = type.body15.copy(color = colors.textSecondary),
             )
         }
-        val cells: List<MeasurementDefinition?> = shown + null
-        cells.chunked(3).forEach { rowCells ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                rowCells.forEach { def ->
-                    Box(Modifier.weight(1f)) {
-                        if (def == null) {
-                            EditCell { onEditMeasurements(state.selectedTemplateId) }
-                        } else {
-                            MeasurementCell(def.shortName, def.code, client.measurements[def.id])
-                        }
-                    }
-                }
-                repeat(3 - rowCells.size) { Spacer(Modifier.weight(1f)) }
-            }
-            Hairline()
-        }
+        MeasurementGrid(shown, client.measurements, onEdit = { onEditMeasurements(state.selectedTemplateId) })
         Spacer(Modifier.height(10.dp))
         BasicText(
             client.measurementsUpdatedOn?.let {
@@ -175,7 +163,7 @@ fun ClientDetailScreen(
                 style = type.label13.copy(color = colors.textSecondary),
             )
             Spacer(Modifier.height(10.dp))
-            CurrentOrderRow(order)
+            CurrentOrderRow(order, onClick = { onOpenOrder(order.id) })
             Hairline()
         }
 
@@ -209,53 +197,12 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun MeasurementCell(label: String, code: String, value: Double?) {
-    val colors = TelaTheme.colors
-    Column {
-        BasicText(
-            value?.let(Format::measurement) ?: "—",
-            style = TelaTheme.typography.value28.copy(color = if (value == null) colors.textTertiary else colors.textPrimary),
-        )
-        // Nom et code dans un même texte, qui passe à la ligne sans déborder sur la case voisine.
-        val codeStyle = TelaTheme.typography.label12Strong.toSpanStyle().copy(color = colors.textTertiary)
-        BasicText(
-            buildAnnotatedString {
-                append(label)
-                if (code.isNotEmpty()) {
-                    append("\u00A0\u00A0")
-                    withStyle(codeStyle) { append(code) }
-                }
-            },
-            modifier = Modifier.padding(end = 8.dp),
-            style = TelaTheme.typography.label13.copy(color = colors.textSecondary),
-        )
-    }
-}
 
 @Composable
-private fun EditCell(onClick: () -> Unit) {
-    val colors = TelaTheme.colors
-    Column(Modifier.clip(TelaShapes.small).clickable(role = Role.Button, onClick = onClick)) {
-        Box(Modifier.height(32.dp), contentAlignment = Alignment.CenterStart) {
-            TelaIcon(TelaIcons.Pencil, colors.textPrimary)
-        }
-        BasicText(
-            stringResource(Res.string.client_edit_measurements),
-            style = TelaTheme.typography.label13.copy(color = colors.textSecondary),
-        )
-    }
-}
-
-private object TelaShapes {
-    val small = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-}
-
-@Composable
-private fun CurrentOrderRow(order: Order) {
+private fun CurrentOrderRow(order: Order, onClick: () -> Unit) {
     val colors = TelaTheme.colors
     val type = TelaTheme.typography
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             BasicText(order.title, style = type.body17Medium.copy(color = colors.textPrimary))
             val parts = buildList {
@@ -269,7 +216,8 @@ private fun CurrentOrderRow(order: Order) {
             }
         }
         Spacer(Modifier.width(12.dp))
-        Dot(if (order.status == OrderStatus.Todo) colors.statusNeutral else colors.accent)
+        // Même couleur pour tous les statuts, en attendant un code couleur par cas.
+        Dot(colors.statusNeutral)
         Spacer(Modifier.width(6.dp))
         BasicText(stringResource(order.status.label()), style = type.label13.copy(color = colors.textPrimary))
     }
@@ -335,35 +283,13 @@ fun EditMeasurementsScreen(
                 style = TelaTheme.typography.label13.copy(color = colors.textPrimary),
             )
         }
-        state.fields.forEachIndexed { index, def ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(
-                        def.name,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = TelaTheme.typography.body15.copy(
-                            color = if (def.id in invalid) colors.textAccent else colors.textPrimary,
-                        ),
-                    )
-                    BasicText(def.code, style = TelaTheme.typography.label12Strong.copy(color = colors.textTertiary))
-                }
-                LineTextField(
-                    value = state.drafts[def.id].orEmpty(),
-                    onValueChange = { viewModel.onChange(def.id, it) },
-                    placeholder = "—",
-                    modifier = Modifier.width(110.dp),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = if (index == state.fields.lastIndex) ImeAction.Done else ImeAction.Next,
-                    ),
-                    trailing = {
-                        BasicText(
-                            stringResource(Res.string.measures_unit),
-                            style = TelaTheme.typography.body15.copy(color = colors.textTertiary),
-                        )
-                    },
-                )
-            }
-        }
+        MeasurementsForm(
+            fields = state.fields,
+            drafts = state.drafts,
+            invalid = invalid,
+            collapsed = state.collapsed,
+            onToggleZone = viewModel::toggleZone,
+            onChange = viewModel::onChange,
+        )
     }
 }

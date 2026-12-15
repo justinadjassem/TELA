@@ -18,16 +18,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.tela.app.data.BodyZone
 import com.tela.app.data.Format
+import com.tela.app.data.MeasureEntryMode
+import com.tela.app.feature.measures.MeasurementsForm
 import com.tela.app.resources.Res
 import com.tela.app.resources.order_other_count
 import com.tela.app.resources.action_erase
@@ -44,6 +53,10 @@ import com.tela.app.resources.order_fitting_remove
 import com.tela.app.resources.order_fitting_title
 import com.tela.app.resources.order_measure_card
 import com.tela.app.resources.order_measure_context
+import com.tela.app.resources.measures_mode_all
+import com.tela.app.resources.measures_mode_one
+import com.tela.app.resources.measures_type
+import com.tela.app.resources.order_measure_all_title
 import com.tela.app.resources.order_measure_done
 import com.tela.app.resources.order_measure_next
 import com.tela.app.resources.order_measure_none
@@ -67,6 +80,7 @@ import com.tela.app.ui.LinkButton
 import com.tela.app.ui.PrimaryButton
 import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.TelaIcons
+import com.tela.app.ui.ValueWheel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -85,14 +99,24 @@ private fun BigValue(value: String, unit: String, placeholder: String = "0") {
 
 // ---------------------------------------------------------------- 10 Mesures (04/07)
 
+/**
+ * Prise de mesures, en deux affichages au choix : une par une (roue qui défile, saisie au
+ * pavé en touchant la valeur) ou toutes sur un écran (sections repliables, codes).
+ */
 @Composable
 fun OrderMeasureScreen(
     state: NewOrderState,
     onStart: () -> Unit,
+    onMode: (MeasureEntryMode) -> Unit,
     onKey: (Char) -> Unit,
+    onStartTyping: () -> Unit,
+    onWheel: (Double) -> Unit,
     onIncrement: (Double) -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
+    onAllChange: (String, String) -> Unit,
+    onToggleZone: (BodyZone) -> Unit,
+    onFinishAll: () -> Unit,
     onBack: () -> Unit,
 ) {
     LaunchedEffect(Unit) { onStart() }
@@ -100,52 +124,78 @@ fun OrderMeasureScreen(
     val type = TelaTheme.typography
     val fields = state.fields
     val field = state.currentField
-    val ghost = TelaTheme.typography.title30.copy(color = colors.track)
+    val oneByOne = state.entryMode == MeasureEntryMode.OneByOne
+    var typingOpen by remember(state.measureIndex) { mutableStateOf(false) }
+    val typing = typingOpen
+    val openTyping = {
+        onStartTyping()
+        typingOpen = true
+    }
+
     Column(Modifier.fillMaxSize().background(colors.surface)) {
         Box(Modifier.weight(1f)) {
             OrderStepScaffold(
                 step = 4,
                 stepName = Res.string.order_step_measures,
-                title = field?.name ?: stringResource(Res.string.order_measure_none),
+                title = when {
+                    fields.isEmpty() -> stringResource(Res.string.order_measure_none)
+                    oneByOne -> field?.name.orEmpty()
+                    else -> stringResource(Res.string.order_measure_all_title, state.template?.name?.lowercase().orEmpty())
+                },
                 onBack = onBack,
-                onNext = null,
-                scrollable = true,
-                bottomInsets = false,
+                onNext = if (oneByOne || fields.isEmpty()) null else onFinishAll,
+                nextEnabled = state.invalidDrafts.isEmpty(),
+                bottomInsets = !(oneByOne && typing),
             ) {
-                if (field == null) {
+                if (fields.isEmpty()) {
                     PrimaryButton(stringResource(Res.string.order_measure_done), onNext)
                     return@OrderStepScaffold
                 }
-                // Mesure précédente, en fantôme au-dessus.
-                val previous = fields.getOrNull(state.measureIndex - 1)
-                BasicText(
-                    previous?.let { p -> state.values[p.id]?.let { "${Format.measurement(it)} cm" } }.orEmpty(),
-                    style = ghost,
+                ModeSwitch(state.entryMode, onMode)
+                Spacer(Modifier.height(12.dp))
+                if (!oneByOne) {
+                    MeasurementsForm(
+                        fields = fields,
+                        drafts = state.allDrafts,
+                        invalid = state.invalidDrafts,
+                        collapsed = state.collapsedZones,
+                        onToggleZone = onToggleZone,
+                        onChange = onAllChange,
+                        reference = state.client?.measurements.orEmpty(),
+                    )
+                    return@OrderStepScaffold
+                }
+                if (field == null) return@OrderStepScaffold
+                ValueWheel(
+                    value = Format.parseMeasurement(state.measureInput),
+                    text = state.measureInput,
+                    onValue = onWheel,
+                    onTapValue = { if (typingOpen) typingOpen = false else openTyping() },
+                    editing = typing,
+                    rows = if (typing) 3 else 5,
                 )
-                BigValue(state.measureInput, stringResource(Res.string.order_measure_unit))
                 val cardValue = state.client?.measurements?.get(field.id)
                 val context = buildList {
                     add(stringResource(Res.string.order_measure_context, state.template?.name.orEmpty(), state.measureIndex + 1, fields.size))
                     if (cardValue != null) add(stringResource(Res.string.order_measure_card, Format.measurement(cardValue)))
                     add(field.code)
                 }.joinToString(" · ")
-                BasicText(context, modifier = Modifier.padding(top = 4.dp), style = type.label13.copy(color = colors.textSecondary))
-                // Mesure suivante, en fantôme dessous.
-                val following = fields.getOrNull(state.measureIndex + 1)
-                BasicText(
-                    following?.let { f -> state.prefill(f)?.let { "${Format.measurement(it)} cm" } }.orEmpty(),
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = ghost,
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(-1.0 to "− 1", -0.5 to "− 0,5", 0.5 to "+ 0,5", 1.0 to "+ 1").forEach { (delta, label) ->
-                        SoftButton(label, { onIncrement(delta) }, Modifier.weight(1f))
+                BasicText(context, style = type.label13.copy(color = colors.textSecondary))
+                // Pavé ouvert : on masque les incréments pour garder « Suivante » visible.
+                if (!typing) {
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(-1.0 to "− 1", -0.5 to "− 0,5", 0.5 to "+ 0,5", 1.0 to "+ 1").forEach { (delta, label) ->
+                            SoftButton(label, { onIncrement(delta) }, Modifier.weight(1f))
+                        }
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    SoftButton(stringResource(Res.string.order_skip), onSkip)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoftButton(stringResource(Res.string.order_skip), onSkip)
+                        if (!typing) SoftButton(stringResource(Res.string.measures_type), openTyping)
+                    }
                     val nextName = fields.getOrNull(state.measureIndex + 1)?.shortName
                     PrimaryButton(
                         if (nextName != null) stringResource(Res.string.order_measure_next, nextName) else stringResource(Res.string.order_measure_done),
@@ -154,8 +204,35 @@ fun OrderMeasureScreen(
                 }
             }
         }
-        if (field != null) {
+        if (oneByOne && typing && field != null) {
             Keypad(",", onKey = { onKey(it.first()) }, eraseLabel = stringResource(Res.string.action_erase))
+        }
+    }
+}
+
+/** Sélecteur « Une par une / Toutes ». */
+@Composable
+private fun ModeSwitch(mode: MeasureEntryMode, onMode: (MeasureEntryMode) -> Unit) {
+    val colors = TelaTheme.colors
+    Row(
+        Modifier.clip(CircleShape).background(colors.neutral).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(MeasureEntryMode.OneByOne to Res.string.measures_mode_one, MeasureEntryMode.All to Res.string.measures_mode_all).forEach { (m, label) ->
+            val selected = m == mode
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) colors.surface else colors.neutral)
+                    .clickable(role = Role.Tab) { onMode(m) }
+                    .semantics { this.selected = selected }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                BasicText(
+                    stringResource(label),
+                    style = TelaTheme.typography.label13.copy(color = if (selected) colors.textPrimary else colors.textSecondary),
+                )
+            }
         }
     }
 }

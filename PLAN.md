@@ -18,6 +18,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
 | Mesures | Versionnées, jamais écrasées : chaque mise à jour ajoute une version (copie complète) ; la fiche affiche la dernière. Une mesure nouvelle rejoint la fiche sans question ; une mesure qui change une valeur passe par l'écran 14 |
 | Photos | Enregistrées sur le téléphone uniquement (compressées, ~300 Ko), pas de Firebase Storage pour l'instant |
+| Pastilles de statut | Une seule couleur (fond/statut-neutre) pour tous les statuts, en attendant une codification |
 | Région Firestore | `europe-west1` (Belgique), la plus proche en latence depuis Lomé |
 | Pays | Togo (+228, 8 chiffres) pour commencer |
 | Identifiant de l'app | `com.tela.app` |
@@ -110,8 +111,20 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 8. Commandes — écrans 04 et 05
 
-- [ ] 04 Liste groupée Aujourd'hui / Cette semaine / Plus tard
-- [ ] 05 Détail : statut en 5 étapes (À faire → En cours → Essayage → Prêt → Livré), paiement, mesures
+- [x] 04 Liste groupée Aujourd'hui (et retards) / Cette semaine / Plus tard / Sans date ; commandes livrées masquées
+- [x] 05 Détail : statut en 5 étapes (toucher une étape corrige le statut), essayage, livraison, tissu, prix, avance, reste à payer
+- [x] 05 Mesures de la commande repliables, pastille « N ajustée(s) », modification des mesures de la commande seule
+- [x] Après « Confirmer la commande », ouverture du détail ; commande en cours cliquable depuis la fiche client
+- [ ] Code couleur des pastilles de statut : une seule couleur pour l'instant, codification à proposer
+- [ ] Commandes de groupe dans la liste (étape 9)
+- [ ] Encaisser le reste à payer à la livraison
+
+### Prise de mesures (demande du 2026-12-15)
+
+- [x] Deux affichages au choix, retenus pour l'atelier : « Une par une » et « Toutes »
+- [x] Une par une : roue qui défile par pas de 0,5 cm, saisie au pavé (la première touche remplace la valeur), « — » tant qu'aucune valeur n'est choisie
+- [x] Toutes : sections repliables avec chevron, codes, valeur de la fiche rappelée quand la saisie en diffère
+- [x] Même formulaire pour « Modifier » sur la fiche client et sur le détail de commande
 
 ## 8b. Tâches de l'atelier (demande du 2026-12-15, hors maquette)
 
@@ -168,3 +181,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-15 | Étape 5 : clients (écrans 19 à 22), import des contacts Android, saisie simple des mesures ; testée sur l'émulateur |
 | 2026-12-15 | Étape 6 : gabarits (écrans 23 et 24), sections repliables, codes de mesure ; étape 8b (tâches) ajoutée au plan |
 | 2026-12-15 | Étape 7 : parcours de nouvelle commande (écrans 07 à 14), photos locales, mesures versionnées et historique |
+| 2026-12-15 | Étape 8 : liste et détail des commandes ; prise de mesures en deux affichages (roue ou formulaire complet) |

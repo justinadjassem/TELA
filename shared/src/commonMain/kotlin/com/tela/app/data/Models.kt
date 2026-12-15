@@ -14,7 +14,19 @@ data class Workshop(
     val ownerName: String,
     val phoneNumber: String,
     val createdAt: Long,
+    /** Affichage préféré pour la prise de mesures pendant une commande. */
+    val measureEntryMode: MeasureEntryMode = MeasureEntryMode.OneByOne,
 )
+
+/** Prise de mesures : une mesure à la fois (roue et pavé), ou toutes sur un écran. */
+enum class MeasureEntryMode(val key: String) {
+    OneByOne("one"),
+    All("all");
+
+    companion object {
+        fun fromKey(key: String?): MeasureEntryMode = entries.firstOrNull { it.key == key } ?: OneByOne
+    }
+}
 
 enum class BodyZone(val key: String) {
     Upper("upper"),

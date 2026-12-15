@@ -248,4 +248,40 @@
         <item quantity="one">Historique · %1$d version</item>
         <item quantity="other">Historique · %1$d versions</item>
     </plurals>
+    <!-- Prise de mesures : deux affichages -->
+    <string name="measures_mode_one">Une par une</string>
+    <string name="measures_mode_all">Toutes</string>
+    <string name="measures_filled">%1$d sur %2$d</string>
+    <string name="measures_card_value">fiche : %1$s cm</string>
+    <string name="measures_type">Saisir</string>
+    <string name="order_measure_all_title">Les mesures du %1$s</string>
+
+    <!-- 04 Commandes -->
+    <string name="orders_bucket_today">Aujourd’hui</string>
+    <string name="orders_bucket_week">Cette semaine</string>
+    <string name="orders_bucket_later">Plus tard</string>
+    <string name="orders_bucket_none">Sans date de livraison</string>
+    <string name="orders_empty">Aucune commande en cours. Touchez + pour en créer une.</string>
+    <string name="orders_late">en retard</string>
+
+    <!-- 05 Détail commande -->
+    <string name="order_detail_header">Commande</string>
+    <string name="order_detail_fitting">Essayage</string>
+    <string name="order_detail_delivery">Livraison</string>
+    <string name="order_detail_fabric">Tissu</string>
+    <string name="order_detail_price">Prix</string>
+    <string name="order_detail_advance">Avance</string>
+    <string name="order_detail_remaining">Reste à payer</string>
+    <string name="order_detail_today">Aujourd’hui, %1$s</string>
+    <string name="order_detail_none">—</string>
+    <string name="order_detail_measures">Mesures</string>
+    <string name="order_detail_count">%1$d mesures</string>
+    <string name="order_detail_units">En centimètres · prises le %1$s</string>
+    <string name="order_detail_no_measures">Aucune mesure prise pour cette commande.</string>
+    <string name="order_detail_next">Passer à « %1$s »</string>
+    <string name="order_detail_delivered">Commande livrée</string>
+    <plurals name="order_detail_adjusted">
+        <item quantity="one">%1$d ajustée</item>
+        <item quantity="other">%1$d ajustées</item>
+    </plurals>
 </resources>

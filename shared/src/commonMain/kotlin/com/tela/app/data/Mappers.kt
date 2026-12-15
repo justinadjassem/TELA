@@ -14,12 +14,14 @@ internal object Mappers {
         "ownerName" to w.ownerName,
         "phoneNumber" to w.phoneNumber,
         "createdAt" to w.createdAt,
+        "measureEntryMode" to w.measureEntryMode.key,
     )
 
     fun workshopFromMap(data: Map<String, Any?>) = Workshop(
         ownerName = data.string("ownerName"),
         phoneNumber = data.string("phoneNumber"),
         createdAt = data.long("createdAt"),
+        measureEntryMode = MeasureEntryMode.fromKey(data["measureEntryMode"] as? String),
     )
 
     fun measurementToMap(m: MeasurementDefinition): Map<String, Any?> = mapOf(

@@ -2,7 +2,13 @@ package com.tela.app.feature.order
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tela.app.data.BodyZone
 import com.tela.app.data.Client
+import com.tela.app.data.MeasureEntryMode
+import com.tela.app.data.Workshop
+import com.tela.app.data.repository.WorkshopRepository
+import com.tela.app.feature.measures.cleanMeasureInput
+import com.tela.app.feature.measures.invalidDrafts
 import com.tela.app.data.Fabric
 import com.tela.app.data.Format
 import com.tela.app.data.Mappers
@@ -54,6 +60,10 @@ data class NewOrderState(
     val fabricSheet: Fabric? = null,
     val photosAvailable: Boolean = false,
     // 04 Mesures
+    val entryMode: MeasureEntryMode = MeasureEntryMode.OneByOne,
+    /** Saisies de l'affichage « Toutes », par mesure. */
+    val allDrafts: Map<String, String> = emptyMap(),
+    val collapsedZones: Set<BodyZone> = emptySet(),
     val measureIndex: Int = 0,
     val measureInput: String = "",
     val values: Map<String, Double> = emptyMap(),
@@ -95,6 +105,8 @@ data class NewOrderState(
         }
 
     val currentField: MeasurementDefinition? get() = fields.getOrNull(measureIndex)
+
+    val invalidDrafts: Set<String> get() = invalidDrafts(allDrafts)
 
     fun prefill(def: MeasurementDefinition): Double? = values[def.id] ?: client?.measurements?.get(def.id)
 
@@ -142,7 +154,9 @@ class NewOrderViewModel(
     catalog: CatalogRepository,
     private val orders: OrderRepository,
     photos: PhotoStore,
+    private val workshops: WorkshopRepository,
 ) : ViewModel() {
+    private var workshop: Workshop? = null
     private val photoStore = photos
     private val _state = MutableStateFlow(
         NewOrderState(
@@ -174,6 +188,12 @@ class NewOrderViewModel(
                         s.copy(clients = all, recentClientIds = recent, fabricLibrary = library, ordersPerDay = perDay, client = selected)
                     }
                 }
+        }
+        viewModelScope.launch {
+            workshops.observeWorkshop().collect { w ->
+                workshop = w
+                if (w != null) _state.update { it.copy(entryMode = w.measureEntryMode) }
+            }
         }
         viewModelScope.launch {
             combine(catalog.observeTemplates(), catalog.observeMeasurements()) { t, m -> t to m }.collect { (t, m) ->
@@ -233,22 +253,77 @@ class NewOrderViewModel(
 
     // 04 Mesures
 
-    /** À l'arrivée sur l'écran 10 : saisie pré-remplie avec la valeur connue. */
+    /** À l'arrivée sur l'écran 10 : saisies pré-remplies avec les valeurs connues. */
     fun startMeasures() = _state.update { s ->
         val field = s.currentField
-        s.copy(measureInput = field?.let { s.prefill(it) }?.let(Format::measurement).orEmpty())
+        s.copy(
+            measureInput = field?.let { s.prefill(it) }?.let(Format::measurement).orEmpty(),
+            allDrafts = s.fields.associate { d -> d.id to (s.prefill(d)?.let(Format::measurement) ?: "") },
+        )
+    }
+
+    /** Change d'affichage en gardant ce qui a déjà été saisi ; le choix est retenu pour l'atelier. */
+    fun setEntryMode(mode: MeasureEntryMode) {
+        val s = _state.value
+        if (s.entryMode == mode) return
+        _state.update {
+            when (mode) {
+                MeasureEntryMode.All -> it.copy(
+                    entryMode = mode,
+                    allDrafts = it.fields.associate { d -> d.id to (it.prefill(d)?.let(Format::measurement) ?: "") },
+                )
+                MeasureEntryMode.OneByOne -> {
+                    val values = it.values + it.allDrafts.mapNotNull { (id, v) -> Format.parseMeasurement(v)?.let { p -> id to p } }
+                    val withValues = it.copy(values = values)
+                    it.copy(
+                        entryMode = mode,
+                        values = values,
+                        measureIndex = 0,
+                        measureInput = it.fields.firstOrNull()?.let { f -> withValues.prefill(f) }?.let(Format::measurement).orEmpty(),
+                    )
+                }
+            }
+        }
+        workshop?.let { workshops.saveWorkshop(it.copy(measureEntryMode = mode)) }
+    }
+
+    /** La roue s'est arrêtée sur une valeur. */
+    fun setMeasureValue(value: Double) = _state.update { it.copy(measureInput = Format.measurement(value)) }
+
+    fun onAllChange(id: String, value: String) = _state.update { it.copy(allDrafts = it.allDrafts + (id to cleanMeasureInput(value))) }
+
+    fun toggleZone(zone: BodyZone) = _state.update {
+        it.copy(collapsedZones = if (zone in it.collapsedZones) it.collapsedZones - zone else it.collapsedZones + zone)
+    }
+
+    /** Valide l'affichage « Toutes » ; renvoie faux si une saisie est invalide. */
+    fun finishAll(): Boolean {
+        val s = _state.value
+        if (s.invalidDrafts.isNotEmpty()) return false
+        val values = s.allDrafts.mapNotNull { (id, v) -> Format.parseMeasurement(v)?.let { id to it } }.toMap()
+        _state.update { it.copy(values = values) }
+        return true
+    }
+
+    /** Vrai juste après l'ouverture du pavé : la première touche remplace la valeur affichée. */
+    private var replaceOnNextKey = false
+
+    fun startTyping() {
+        replaceOnNextKey = true
     }
 
     fun onKey(key: Char) = _state.update { s ->
-        val current = s.measureInput
+        val current = if (replaceOnNextKey && key != '<') "" else s.measureInput
+        replaceOnNextKey = false
         val next = when {
             key == '<' -> current.dropLast(1)
-            key == ',' -> if (current.contains(',') || current.isEmpty()) current else "$current,"
-            current.substringAfter(',', "").length >= 1 && current.contains(',') -> current
-            current.substringBefore(',').length >= 3 && !current.contains(',') -> current
+            key == ',' -> if (current.contains(',')) current else current.ifEmpty { "0" } + ","
+            current.contains(',') -> if (current.substringAfter(',').isEmpty()) current + key else current
             else -> current + key
         }
-        s.copy(measureInput = next)
+        // Une mesure dépasse rarement 250 cm : au-delà, la touche est ignorée.
+        val number = Format.parseMeasurement(next.trimEnd(','))
+        if (next.isNotEmpty() && next != "0," && (number == null || number > MAX_MEASURE)) s else s.copy(measureInput = next)
     }
 
     fun increment(delta: Double) = _state.update { s ->
@@ -378,3 +453,5 @@ class NewOrderViewModel(
         _state.update { it.copy(adjustmentSheet = false, savedOrderId = order.id) }
     }
 }
+
+private const val MAX_MEASURE = 250.0
