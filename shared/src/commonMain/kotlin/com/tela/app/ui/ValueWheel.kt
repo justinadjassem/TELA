@@ -36,7 +36,6 @@ import kotlin.math.roundToInt
 
 private val WheelRow = 64.dp
 private const val Step = 0.5
-private const val MaxValue = 250.0
 
 /**
  * Sélecteur de mesure qui défile, par pas de 0,5 cm. La valeur au centre est la valeur choisie ;
@@ -55,7 +54,7 @@ fun ValueWheel(
     rows: Int = 5,
 ) {
     val colors = TelaTheme.colors
-    val count = (MaxValue / Step).toInt()
+    val count = (Format.MAX_MEASURE / Step).toInt()
     fun indexOf(v: Double) = ((v / Step).roundToInt() - 1).coerceIn(0, count - 1)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = indexOf(value ?: 50.0))
     val center by remember { derivedStateOf { listState.firstVisibleItemIndex + if (listState.firstVisibleItemScrollOffset > 0) 1 else 0 } }

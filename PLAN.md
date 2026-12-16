@@ -19,6 +19,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Mesures | Versionnées, jamais écrasées : chaque mise à jour ajoute une version (copie complète) ; la fiche affiche la dernière. Une mesure nouvelle rejoint la fiche sans question ; une mesure qui change une valeur passe par l'écran 14 |
 | Photos | Enregistrées sur le téléphone uniquement (compressées, ~300 Ko), pas de Firebase Storage pour l'instant |
 | Pastilles de statut | Une seule couleur (fond/statut-neutre) pour tous les statuts, en attendant une codification |
+| Commande de groupe | Une date de livraison et un prix global pour tout le groupe ; « Validé » = mesures vérifiées par le tailleur ; rôles saisis librement |
+| Mesures | Une mesure est refusée au-delà de 250 cm, à la roue comme dans les formulaires |
 | Région Firestore | `europe-west1` (Belgique), la plus proche en latence depuis Lomé |
 | Pays | Togo (+228, 8 chiffres) pour commencer |
 | Identifiant de l'app | `com.tela.app` |
@@ -139,10 +141,14 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 
 ## 9. Commande de groupe — écrans 15 à 18
 
-- [ ] 15 Nom du groupe
-- [ ] 16 Responsable qui paie
-- [ ] 17 Membres et progression des mesures
-- [ ] 18 Ajouter un membre (rôle, gabarit)
+- [x] 15 Nom du groupe, 16 Responsable qui paie (recherche, dernières mesures, nouveau client)
+- [x] 17 Membres : progression des mesures, statut En attente / Mesuré / Validé, écarts avec la fiche (« cou +2 cm »)
+- [x] 17 Date de livraison du groupe (roue), reportée sur chaque membre
+- [x] 18 Ajouter un membre : client existant ou créé depuis la recherche, rôle libre (rôles du groupe proposés), gabarit
+- [x] Mesures d'un membre : pré-remplies depuis la fiche, « Mesures vérifiées » pour le statut Validé ; une mesure nouvelle rejoint la fiche (nouvelle version)
+- [x] « Valider le groupe » : prix global et avance du responsable (écran Paiement partagé)
+- [x] Groupe dans la liste des commandes (« Groupe de 5 »), statut = celui du membre le moins avancé
+- [ ] Retirer un membre, renommer le groupe, changer de responsable
 
 ## 10. Recherche et réglages — écrans 06 et 25
 
@@ -182,3 +188,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-15 | Étape 6 : gabarits (écrans 23 et 24), sections repliables, codes de mesure ; étape 8b (tâches) ajoutée au plan |
 | 2026-12-15 | Étape 7 : parcours de nouvelle commande (écrans 07 à 14), photos locales, mesures versionnées et historique |
 | 2026-12-15 | Étape 8 : liste et détail des commandes ; prise de mesures en deux affichages (roue ou formulaire complet) |
+| 2026-12-16 | Étape 9 : commande de groupe (écrans 15 à 18), paiement global, groupe dans la liste des commandes |

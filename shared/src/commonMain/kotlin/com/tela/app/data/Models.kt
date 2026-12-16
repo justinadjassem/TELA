@@ -130,11 +130,23 @@ data class Order(
     val groupId: String? = null,
     /** Rôle dans le groupe, par exemple « Témoin ». */
     val groupRole: String? = null,
+    /** Mesures vérifiées par le tailleur (« Validé » dans une commande de groupe). */
+    val measurementsValidated: Boolean = false,
     val note: String = "",
     val createdAt: Long,
 ) {
     val remainingToPay: Long get() = (price - advance).coerceAtLeast(0)
 }
+
+/** Où en est un membre de groupe (écran 17). */
+enum class MemberStatus { Waiting, Measured, Validated }
+
+val Order.memberStatus: MemberStatus
+    get() = when {
+        measurementsValidated -> MemberStatus.Validated
+        measurements.isNotEmpty() -> MemberStatus.Measured
+        else -> MemberStatus.Waiting
+    }
 
 /** Commande de groupe (mariage, cérémonie, uniformes). Les membres sont les commandes qui portent son id. */
 data class OrderGroup(
@@ -143,5 +155,12 @@ data class OrderGroup(
     /** Le client responsable, qui paie pour le groupe. */
     val payerClientId: String? = null,
     val deliveryDate: LocalDate? = null,
+    /** Prix global du groupe et avance versée par le responsable (les membres n'ont pas de prix). */
+    val price: Long = 0,
+    val advance: Long = 0,
+    /** Vrai une fois « Valider le groupe » fait (prix saisi). */
+    val confirmed: Boolean = false,
     val createdAt: Long,
-)
+) {
+    val remainingToPay: Long get() = (price - advance).coerceAtLeast(0)
+}

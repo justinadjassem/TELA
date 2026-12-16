@@ -5,8 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.tela.app.data.BodyZone
 import com.tela.app.data.Client
 import com.tela.app.data.Format
+import com.tela.app.data.Mappers
+import com.tela.app.data.store.Collections
+import com.tela.app.data.store.Write
 import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.Order
+import com.tela.app.data.OrderGroup
+import com.tela.app.data.repository.GroupRepository
 import com.tela.app.data.OrderStatus
 import com.tela.app.data.Template
 import com.tela.app.data.repository.CatalogRepository
@@ -42,10 +47,29 @@ private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefa
 /** Groupes de la liste, selon la date de livraison. */
 enum class OrderBucket { Today, ThisWeek, Later, NoDate }
 
+/** Ligne de la liste : une commande, ou une commande de groupe et ses membres. */
+sealed interface OrderItem {
+    val deliveryDate: LocalDate?
+    val key: String
+
+    data class Single(val order: Order) : OrderItem {
+        override val deliveryDate get() = order.deliveryDate
+        override val key get() = order.id
+    }
+
+    data class Group(val group: OrderGroup, val members: List<Order>) : OrderItem {
+        override val deliveryDate get() = group.deliveryDate
+        override val key get() = group.id
+
+        /** Le groupe avance au rythme de son membre le moins avancé. */
+        val status: OrderStatus get() = members.minByOrNull { it.status.ordinal }?.status ?: OrderStatus.Todo
+    }
+}
+
 data class OrdersState(
     val today: LocalDate,
     /** null tant que la liste n'est pas chargée. Les commandes livrées n'y figurent pas. */
-    val groups: List<Pair<OrderBucket, List<Order>>>? = null,
+    val groups: List<Pair<OrderBucket, List<OrderItem>>>? = null,
 )
 
 /** Range une commande : aujourd'hui (ou en retard), cette semaine (jusqu'à dimanche), plus tard. */
@@ -56,13 +80,18 @@ internal fun bucketOf(date: LocalDate?, today: LocalDate): OrderBucket {
     return if (date <= sunday) OrderBucket.ThisWeek else OrderBucket.Later
 }
 
-class OrdersViewModel(orders: OrderRepository) : ViewModel() {
+class OrdersViewModel(orders: OrderRepository, groups: GroupRepository) : ViewModel() {
     private val day = today()
-    val state: StateFlow<OrdersState> = orders.observeOrders().map { all ->
-        val open = all.filter { it.status != OrderStatus.Delivered }
+    val state: StateFlow<OrdersState> = combine(orders.observeOrders(), groups.observeGroups()) { all, allGroups ->
+        val byGroup = all.filter { it.groupId != null }.groupBy { it.groupId }
+        val singles = all.filter { it.groupId == null && it.status != OrderStatus.Delivered }.map { OrderItem.Single(it) }
+        // Un groupe reste dans la liste tant qu'un de ses membres n'est pas livré (ou qu'il est vide).
+        val groupItems = allGroups.map { OrderItem.Group(it, byGroup[it.id].orEmpty()) }
+            .filter { g -> g.members.isEmpty() || g.members.any { it.status != OrderStatus.Delivered } }
+        val items = (singles + groupItems).sortedWith(compareBy<OrderItem>({ it.deliveryDate == null }, { it.deliveryDate }))
         OrdersState(
             today = day,
-            groups = open.groupBy { bucketOf(it.deliveryDate, day) }.toList().sortedBy { it.first.ordinal },
+            groups = items.groupBy { bucketOf(it.deliveryDate, day) }.toList().sortedBy { it.first.ordinal },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrdersState(day))
 }
@@ -137,19 +166,21 @@ data class EditOrderMeasurementsState(
     val fields: List<MeasurementDefinition> = emptyList(),
     val drafts: Map<String, String> = emptyMap(),
     val collapsed: Set<BodyZone> = emptySet(),
+    /** « Mesures vérifiées » : le membre passe à « Validé » dans son groupe. */
+    val validated: Boolean = false,
     val saved: Boolean = false,
 ) {
     val invalidIds: Set<String> get() = invalidDrafts(drafts)
 }
 
 /**
- * Modifie les mesures d'une commande seulement : la fiche client n'est pas touchée. Une valeur
- * qui diffère de la fiche est marquée « ajustée » pour cette commande.
+ * Mesures d'une commande. Une valeur qui diffère de la fiche est marquée « ajustée » pour cette
+ * commande seulement ; une mesure que la fiche n'avait pas la rejoint (nouvelle version).
  */
 class EditOrderMeasurementsViewModel(
     orderId: String,
     private val orders: OrderRepository,
-    clients: ClientRepository,
+    private val clients: ClientRepository,
     catalog: CatalogRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EditOrderMeasurementsState())
@@ -168,7 +199,12 @@ class EditOrderMeasurementsViewModel(
                 order = order,
                 client = client,
                 fields = fields,
-                drafts = fields.associate { d -> d.id to (order.measurements[d.id]?.let(Format::measurement) ?: "") },
+                // Commande pas encore mesurée (membre de groupe) : on part des valeurs de la fiche.
+                drafts = fields.associate { d ->
+                    val value = order.measurements[d.id] ?: client?.measurements?.get(d.id)?.takeIf { order.measurements.isEmpty() }
+                    d.id to (value?.let(Format::measurement) ?: "")
+                },
+                validated = order.measurementsValidated,
             )
         }
     }
@@ -179,6 +215,8 @@ class EditOrderMeasurementsViewModel(
         it.copy(collapsed = if (zone in it.collapsed) it.collapsed - zone else it.collapsed + zone)
     }
 
+    fun toggleValidated() = _state.update { it.copy(validated = !it.validated) }
+
     fun save() {
         val s = _state.value
         val order = s.order ?: return
@@ -186,7 +224,17 @@ class EditOrderMeasurementsViewModel(
         val values = s.drafts.mapNotNull { (id, v) -> Format.parseMeasurement(v)?.let { id to it } }.toMap()
         val card = s.client?.measurements.orEmpty()
         val adjusted = values.filter { (id, v) -> card[id]?.let { it != v } == true }.keys
-        orders.saveOrder(order.copy(measurements = values, adjustedMeasurementIds = adjusted))
+        val updated = order.copy(measurements = values, adjustedMeasurementIds = adjusted, measurementsValidated = s.validated)
+        val newOnes = values.filterKeys { it !in card }
+        val client = s.client
+        if (client != null && newOnes.isNotEmpty()) {
+            clients.recordMeasurements(
+                client, newOnes, today(), orderId = order.id,
+                extraWrites = listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(updated))),
+            )
+        } else {
+            orders.saveOrder(updated)
+        }
         _state.update { it.copy(saved = true) }
     }
 }

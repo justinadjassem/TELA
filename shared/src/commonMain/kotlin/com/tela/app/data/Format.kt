@@ -70,7 +70,10 @@ object Format {
         return if (tenths % 10 == 0L) (tenths / 10).toString() else "${tenths / 10},${abs(tenths % 10)}"
     }
 
-    /** « 41,5 » ou « 41.5 » → 41.5 ; null si ce n'est pas un nombre positif. */
+    /** Mesure la plus grande acceptée, en cm (même limite pour la roue et les formulaires). */
+    const val MAX_MEASURE = 250.0
+
+    /** « 41,5 » ou « 41.5 » → 41.5 ; null si ce n'est pas un nombre entre 0 et 250 cm. */
     fun parseMeasurement(text: String): Double? =
-        text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it < 1000 }
+        text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= MAX_MEASURE }
 }

@@ -170,7 +170,7 @@
     <string name="order_client_new">Nouveau client</string>
     <string name="order_client_new_hint">Ses mesures se prennent juste après</string>
     <string name="order_client_group">Commande de groupe</string>
-    <string name="order_client_group_hint">Mariage, cérémonie, uniformes · bientôt</string>
+    <string name="order_client_group_hint">Mariage, cérémonie, uniformes</string>
 
     <string name="order_model_title">Que confectionne-t-on pour %1$s ?</string>
     <string name="order_model_count">%1$s · %2$d mesures</string>
@@ -283,5 +283,44 @@
     <plurals name="order_detail_adjusted">
         <item quantity="one">%1$d ajustée</item>
         <item quantity="other">%1$d ajustées</item>
+    </plurals>
+    <string name="order_measures_validated">Mesures vérifiées</string>
+
+    <!-- Commande de groupe (écrans 15 à 18) -->
+    <string name="group_step_name">Commande de groupe</string>
+    <string name="group_step_payer">Responsable</string>
+    <string name="group_step_members">Membres</string>
+    <string name="group_step_count">%1$s/03</string>
+    <string name="group_name_title">Comment s’appelle ce groupe ?</string>
+    <string name="group_name_placeholder">Mariage Valérie &amp; Thomas</string>
+    <string name="group_name_tip">Un nom facile à retrouver, par exemple « Uniformes école Sainte-Anne ».</string>
+    <string name="group_payer_title">Qui paie pour le groupe ?</string>
+    <string name="group_payer_measured">Mesures du %1$s</string>
+    <string name="group_payer_no_measures">Pas encore mesuré</string>
+    <string name="group_payer_new">Nouveau client</string>
+    <string name="group_pays">%1$s paie</string>
+    <string name="group_delivery">livraison %1$s</string>
+    <string name="group_delivery_none">livraison à fixer</string>
+    <string name="group_delivery_title">Livraison du groupe</string>
+    <string name="group_delivery_remove">Pas encore de date</string>
+    <string name="group_no_members">Aucun membre pour l’instant. Ajoutez les personnes à habiller avec « + Membre ».</string>
+    <string name="group_add_member">Membre</string>
+    <string name="group_validate">Valider le groupe</string>
+    <string name="group_payment">Paiement du groupe</string>
+    <string name="group_paid_summary">%1$s · reste %2$s</string>
+    <string name="group_member_waiting">En attente</string>
+    <string name="group_member_measured">Mesuré</string>
+    <string name="group_member_validated">Validé</string>
+    <string name="group_sheet_title">Ajouter un membre</string>
+    <string name="group_sheet_search">Rechercher un client</string>
+    <string name="group_sheet_create">Créer le client « %1$s »</string>
+    <string name="group_sheet_role">Rôle</string>
+    <string name="group_sheet_role_placeholder">Témoin, garçon d’honneur…</string>
+    <string name="group_sheet_template">Gabarit</string>
+    <string name="group_sheet_add">Ajouter au groupe</string>
+    <string name="group_size">Groupe de %1$d</string>
+    <plurals name="group_progress">
+        <item quantity="one">%1$d membre mesuré sur %2$d</item>
+        <item quantity="other">%1$d membres sur %2$d mesurés</item>
     </plurals>
 </resources>

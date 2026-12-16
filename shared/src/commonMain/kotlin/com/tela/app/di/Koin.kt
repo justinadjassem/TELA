@@ -10,6 +10,9 @@ import com.tela.app.feature.clients.ClientsViewModel
 import com.tela.app.feature.clients.ContactPickerViewModel
 import com.tela.app.feature.clients.EditMeasurementsViewModel
 import com.tela.app.feature.clients.MeasurementHistoryViewModel
+import com.tela.app.feature.group.GroupPaymentViewModel
+import com.tela.app.feature.group.GroupViewModel
+import com.tela.app.feature.group.NewGroupViewModel
 import com.tela.app.feature.order.NewOrderViewModel
 import com.tela.app.feature.orders.EditOrderMeasurementsViewModel
 import com.tela.app.feature.orders.OrderDetailViewModel
@@ -41,6 +44,9 @@ val viewModelModule = module {
     viewModel { params -> ClientDetailViewModel(params.get<String>(0), get(), get(), get()) }
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::OrdersViewModel)
+    viewModelOf(::NewGroupViewModel)
+    viewModel { params -> GroupViewModel(params.get<String>(0), get(), get(), get(), get()) }
+    viewModel { params -> GroupPaymentViewModel(params.get<String>(0), get()) }
     viewModel { params -> OrderDetailViewModel(params.get<String>(0), get(), get(), get()) }
     viewModel { params -> EditOrderMeasurementsViewModel(params.get<String>(0), get(), get(), get()) }
     viewModel { params -> MeasurementHistoryViewModel(params.get<String>(0), get(), get()) }

@@ -57,7 +57,9 @@ import com.tela.app.resources.order_detail_price
 import com.tela.app.resources.order_detail_remaining
 import com.tela.app.resources.order_detail_today
 import com.tela.app.resources.order_detail_units
+import com.tela.app.resources.group_size
 import com.tela.app.resources.order_header
+import com.tela.app.resources.order_measures_validated
 import com.tela.app.resources.orders_bucket_later
 import com.tela.app.resources.orders_bucket_none
 import com.tela.app.resources.orders_bucket_today
@@ -66,6 +68,7 @@ import com.tela.app.resources.orders_empty
 import com.tela.app.resources.orders_late
 import com.tela.app.resources.tab_orders
 import com.tela.app.theme.TelaTheme
+import com.tela.app.ui.ChoiceChip
 import com.tela.app.ui.CollapsibleHeader
 import com.tela.app.ui.Dot
 import com.tela.app.ui.FilledIconButton
@@ -96,6 +99,7 @@ internal fun StatusLabel(status: OrderStatus) {
 fun OrdersScreen(
     onNewOrder: () -> Unit,
     onOpen: (String) -> Unit,
+    onOpenGroup: (String) -> Unit,
     viewModel: OrdersViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -137,7 +141,12 @@ fun OrdersScreen(
                         style = type.label13.copy(color = colors.textSecondary),
                     )
                 }
-                items(orders, key = { it.id }) { order -> OrderRow(order, bucket, state.today, onClick = { onOpen(order.id) }) }
+                items(orders, key = { it.key }) { item ->
+                    when (item) {
+                        is OrderItem.Single -> OrderRow(item.order, bucket, state.today, onClick = { onOpen(item.order.id) })
+                        is OrderItem.Group -> GroupRow(item, bucket, state.today, onClick = { onOpenGroup(item.group.id) })
+                    }
+                }
             }
         }
     }
@@ -162,6 +171,30 @@ private fun OrderRow(order: Order, bucket: OrderBucket, today: kotlinx.datetime.
                 BasicText(detail, style = type.body15.copy(color = colors.textSecondary))
             }
             StatusLabel(order.status)
+        }
+        Hairline()
+    }
+}
+
+/** « Mariage Valérie & Thomas · Groupe de 5 · jeu. 22 oct. » */
+@Composable
+private fun GroupRow(item: OrderItem.Group, bucket: OrderBucket, today: kotlinx.datetime.LocalDate, onClick: () -> Unit) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(item.group.name, style = type.body17Medium.copy(color = colors.textPrimary))
+                val date = item.deliveryDate
+                val late = date != null && date < today
+                val detail = buildList {
+                    add(stringResource(Res.string.group_size, item.members.size))
+                    if (date != null && (bucket != OrderBucket.Today || late)) add(Format.shortDayDate(date))
+                    if (late) add(stringResource(Res.string.orders_late))
+                }.joinToString(" · ")
+                BasicText(detail, style = type.body15.copy(color = colors.textSecondary))
+            }
+            StatusLabel(item.status)
         }
         Hairline()
     }
@@ -351,6 +384,8 @@ fun EditOrderMeasurementsScreen(viewModel: EditOrderMeasurementsViewModel, onDon
             onChange = viewModel::onChange,
             reference = state.client?.measurements.orEmpty(),
         )
+        Spacer(Modifier.height(20.dp))
+        ChoiceChip(stringResource(Res.string.order_measures_validated), state.validated, viewModel::toggleValidated)
     }
 }
 

@@ -61,7 +61,9 @@ import com.tela.app.resources.order_measure_done
 import com.tela.app.resources.order_measure_next
 import com.tela.app.resources.order_measure_none
 import com.tela.app.resources.order_measure_unit
+import com.tela.app.resources.order_header
 import com.tela.app.resources.order_next
+import com.tela.app.resources.order_step_count
 import com.tela.app.resources.order_skip
 import com.tela.app.resources.order_other_deliveries
 import com.tela.app.resources.order_other_none
@@ -77,6 +79,7 @@ import com.tela.app.ui.DateWheel
 import com.tela.app.ui.Dot
 import com.tela.app.ui.Keypad
 import com.tela.app.ui.LinkButton
+import com.tela.app.ui.PageScaffold
 import com.tela.app.ui.PrimaryButton
 import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.TelaIcons
@@ -337,42 +340,63 @@ fun OrderPaymentScreen(
     onAdvance: (AdvanceChoice) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
+) = PaymentScreen(
+    payment = state.payment,
+    headerTitle = stringResource(Res.string.order_header),
+    breadcrumb = listOf(stringResource(Res.string.order_step_payment), stringResource(Res.string.order_step_count, "06")),
+    nextLabel = stringResource(Res.string.order_next),
+    onKey = onKey,
+    onAdvance = onAdvance,
+    onNext = onNext,
+    onBack = onBack,
+)
+
+/** Prix au pavé numérique, avance proposée ou saisie, reste à payer. */
+@Composable
+fun PaymentScreen(
+    payment: PaymentDraft,
+    headerTitle: String,
+    breadcrumb: List<String>,
+    nextLabel: String,
+    onKey: (String) -> Unit,
+    onAdvance: (AdvanceChoice) -> Unit,
+    onNext: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val colors = TelaTheme.colors
     val type = TelaTheme.typography
     Column(Modifier.fillMaxSize().background(colors.surface)) {
         Box(Modifier.weight(1f)) {
-            OrderStepScaffold(
-                step = 6,
-                stepName = Res.string.order_step_payment,
+            PageScaffold(
                 title = stringResource(Res.string.order_price_title),
                 onBack = onBack,
-                onNext = null,
+                headerTitle = headerTitle,
+                breadcrumb = breadcrumb,
                 bottomInsets = false,
             ) {
-                BigValue(state.priceInput.toLongOrNull()?.let(Format::thousands).orEmpty(), stringResource(Res.string.order_currency))
+                BigValue(payment.priceInput.toLongOrNull()?.let(Format::thousands).orEmpty(), stringResource(Res.string.order_currency))
                 Spacer(Modifier.height(20.dp))
                 BasicText(stringResource(Res.string.order_advance), style = type.label13.copy(color = colors.textSecondary))
                 Spacer(Modifier.height(8.dp))
-                val (low, high) = state.advanceSuggestions
+                val (low, high) = payment.advanceSuggestions
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoiceChip(stringResource(Res.string.order_advance_none), state.advanceChoice == AdvanceChoice.None, { onAdvance(AdvanceChoice.None) })
-                    if (low > 0) ChoiceChip(Format.thousands(low), state.advanceChoice == AdvanceChoice.Low, { onAdvance(AdvanceChoice.Low) })
-                    if (high > 0 && high != low) ChoiceChip(Format.thousands(high), state.advanceChoice == AdvanceChoice.High, { onAdvance(AdvanceChoice.High) })
-                    ChoiceChip(stringResource(Res.string.order_advance_other), state.advanceChoice == AdvanceChoice.Other, { onAdvance(AdvanceChoice.Other) })
+                    ChoiceChip(stringResource(Res.string.order_advance_none), payment.advanceChoice == AdvanceChoice.None, { onAdvance(AdvanceChoice.None) })
+                    if (low > 0) ChoiceChip(Format.thousands(low), payment.advanceChoice == AdvanceChoice.Low, { onAdvance(AdvanceChoice.Low) })
+                    if (high > 0 && high != low) ChoiceChip(Format.thousands(high), payment.advanceChoice == AdvanceChoice.High, { onAdvance(AdvanceChoice.High) })
+                    ChoiceChip(stringResource(Res.string.order_advance_other), payment.advanceChoice == AdvanceChoice.Other, { onAdvance(AdvanceChoice.Other) })
                 }
-                if (state.advanceChoice == AdvanceChoice.Other) {
+                if (payment.advanceChoice == AdvanceChoice.Other) {
                     BasicText(
-                        stringResource(Res.string.order_advance_other_value, Format.amount(state.advance)),
+                        stringResource(Res.string.order_advance_other_value, Format.amount(payment.advance)),
                         modifier = Modifier.padding(top = 10.dp),
                         style = type.body15Medium.copy(color = colors.textAccent),
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                InfoRow(null, stringResource(Res.string.order_remaining), Format.amount(state.remaining))
+                InfoRow(null, stringResource(Res.string.order_remaining), Format.amount(payment.remaining))
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                    PrimaryButton(stringResource(Res.string.order_next), onNext, enabled = state.price > 0)
+                    PrimaryButton(nextLabel, onNext, enabled = payment.price > 0)
                 }
             }
         }

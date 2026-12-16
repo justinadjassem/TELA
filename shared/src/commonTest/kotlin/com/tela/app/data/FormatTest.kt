@@ -32,6 +32,7 @@ class FormatTest {
         assertEquals(41.5, Format.parseMeasurement(" 41.5 "))
         assertNull(Format.parseMeasurement("abc"))
         assertNull(Format.parseMeasurement("0"))
+        assertNull(Format.parseMeasurement("437"))
     }
 
     @Test

@@ -144,6 +144,7 @@ fun OrderClientScreen(
     onQuery: (String) -> Unit,
     onSelect: (Client) -> Unit,
     onNewClient: () -> Unit,
+    onGroupOrder: () -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -192,13 +193,11 @@ fun OrderClientScreen(
         SectionLabel(stringResource(Res.string.order_client_or))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ActionCard(TelaIcons.Plus, stringResource(Res.string.order_client_new), stringResource(Res.string.order_client_new_hint), onNewClient)
-            // Commande de groupe : étape 9.
             ActionCard(
                 TelaIcons.Group,
                 stringResource(Res.string.order_client_group),
                 stringResource(Res.string.order_client_group_hint),
-                onClick = {},
-                modifier = Modifier.alpha(0.5f),
+                onClick = onGroupOrder,
             )
         }
     }

@@ -110,6 +110,7 @@ internal object Mappers {
         "advance" to o.advance,
         "groupId" to o.groupId,
         "groupRole" to o.groupRole,
+        "measurementsValidated" to o.measurementsValidated,
         "note" to o.note,
         "createdAt" to o.createdAt,
     )
@@ -136,6 +137,7 @@ internal object Mappers {
         advance = data.long("advance"),
         groupId = data["groupId"] as? String,
         groupRole = data["groupRole"] as? String,
+        measurementsValidated = data["measurementsValidated"] as? Boolean ?: false,
         note = data.string("note"),
         createdAt = data.long("createdAt"),
     )
@@ -144,6 +146,9 @@ internal object Mappers {
         "name" to g.name,
         "payerClientId" to g.payerClientId,
         "deliveryDate" to g.deliveryDate?.toString(),
+        "price" to g.price,
+        "advance" to g.advance,
+        "confirmed" to g.confirmed,
         "createdAt" to g.createdAt,
     )
 
@@ -152,6 +157,9 @@ internal object Mappers {
         name = data.string("name"),
         payerClientId = data["payerClientId"] as? String,
         deliveryDate = data.date("deliveryDate"),
+        price = data.long("price"),
+        advance = data.long("advance"),
+        confirmed = data["confirmed"] as? Boolean ?: false,
         createdAt = data.long("createdAt"),
     )
 

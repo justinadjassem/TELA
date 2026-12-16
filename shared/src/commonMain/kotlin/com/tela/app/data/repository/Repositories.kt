@@ -195,4 +195,12 @@ class GroupRepository(private val store: DocumentStore) {
         store.write(listOf(Write.Set(Collections.GROUPS, group.id, Mappers.groupToMap(group))))
 
     fun deleteGroup(id: String) = store.write(listOf(Write.Delete(Collections.GROUPS, id)))
+
+    /** Change la date de livraison du groupe et de tous ses membres, en une écriture. */
+    fun setDelivery(group: OrderGroup, members: List<Order>, date: LocalDate?) = store.write(
+        buildList {
+            add(Write.Set(Collections.GROUPS, group.id, Mappers.groupToMap(group.copy(deliveryDate = date))))
+            members.forEach { add(Write.Set(Collections.ORDERS, it.id, Mappers.orderToMap(it.copy(deliveryDate = date)))) }
+        }
+    )
 }

@@ -38,8 +38,6 @@ import kotlin.time.Clock
 /** Mesure dont la valeur relevée change celle de la fiche client (écran 14). */
 data class Adjustment(val definition: MeasurementDefinition, val before: Double, val after: Double)
 
-/** Saisie en cours sur un pavé numérique : la mesure, le prix ou l'avance. */
-enum class AdvanceChoice { None, Low, High, Other }
 
 data class NewOrderState(
     val today: LocalDate,
@@ -73,9 +71,7 @@ data class NewOrderState(
     val fittingSheet: Boolean = false,
     val ordersPerDay: Map<LocalDate, Int> = emptyMap(),
     // 06 Paiement
-    val priceInput: String = "",
-    val advanceChoice: AdvanceChoice = AdvanceChoice.None,
-    val customAdvanceInput: String = "",
+    val payment: PaymentDraft = PaymentDraft(),
     // 14 Validation
     val adjustmentSheet: Boolean = false,
     val updateClientCard: Boolean = false,
@@ -110,25 +106,9 @@ data class NewOrderState(
 
     fun prefill(def: MeasurementDefinition): Double? = values[def.id] ?: client?.measurements?.get(def.id)
 
-    val price: Long get() = priceInput.toLongOrNull() ?: 0
-
-    /** Avances proposées : environ un quart et la moitié du prix, arrondis vers le bas. */
-    val advanceSuggestions: Pair<Long, Long>
-        get() {
-            val step = if (price >= 40_000) 10_000L else 1_000L
-            fun round(v: Long) = (v / step) * step
-            return round(price / 4) to round(price / 2)
-        }
-
-    val advance: Long
-        get() = when (advanceChoice) {
-            AdvanceChoice.None -> 0
-            AdvanceChoice.Low -> advanceSuggestions.first
-            AdvanceChoice.High -> advanceSuggestions.second
-            AdvanceChoice.Other -> customAdvanceInput.toLongOrNull() ?: 0
-        }.coerceAtMost(price)
-
-    val remaining: Long get() = (price - advance).coerceAtLeast(0)
+    val price: Long get() = payment.price
+    val advance: Long get() = payment.advance
+    val remaining: Long get() = payment.remaining
 
     val title: String
         get() {
@@ -323,7 +303,7 @@ class NewOrderViewModel(
         }
         // Une mesure dépasse rarement 250 cm : au-delà, la touche est ignorée.
         val number = Format.parseMeasurement(next.trimEnd(','))
-        if (next.isNotEmpty() && next != "0," && (number == null || number > MAX_MEASURE)) s else s.copy(measureInput = next)
+        if (next.isNotEmpty() && next != "0," && (number == null || number > Format.MAX_MEASURE)) s else s.copy(measureInput = next)
     }
 
     fun increment(delta: Double) = _state.update { s ->
@@ -393,17 +373,9 @@ class NewOrderViewModel(
 
     // 06 Paiement
 
-    fun onPriceKey(key: String) = _state.update { s ->
-        val editingAdvance = s.advanceChoice == AdvanceChoice.Other
-        val current = if (editingAdvance) s.customAdvanceInput else s.priceInput
-        val next = when (key) {
-            "<" -> current.dropLast(1)
-            else -> (current + key).trimStart('0').take(9)
-        }
-        if (editingAdvance) s.copy(customAdvanceInput = next) else s.copy(priceInput = next)
-    }
+    fun onPriceKey(key: String) = _state.update { it.copy(payment = it.payment.key(key)) }
 
-    fun selectAdvance(choice: AdvanceChoice) = _state.update { it.copy(advanceChoice = choice) }
+    fun selectAdvance(choice: AdvanceChoice) = _state.update { it.copy(payment = it.payment.copy(advanceChoice = choice)) }
 
     // 07 Récapitulatif et 14 Validation
 
@@ -454,4 +426,3 @@ class NewOrderViewModel(
     }
 }
 
-private const val MAX_MEASURE = 250.0

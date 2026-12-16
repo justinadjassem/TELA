@@ -30,6 +30,11 @@ import com.tela.app.feature.clients.NewClientScreen
 import com.tela.app.feature.clients.NewClientViewModel
 import com.tela.app.feature.clients.MeasurementHistoryScreen
 import com.tela.app.feature.clients.NextStepScreen
+import com.tela.app.feature.group.GroupNameScreen
+import com.tela.app.feature.group.GroupPayerScreen
+import com.tela.app.feature.group.GroupPaymentScreen
+import com.tela.app.feature.group.GroupScreen
+import com.tela.app.feature.group.NewGroupViewModel
 import com.tela.app.feature.order.NewOrderViewModel
 import com.tela.app.feature.order.OrderClientScreen
 import com.tela.app.feature.order.OrderDeliveryScreen
@@ -114,6 +119,22 @@ data class OrderDetailDestination(val orderId: String)
 
 @Serializable
 data class EditOrderMeasurementsDestination(val orderId: String)
+
+// Commande de groupe (étape 9) : nom et responsable, puis la page du groupe (membres).
+@Serializable
+object NewGroupGraph
+
+@Serializable
+object GroupNameStep
+
+@Serializable
+object GroupPayerStep
+
+@Serializable
+data class GroupDestination(val groupId: String)
+
+@Serializable
+data class GroupPaymentDestination(val groupId: String)
 
 // Nouvelle commande (étape 7) : un graphe de 7 écrans qui partagent un même ViewModel.
 // clientId renseigné : commande lancée depuis la fiche d'un client, l'écran 01 est sauté.
@@ -248,6 +269,7 @@ fun App() {
                     OrdersScreen(
                         onNewOrder = { navController.navigate(NewOrderGraph()) },
                         onOpen = { navController.navigate(OrderDetailDestination(it)) },
+                        onOpenGroup = { navController.navigate(GroupDestination(it)) },
                     )
                 }
                 composable<OrderDetailDestination> { entry ->
@@ -275,6 +297,24 @@ fun App() {
                     )
                 }
                 newOrderGraph(navController)
+                newGroupGraph(navController)
+                composable<GroupDestination> { entry ->
+                    val args = entry.toRoute<GroupDestination>()
+                    GroupScreen(
+                        viewModel = koinViewModel { parametersOf(args.groupId) },
+                        onOpenMember = { navController.navigate(EditOrderMeasurementsDestination(it)) },
+                        onValidate = { navController.navigate(GroupPaymentDestination(args.groupId)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<GroupPaymentDestination> { entry ->
+                    val args = entry.toRoute<GroupPaymentDestination>()
+                    GroupPaymentScreen(
+                        viewModel = koinViewModel { parametersOf(args.groupId) },
+                        onDone = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable<ClientsDestination> {
                     ClientsScreen(
                         onAddClient = { navController.navigate(NewClientDestination()) },
@@ -405,9 +445,11 @@ private fun newClientHeader(forOrder: Boolean): String =
 /** ViewModel de la commande en cours, partagé par les 7 écrans du graphe. */
 @Composable
 private fun orderViewModel(navController: NavHostController, entry: NavBackStackEntry): NewOrderViewModel {
-    val graphEntry = remember(entry) { navController.getBackStackEntry<NewOrderGraph>() }
-    val clientId = graphEntry.toRoute<NewOrderGraph>().clientId
-    return koinViewModel(viewModelStoreOwner = graphEntry) { parametersOf(clientId) }
+    // Pendant la fermeture du parcours, l'écran peut se redessiner alors que le graphe a déjà
+    // quitté la pile : on garde alors l'entrée de l'écran, le temps de l'animation.
+    val graphEntry = remember(entry) { runCatching { navController.getBackStackEntry<NewOrderGraph>() }.getOrNull() }
+    val clientId = graphEntry?.toRoute<NewOrderGraph>()?.clientId
+    return koinViewModel(viewModelStoreOwner = graphEntry ?: entry) { parametersOf(clientId) }
 }
 
 private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: NavHostController) {
@@ -437,6 +479,7 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
                     onQuery = vm::onClientQuery,
                     onSelect = vm::selectClient,
                     onNewClient = { navController.navigate(NewClientDestination(forOrder = true)) },
+                    onGroupOrder = { navController.navigate(NewGroupGraph) },
                     onNext = { navController.navigate(OrderModelStep) },
                     onBack = { navController.popBackStack() },
                 )
@@ -536,6 +579,54 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
                         popUpTo<NewOrderGraph> { inclusive = true }
                     }
                 },
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}
+
+private fun androidx.navigation.NavGraphBuilder.newGroupGraph(navController: NavHostController) {
+    @Composable
+    fun groupViewModel(entry: NavBackStackEntry): NewGroupViewModel {
+        val graphEntry = remember(entry) { runCatching { navController.getBackStackEntry<NewGroupGraph>() }.getOrNull() }
+        return koinViewModel(viewModelStoreOwner = graphEntry ?: entry)
+    }
+    navigation<NewGroupGraph>(startDestination = GroupNameStep) {
+        composable<GroupNameStep> { entry ->
+            val vm = groupViewModel(entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            GroupNameScreen(
+                state = state,
+                onName = vm::onName,
+                onNext = { navController.navigate(GroupPayerStep) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<GroupPayerStep> { entry ->
+            val vm = groupViewModel(entry)
+            val state by vm.state.collectAsStateWithLifecycle()
+            // Responsable créé depuis cet écran.
+            LaunchedEffect(entry) {
+                entry.savedStateHandle.getStateFlow<String?>(NEW_CLIENT_ID, null).collect { id ->
+                    if (id != null) {
+                        vm.selectPayer(id)
+                        entry.savedStateHandle.remove<String>(NEW_CLIENT_ID)
+                    }
+                }
+            }
+            // Groupe créé : on ferme la création (et la commande en cours) et on ouvre ses membres.
+            LaunchedEffect(state.createdGroupId) {
+                val id = state.createdGroupId ?: return@LaunchedEffect
+                navController.popBackStack<NewGroupGraph>(inclusive = true)
+                navController.popBackStack<NewOrderGraph>(inclusive = true)
+                navController.navigate(GroupDestination(id))
+            }
+            GroupPayerScreen(
+                state = state,
+                onQuery = vm::onQuery,
+                onSelect = vm::selectPayer,
+                onNewClient = { navController.navigate(NewClientDestination(forOrder = true)) },
+                onNext = vm::create,
                 onBack = { navController.popBackStack() },
             )
         }
