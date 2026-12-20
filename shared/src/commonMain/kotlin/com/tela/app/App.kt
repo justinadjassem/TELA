@@ -300,6 +300,7 @@ fun App() {
                         onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
                         onOpenOrders = { navController.selectTab(Tab.Orders) },
                         onOpenMember = { navController.navigate(TeamMemberDestination(it)) },
+                        onOpenGroup = { navController.navigate(GroupDestination(it)) },
                     )
                 }
                 composable<OrdersDestination> {

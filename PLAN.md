@@ -27,7 +27,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (32 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (33 tests au 2026-12-20).
 
 ## Décisions prises
 
@@ -112,7 +112,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - [x] « Les 7 prochains jours » à partir d'aujourd'hui (une semaine calendaire montrait surtout du passé le dimanche) : point plein par livraison, rond par essayage ; un jour ouvre ses commandes
 - [x] « À surveiller » : commandes en retard, tâches en retard, rappels de l'équipe, commandes livrées avec un reste à payer ; chaque point ouvre la commande ou la fiche concernée
 - [x] « Aujourd'hui » : livraisons et essayages du jour avec leur statut
-- [x] « Reste à encaisser » : restes des commandes simples et des groupes (les membres d'un groupe ne comptent pas en double)
+- [x] « Reste à encaisser » : restes des commandes simples et des groupes (les membres d'un groupe ne comptent pas en double) ; un appui détaille qui doit quoi (client ou responsable du groupe, commande ou groupe, reste, « livrée » ou date de livraison), livrées d'abord, chaque ligne ouvre la commande ou le groupe
 - [x] Feuilles du bas : la barre d'onglets se masque pendant qu'une feuille est ouverte
 - [ ] Maquette Figma à mettre à jour (barre à 5 onglets, écran d'accueil)
 
@@ -256,3 +256,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Étape 8c : apprentissage, frais, salaires, notifications quotidiennes ; liste des rôles et icônes sur la fiche d'une personne |
 | 2026-12-20 | Essai de l'étape 8c sur l'émulateur (notification reçue) ; accueil validé (option A) ; section « Reprise » ajoutée en tête du plan |
 | 2026-12-20 | Étape 4b : écran d'accueil (chiffres du jour, 7 prochains jours, À surveiller, Aujourd'hui, reste à encaisser) ; barre à 5 onglets |
+| 2026-12-20 | Accueil : détail du reste à encaisser (qui doit quoi) |

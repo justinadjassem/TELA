@@ -14,7 +14,7 @@ class HomeSummaryTest {
     private val today = LocalDate(2026, 12, 20) // un dimanche
 
     private fun order(id: String, delivery: LocalDate?, fitting: LocalDate? = null, status: OrderStatus = OrderStatus.InProgress, price: Long = 0, advance: Long = 0, group: String? = null) =
-        Order(id = id, clientId = "c", clientName = id, title = "Kaftan", deliveryDate = delivery, fittingDate = fitting, status = status, price = price, advance = advance, groupId = group, createdAt = 1)
+        Order(id = id, clientId = "client-$id", clientName = id, title = "Kaftan", deliveryDate = delivery, fittingDate = fitting, status = status, price = price, advance = advance, groupId = group, createdAt = 1)
 
     private fun summary(orders: List<Order>, tasks: List<Task> = emptyList(), groups: List<OrderGroup> = emptyList()) =
         HomeSummary.compute(today, "Mawuli Adjovi", orders, groups, tasks, emptyList(), emptyList(), emptyList())
@@ -67,5 +67,35 @@ class HomeSummaryTest {
             groups = listOf(OrderGroup(id = "g", name = "Mariage", price = 150_000, advance = 70_000, createdAt = 1)),
         )
         assertEquals(45_000 + 80_000, s.toCollect)
+    }
+
+    @Test
+    fun debtsSayWhoOwesWhatDeliveredFirst() {
+        val s = summary(
+            listOf(
+                order("Ayélé", LocalDate(2027, 1, 1), price = 85_000, advance = 40_000),
+                order("Kossi", LocalDate(2026, 12, 10), status = OrderStatus.Delivered, price = 30_000, advance = 10_000),
+                order("Soldée", today, price = 20_000, advance = 20_000),
+                order("Thomas", LocalDate(2027, 1, 5), group = "g"),
+            ),
+            groups = listOf(
+                OrderGroup(id = "g", name = "Mariage", payerClientId = "client-Thomas", price = 150_000, advance = 70_000, deliveryDate = LocalDate(2027, 1, 5), createdAt = 1),
+            ),
+        )
+        // Livrée d'abord (l'argent est dû), puis par date de livraison ; une commande soldée n'apparaît pas.
+        assertEquals(listOf("Kossi", "Ayélé", "Thomas"), s.debts.map { it.debtor })
+        assertEquals(listOf(20_000L, 45_000L, 80_000L), s.debts.map { it.remaining })
+        assertEquals(listOf(true, false, false), s.debts.map { it.delivered })
+        // Pour un groupe : le responsable qui paie, et le nom du groupe comme sujet.
+        val payerWithoutOrder = HomeSummary.compute(
+            today, "", emptyList(),
+            listOf(OrderGroup(id = "g2", name = "Uniformes", payerClientId = "k", price = 10_000, createdAt = 1)),
+            emptyList(), emptyList(), emptyList(), emptyList(),
+            clients = listOf(com.tela.app.data.Client(id = "k", name = "Kossi Agbeko", createdAt = 1)),
+        )
+        assertEquals("Kossi Agbeko", payerWithoutOrder.debts.single().debtor)
+        assertEquals("Mariage", s.debts.last().subject)
+        assertEquals("g", s.debts.last().groupId)
+        assertEquals(145_000, s.toCollect)
     }
 }

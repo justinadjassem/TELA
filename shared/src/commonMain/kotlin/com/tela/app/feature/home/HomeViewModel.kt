@@ -3,6 +3,7 @@ package com.tela.app.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tela.app.data.repository.ApprenticeshipRepository
+import com.tela.app.data.repository.ClientRepository
 import com.tela.app.data.repository.GroupRepository
 import com.tela.app.data.repository.OrderRepository
 import com.tela.app.data.repository.SalaryRepository
@@ -24,6 +25,8 @@ import kotlin.time.Clock
 sealed interface HomeSheet {
     data class Day(val date: LocalDate) : HomeSheet
     data object TasksToday : HomeSheet
+    /** Détail du reste à encaisser : qui doit quoi. */
+    data object Debts : HomeSheet
 }
 
 data class HomeState(
@@ -42,6 +45,7 @@ class HomeViewModel(
     team: TeamRepository,
     apprenticeships: ApprenticeshipRepository,
     salaries: SalaryRepository,
+    clients: ClientRepository,
 ) : ViewModel() {
     private data class Ui(val sheet: HomeSheet? = null, val showAllAlerts: Boolean = false)
 
@@ -49,13 +53,13 @@ class HomeViewModel(
 
     val state: StateFlow<HomeState> = combine(
         combine(workshops.observeWorkshop(), orders.observeOrders(), groups.observeGroups()) { w, o, g -> Triple(w, o, g) },
-        combine(tasks.observeAllTasks(), team.observeMembers()) { t, m -> t to m },
+        combine(tasks.observeAllTasks(), team.observeMembers(), clients.observeClients()) { t, m, c -> Triple(t, m, c) },
         combine(apprenticeships.observeAll(), salaries.observeAll()) { a, s -> a to s },
         ui,
-    ) { (workshop, allOrders, allGroups), (allTasks, members), (contracts, paid), u ->
+    ) { (workshop, allOrders, allGroups), (allTasks, members, allClients), (contracts, paid), u ->
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         HomeState(
-            summary = HomeSummary.compute(today, workshop?.ownerName.orEmpty(), allOrders, allGroups, allTasks, members, contracts, paid),
+            summary = HomeSummary.compute(today, workshop?.ownerName.orEmpty(), allOrders, allGroups, allTasks, members, contracts, paid, allClients),
             sheet = u.sheet,
             showAllAlerts = u.showAllAlerts,
             orders = allOrders,
@@ -65,6 +69,8 @@ class HomeViewModel(
     fun openDay(date: LocalDate) = ui.update { it.copy(sheet = HomeSheet.Day(date)) }
 
     fun openTasksToday() = ui.update { it.copy(sheet = HomeSheet.TasksToday) }
+
+    fun openDebts() = ui.update { it.copy(sheet = HomeSheet.Debts) }
 
     fun closeSheet() = ui.update { it.copy(sheet = null) }
 

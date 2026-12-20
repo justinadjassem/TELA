@@ -1,6 +1,7 @@
 package com.tela.app.feature.home
 
 import com.tela.app.data.Apprenticeship
+import com.tela.app.data.Client
 import com.tela.app.data.Order
 import com.tela.app.data.OrderGroup
 import com.tela.app.data.OrderStatus
@@ -20,6 +21,20 @@ data class DayLoad(val date: LocalDate, val deliveries: Int, val fittings: Int)
 /** Rendez-vous du jour : livraison ou essayage d'une commande. */
 data class TodayItem(val order: Order, val isDelivery: Boolean)
 
+/**
+ * Ce qu'on doit au tailleur : qui ([debtor]), pour quoi ([subject]), combien il reste, et où en
+ * est la commande. Une commande simple ([orderId]) ou une commande de groupe ([groupId]).
+ */
+data class Debt(
+    val debtor: String,
+    val subject: String,
+    val remaining: Long,
+    val delivered: Boolean,
+    val deliveryDate: LocalDate?,
+    val orderId: String? = null,
+    val groupId: String? = null,
+)
+
 /** Point « À surveiller » de l'accueil, avec ce qu'il ouvre. */
 sealed interface HomeAlert {
     data class LateOrder(val order: Order, val daysLate: Int) : HomeAlert
@@ -37,8 +52,11 @@ data class HomeSummary(
     val week: List<DayLoad>,
     val alerts: List<HomeAlert>,
     val todayItems: List<TodayItem>,
-    val toCollect: Long,
+    /** Détail du reste à encaisser : livrées d'abord (l'argent est dû), puis par date de livraison. */
+    val debts: List<Debt>,
 ) {
+    val toCollect: Long get() = debts.sumOf { it.remaining }
+
     companion object {
         /**
          * Résumé de l'accueil. Les commandes livrées ne comptent ni dans les rendez-vous ni dans
@@ -53,6 +71,8 @@ data class HomeSummary(
             members: List<TeamMember>,
             apprenticeships: List<Apprenticeship>,
             salaries: List<SalaryPayment>,
+            /** Tous les clients : le responsable d'un groupe n'a pas forcément de commande à son nom. */
+            clients: List<Client> = emptyList(),
         ): HomeSummary {
             val open = orders.filter { it.status != OrderStatus.Delivered }
             // Les 7 prochains jours à partir d'aujourd'hui : une semaine calendaire montrerait
@@ -78,8 +98,24 @@ data class HomeSummary(
             val todayItems = (open.filter { it.deliveryDate == today }.map { TodayItem(it, isDelivery = true) } +
                 open.filter { it.fittingDate == today }.map { TodayItem(it, isDelivery = false) })
 
-            // Membres de groupe : pas de prix à part, c'est le groupe qui porte le reste à payer.
-            val toCollect = orders.filter { it.groupId == null }.sumOf { it.remainingToPay } + groups.sumOf { it.remainingToPay }
+            // Membres de groupe : pas de prix à part, c'est le groupe (payé par son responsable)
+            // qui porte le reste à payer.
+            val clientNames = orders.associate { it.clientId to it.clientName } + clients.associate { it.id to it.name }
+            val debts = (
+                orders.filter { it.groupId == null && it.remainingToPay > 0 }.map {
+                    Debt(it.clientName, it.title, it.remainingToPay, it.status == OrderStatus.Delivered, it.deliveryDate, orderId = it.id)
+                } + groups.filter { it.remainingToPay > 0 }.map { g ->
+                    val members = orders.filter { it.groupId == g.id }
+                    Debt(
+                        debtor = g.payerClientId?.let(clientNames::get) ?: g.name,
+                        subject = g.name,
+                        remaining = g.remainingToPay,
+                        delivered = members.isNotEmpty() && members.all { it.status == OrderStatus.Delivered },
+                        deliveryDate = g.deliveryDate,
+                        groupId = g.id,
+                    )
+                }
+                ).sortedWith(compareBy<Debt>({ !it.delivered }, { it.deliveryDate == null }, { it.deliveryDate }))
 
             return HomeSummary(
                 today = today,
@@ -90,7 +126,7 @@ data class HomeSummary(
                 week = week,
                 alerts = alerts,
                 todayItems = todayItems,
-                toCollect = toCollect,
+                debts = debts,
             )
         }
     }

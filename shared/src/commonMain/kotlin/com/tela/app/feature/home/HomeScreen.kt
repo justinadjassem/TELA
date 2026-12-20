@@ -44,6 +44,12 @@ import com.tela.app.resources.home_alerts_less
 import com.tela.app.resources.home_alerts_more
 import com.tela.app.resources.home_alerts_none
 import com.tela.app.resources.home_day_none
+import com.tela.app.resources.home_debts_count
+import com.tela.app.resources.home_debt_no_date
+import com.tela.app.resources.home_debt_delivery
+import com.tela.app.resources.home_debt_delivered
+import com.tela.app.resources.home_debts_total
+import com.tela.app.resources.home_debts_title
 import com.tela.app.resources.home_deliveries
 import com.tela.app.resources.home_delivery
 import com.tela.app.resources.home_fitting
@@ -68,9 +74,11 @@ import com.tela.app.ui.Dot
 import com.tela.app.ui.FilledIconButton
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.LinkButton
+import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.TelaIcons
 import com.tela.app.ui.tabBarClearance
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -84,6 +92,7 @@ fun HomeScreen(
     onOpenOrder: (String) -> Unit,
     onOpenOrders: () -> Unit,
     onOpenMember: (String) -> Unit,
+    onOpenGroup: (String) -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -158,12 +167,30 @@ fun HomeScreen(
 
             // Reste à encaisser
             Spacer(Modifier.height(24.dp))
+            // Un appui détaille qui doit quoi.
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.soft).padding(horizontal = 18.dp, vertical = 16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.soft)
+                    .clickable(role = Role.Button, enabled = s.debts.isNotEmpty(), onClick = viewModel::openDebts)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(stringResource(Res.string.home_to_collect), modifier = Modifier.weight(1f), style = type.body15Medium.copy(color = colors.textPrimary))
+                Column(Modifier.weight(1f)) {
+                    BasicText(stringResource(Res.string.home_to_collect), style = type.body15Medium.copy(color = colors.textPrimary))
+                    if (s.debts.isNotEmpty()) {
+                        BasicText(
+                            pluralStringResource(Res.plurals.home_debts_count, s.debts.size, s.debts.size),
+                            style = type.label13.copy(color = colors.textSecondary),
+                        )
+                    }
+                }
                 BasicText(Format.amount(s.toCollect), style = type.input24.copy(color = colors.textPrimary))
+                if (s.debts.isNotEmpty()) {
+                    Spacer(Modifier.size(6.dp))
+                    TelaIcon(TelaIcons.ChevronRight, colors.textTertiary)
+                }
             }
         }
 
@@ -193,6 +220,21 @@ fun HomeScreen(
                             BasicText("${t.orderTitle} · ${t.clientName}", style = type.label13.copy(color = colors.textSecondary))
                         }
                         Hairline()
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            HomeSheet.Debts -> BottomSheet(stringResource(Res.string.home_debts_title), onDismiss = viewModel::closeSheet) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(stringResource(Res.string.home_debts_total), modifier = Modifier.weight(1f), style = type.body15.copy(color = colors.textSecondary))
+                    BasicText(Format.amount(s.toCollect), style = type.input24.copy(color = colors.textPrimary))
+                }
+                Hairline()
+                s.debts.forEach { debt ->
+                    DebtRow(debt, s.today) {
+                        viewModel.closeSheet()
+                        debt.orderId?.let(onOpenOrder)
+                        debt.groupId?.let(onOpenGroup)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -310,6 +352,31 @@ private fun AppointmentRow(order: Order, isDelivery: Boolean, onClick: () -> Uni
                 )
             }
             StatusLabel(order.status)
+        }
+        Hairline()
+    }
+}
+
+/** « Kossi Agbeko — Kaftan en lainage · livrée · 20 000 F » */
+@Composable
+private fun DebtRow(debt: Debt, today: kotlinx.datetime.LocalDate, onClick: () -> Unit) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(debt.debtor, style = type.body15Medium.copy(color = colors.textPrimary))
+                val state = when {
+                    debt.delivered -> stringResource(Res.string.home_debt_delivered)
+                    debt.deliveryDate != null -> stringResource(Res.string.home_debt_delivery, Format.dayDateWithYear(debt.deliveryDate, today))
+                    else -> stringResource(Res.string.home_debt_no_date)
+                }
+                BasicText("${debt.subject} · $state", style = type.label13.copy(color = if (debt.delivered) colors.textAccent else colors.textSecondary))
+            }
+            Spacer(Modifier.size(12.dp))
+            BasicText(Format.amount(debt.remaining), style = type.body15Medium.copy(color = colors.textPrimary))
+            Spacer(Modifier.size(6.dp))
+            TelaIcon(TelaIcons.ChevronRight, colors.textTertiary)
         }
         Hairline()
     }

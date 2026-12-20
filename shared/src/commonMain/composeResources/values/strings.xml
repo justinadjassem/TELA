@@ -531,4 +531,13 @@
     <string name="home_tasks_today">Tâches dues aujourd’hui</string>
     <string name="home_tasks_today_none">Aucune tâche à rendre aujourd’hui.</string>
     <string name="home_week_days">L,M,M,J,V,S,D</string>
+    <string name="home_debts_title">Reste à encaisser</string>
+    <string name="home_debts_total">Total</string>
+    <string name="home_debt_delivered">livrée, à encaisser</string>
+    <string name="home_debt_delivery">livraison %1$s</string>
+    <string name="home_debt_no_date">livraison à fixer</string>
+    <plurals name="home_debts_count">
+        <item quantity="one">%1$d commande</item>
+        <item quantity="other">%1$d commandes</item>
+    </plurals>
 </resources>
