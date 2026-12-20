@@ -356,7 +356,7 @@
     <string name="team_tasks_done">Tâches terminées ou annulées</string>
     <string name="settings_team">Équipe</string>
     <string name="team_promotion_senior">Senior de la promotion %1$d</string>
-    <string name="team_promotion_rank">Promotion %1$d · rang %2$d</string>
+    <string name="team_promotion_junior">Junior de la promotion %1$d</string>
     <!-- 25 Réglages -->
     <string name="settings_name_missing">Votre nom</string>
     <string name="settings_measures">Mesures</string>

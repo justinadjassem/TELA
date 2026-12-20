@@ -19,14 +19,14 @@ class PromotionsTest {
             signed("kodjo", LocalDate(2026, 3, 1)),
             signed("koffi", LocalDate(2026, 3, 2)),
             signed("ama", LocalDate(2027, 1, 10)),
-            // Partie, mais arrivée la première en 2027 : le rang des autres ne bouge pas.
+            // Arrivée la première en 2027, mais partie : le titre de senior passe à Ama.
             signed("esi", LocalDate(2027, 1, 5)),
         )
         val result = Promotions.compute(members, contracts)
         assertEquals(Seniority(2026, 1), result["kodjo"])
         assertEquals(Seniority(2026, 2), result["koffi"])
-        assertTrue(result.getValue("esi").isSenior)
-        assertEquals(Seniority(2027, 2), result["ama"])
+        assertTrue(result.getValue("ama").isSenior)
+        assertNull(result["esi"])
     }
 
     @Test

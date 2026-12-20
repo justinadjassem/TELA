@@ -63,7 +63,7 @@ import com.tela.app.resources.team_retire_body
 import com.tela.app.resources.team_retire_reason
 import com.tela.app.resources.team_retire_reason_placeholder
 import com.tela.app.resources.team_retire_title
-import com.tela.app.resources.team_promotion_rank
+import com.tela.app.resources.team_promotion_junior
 import com.tela.app.resources.team_promotion_senior
 import com.tela.app.resources.team_role
 import com.tela.app.resources.team_role_placeholder
@@ -302,11 +302,10 @@ fun MemberScreen(viewModel: MemberViewModel, onOpenOrder: (String) -> Unit, onEd
     }
 }
 
-/** « Senior de la promotion 2026 », ou « Promotion 2026 · rang 3 ». */
+/** « Senior de la promotion 2026 », ou « Junior de la promotion 2026 ». */
 @Composable
 internal fun seniorityLabel(seniority: Seniority): String =
-    if (seniority.isSenior) stringResource(Res.string.team_promotion_senior, seniority.year)
-    else stringResource(Res.string.team_promotion_rank, seniority.year, seniority.rank)
+    stringResource(if (seniority.isSenior) Res.string.team_promotion_senior else Res.string.team_promotion_junior, seniority.year)
 
 internal fun MemberKind.label(): StringResource = when (this) {
     MemberKind.Apprentice -> Res.string.roles_kind_apprentice
