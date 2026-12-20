@@ -16,6 +16,7 @@ import com.tela.app.feature.clients.ContactPickerViewModel
 import com.tela.app.feature.clients.EditMeasurementsViewModel
 import com.tela.app.feature.clients.MeasurementHistoryViewModel
 import com.tela.app.feature.group.GroupPaymentViewModel
+import com.tela.app.feature.home.HomeViewModel
 import com.tela.app.feature.team.ContractViewModel
 import com.tela.app.feature.team.MemberViewModel
 import com.tela.app.feature.team.RolesViewModel
@@ -58,6 +59,7 @@ val viewModelModule = module {
     viewModel { params -> ClientDetailViewModel(params.get<String>(0), get(), get(), get()) }
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::OrdersViewModel)
+    viewModelOf(::HomeViewModel)
     viewModelOf(::TeamViewModel)
     viewModelOf(::RolesViewModel)
     viewModel { params -> ContractViewModel(params.get<String>(0), get()) }

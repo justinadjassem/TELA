@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,12 +32,23 @@ import androidx.compose.ui.unit.dp
 import com.tela.app.theme.TelaTheme
 
 /**
+ * Nombre de feuilles du bas ouvertes : la barre d'onglets, dessinée par-dessus les écrans, se
+ * masque tant qu'il y en a une (sinon elle cacherait le bas de la feuille).
+ */
+val LocalOpenSheets = staticCompositionLocalOf<MutableIntState?> { null }
+
+/**
  * Feuille du bas : voile sur l'écran (fond/voile) et panneau arrondi avec poignée.
  * À placer en dernier dans un Box plein écran ; toucher le voile ferme la feuille.
  */
 @Composable
 fun BottomSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = TelaTheme.colors
+    val openSheets = LocalOpenSheets.current
+    DisposableEffect(openSheets) {
+        openSheets?.let { it.intValue++ }
+        onDispose { openSheets?.let { it.intValue-- } }
+    }
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier

@@ -108,6 +108,15 @@ object TelaIcons {
         )
     }
 
+    /** Accueil : maison au trait, même épaisseur que les autres onglets. */
+    val Home: ImageVector by lazy {
+        strokeIcon(
+            "Accueil/22", 22f, 1.55833f,
+            "M3.66675 9.16667L11.0001 3.66667L18.3334 9.16667V17.4167C18.3334 18.1761 17.7178 18.7917 16.9584 18.7917H5.04175C4.28236 18.7917 3.66675 18.1761 3.66675 17.4167V9.16667Z",
+            "M8.70825 18.7917V12.8333H13.2916V18.7917",
+        )
+    }
+
     /** Retirer de l'équipe : silhouette et « − ». */
     val PersonRemove: ImageVector by lazy {
         strokeIcon(

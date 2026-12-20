@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tela.app.resources.Res
 import com.tela.app.resources.tab_clients
+import com.tela.app.resources.tab_home
 import com.tela.app.resources.tab_orders
 import com.tela.app.resources.tab_search
 import com.tela.app.resources.tab_settings
@@ -38,6 +40,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Les quatre onglets de la barre flottante, dans l'ordre de la maquette. */
 enum class Tab(internal val icon: ImageVector, internal val label: StringResource) {
+    // Accueil ajouté en premier (option A du 2026-12-20) : la barre passe à cinq onglets.
+    Home(TelaIcons.Home, Res.string.tab_home),
     Orders(TelaIcons.Orders, Res.string.tab_orders),
     Clients(TelaIcons.Clients, Res.string.tab_clients),
     Templates(TelaIcons.Templates, Res.string.tab_templates),
@@ -80,6 +84,12 @@ fun TabBar(
                     )
                 )
         )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Cinq onglets : sur un petit écran (moins de 380 dp, courant au Togo), boutons réduits
+        // pour que la barre tienne sans déborder.
+        val compact = maxWidth < 380.dp
+        val tabSize = if (compact) 46.dp else 52.dp
+        val searchSize = if (compact) 58.dp else BarHeight
         Column(Modifier.fillMaxWidth()) {
             Box(Modifier.height(GradientHeight - BarHeight - BarBottomGap))
             Row(
@@ -87,12 +97,12 @@ fun TabBar(
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = BarBottomGap)
                     .padding(WindowInsets.navigationBars.asPaddingValues()),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
                     Modifier
-                        .height(BarHeight)
+                        .height(tabSize + 12.dp)
                         .clip(CircleShape)
                         .background(colors.navigation)
                         .padding(6.dp),
@@ -100,6 +110,7 @@ fun TabBar(
                 ) {
                     Tab.entries.forEach { tab ->
                         TabButton(
+                            size = tabSize,
                             icon = tab.icon,
                             label = stringResource(tab.label),
                             selected = tab == selected,
@@ -110,7 +121,7 @@ fun TabBar(
                 val searchLabel = stringResource(Res.string.tab_search)
                 Box(
                     Modifier
-                        .size(BarHeight)
+                        .size(searchSize)
                         .clip(CircleShape)
                         .background(colors.navigation)
                         .clickable(role = Role.Button, onClick = onSearch)
@@ -121,15 +132,16 @@ fun TabBar(
                 }
             }
         }
+        }
     }
 }
 
 @Composable
-private fun TabButton(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TabButton(size: Dp, icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = TelaTheme.colors
     Box(
         Modifier
-            .size(52.dp)
+            .size(size)
             .clip(CircleShape)
             .then(if (selected) Modifier.background(colors.active) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick)

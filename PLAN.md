@@ -7,13 +7,11 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Reprise : où on en est (mis à jour le 2026-12-20)
 
-**Dernière étape terminée :** 8c (apprentissage, frais, salaires, notifications) et la liste des rôles. Tout est commité sur `main` ; les commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+**Dernière étape terminée :** 4b, l'écran d'accueil (2026-12-20), après 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
-**Prochaine étape : écran d'accueil (étape 3b, option A validée le 2026-12-20).** Proposition validée :
-- 5ᵉ onglet « Accueil », en premier dans la barre ; l'app s'ouvre dessus. À reporter ensuite dans la maquette Figma.
-- Blocs, dans l'ordre : en-tête (date, « Bonjour » + prénom, bouton + nouvelle commande) ; trois chiffres du jour (livraisons, essayages, tâches de l'équipe dues, chacun ouvre sa liste) ; « Cette semaine » (frise de 7 jours, points par livraison et essayage, un jour ouvre ses commandes) ; « À surveiller » (commandes en retard, livrées avec un reste à payer, rappels de l'équipe, tâches en retard) ; « Aujourd'hui » (commandes du jour et statut) ; « Reste à encaisser » (total des restes à payer).
+**Prochaine étape : étape 10, recherche (écran 06) et réglages (écran 25).** Il manque la capture de l'écran 06 ; celle de l'écran 25 est sur le Bureau (« Screenshot 2026-12-15 at 12.23.43.png », à droite : profil, unité, incréments du pavé, synchronisation, déconnexion). Les réglages accueillent déjà « Équipe ».
 
-**Ensuite, dans l'ordre :** étape 10 (recherche 06 et réglages 25 ; il manque la capture de l'écran 06), puis les reliquats ci-dessous, puis iOS (11) et le lancement (12).
+**Ensuite, dans l'ordre :** les reliquats ci-dessous, puis iOS (11) et le lancement (12).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
 - 8b : annulation d'une tâche, archivage manuel et automatique à la livraison, envoi WhatsApp (pas de WhatsApp sur l'émulateur).
@@ -29,7 +27,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (29 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (32 tests au 2026-12-20).
 
 ## Décisions prises
 
@@ -43,7 +41,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Étape 8b (équipe et tâches), puis 8c (apprentissage) |
 | Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
 | Rôles | Liste gérée par le tailleur (pas de saisie libre), « Apprenti » par défaut ; le type du rôle remplace le statut. Les rôles des commandes de groupe restent libres |
-| Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) |
+| Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
 | Suppressions | Jamais d'effacement de l'historique : une personne est retirée (suppression douce), une tâche est annulée ou archivée |
 | Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
@@ -108,13 +106,14 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## 4b. Accueil (validé le 2026-12-20, hors maquette)
 
-- [ ] Onglet « Accueil » en premier dans la barre, ouverture de l'app dessus
-- [ ] En-tête : date, « Bonjour » + prénom, bouton nouvelle commande
-- [ ] Trois chiffres du jour : livraisons, essayages, tâches de l'équipe dues (chacun ouvre sa liste)
-- [ ] « Cette semaine » : frise de 7 jours avec livraisons et essayages
-- [ ] « À surveiller » : commandes en retard, livrées avec un reste à payer, rappels de l'équipe, tâches en retard
-- [ ] « Aujourd'hui » : commandes du jour avec leur statut
-- [ ] « Reste à encaisser » : total des restes à payer
+- [x] Onglet « Accueil » en premier dans la barre (5 onglets, boutons réduits sous 380 dp de large), ouverture de l'app dessus ; « Retour » depuis un onglet y ramène
+- [x] En-tête : date, « Bonjour » + prénom de l'atelier, bouton nouvelle commande ; date et bonjour affichés pendant le premier chargement
+- [x] Trois chiffres du jour : livraisons, essayages (ouvrent les commandes), tâches dues (feuille)
+- [x] « Les 7 prochains jours » à partir d'aujourd'hui (une semaine calendaire montrait surtout du passé le dimanche) : point plein par livraison, rond par essayage ; un jour ouvre ses commandes
+- [x] « À surveiller » : commandes en retard, tâches en retard, rappels de l'équipe, commandes livrées avec un reste à payer ; chaque point ouvre la commande ou la fiche concernée
+- [x] « Aujourd'hui » : livraisons et essayages du jour avec leur statut
+- [x] « Reste à encaisser » : restes des commandes simples et des groupes (les membres d'un groupe ne comptent pas en double)
+- [x] Feuilles du bas : la barre d'onglets se masque pendant qu'une feuille est ouverte
 - [ ] Maquette Figma à mettre à jour (barre à 5 onglets, écran d'accueil)
 
 ## 5. Clients — écrans 19 à 22
@@ -256,3 +255,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Étape 8b : équipe (suppression douce), tâches des commandes (annulation, archivage, WhatsApp) ; étape 8c (apprentissage) ajoutée au plan |
 | 2026-12-20 | Étape 8c : apprentissage, frais, salaires, notifications quotidiennes ; liste des rôles et icônes sur la fiche d'une personne |
 | 2026-12-20 | Essai de l'étape 8c sur l'émulateur (notification reçue) ; accueil validé (option A) ; section « Reprise » ajoutée en tête du plan |
+| 2026-12-20 | Étape 4b : écran d'accueil (chiffres du jour, 7 prochains jours, À surveiller, Aujourd'hui, reste à encaisser) ; barre à 5 onglets |

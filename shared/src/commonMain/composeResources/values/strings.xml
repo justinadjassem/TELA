@@ -37,6 +37,7 @@
     <string name="action_back">Retour</string>
 
     <!-- Navigation principale -->
+    <string name="tab_home">Accueil</string>
     <string name="tab_orders">Commandes</string>
     <string name="tab_clients">Clients</string>
     <string name="tab_templates">Gabarits</string>
@@ -502,4 +503,32 @@
         <item quantity="one">%1$d personne</item>
         <item quantity="other">%1$d personnes</item>
     </plurals>
+
+    <!-- Accueil (étape 4b) -->
+    <string name="home_hello">Bonjour %1$s</string>
+    <string name="home_hello_anonymous">Bonjour</string>
+    <string name="home_deliveries">livraisons</string>
+    <string name="home_delivery">livraison</string>
+    <string name="home_fittings">essayages</string>
+    <string name="home_fitting">essayage</string>
+    <string name="home_tasks">tâches dues</string>
+    <string name="home_task">tâche due</string>
+    <string name="home_week">Les 7 prochains jours</string>
+    <string name="home_alerts">À surveiller</string>
+    <string name="home_alerts_none">Rien d’urgent. Tout est à jour.</string>
+    <string name="home_alerts_more">Voir tout (%1$d)</string>
+    <string name="home_alerts_less">Voir moins</string>
+    <string name="home_alert_late">%1$s de %2$s — en retard de %3$d j</string>
+    <string name="home_alert_unpaid">%1$s de %2$s — livrée, reste %3$s</string>
+    <string name="home_alert_task">%1$s · %2$s — en retard</string>
+    <string name="home_alert_task_who">%1$s · %2$s — %3$s, en retard</string>
+    <string name="home_today">Aujourd’hui</string>
+    <string name="home_today_none">Rien de prévu aujourd’hui.</string>
+    <string name="home_today_delivery">Livraison</string>
+    <string name="home_today_fitting">Essayage</string>
+    <string name="home_to_collect">Reste à encaisser</string>
+    <string name="home_day_none">Ni livraison ni essayage ce jour-là.</string>
+    <string name="home_tasks_today">Tâches dues aujourd’hui</string>
+    <string name="home_tasks_today_none">Aucune tâche à rendre aujourd’hui.</string>
+    <string name="home_week_days">L,M,M,J,V,S,D</string>
 </resources>

@@ -3,6 +3,8 @@ package com.tela.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -11,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.NavBackStackEntry
@@ -50,6 +51,7 @@ import com.tela.app.feature.order.OrderSummaryScreen
 import com.tela.app.feature.orders.EditOrderMeasurementsScreen
 import com.tela.app.feature.orders.OrderDetailScreen
 import com.tela.app.feature.orders.OrdersScreen
+import com.tela.app.feature.home.HomeScreen
 import com.tela.app.feature.home.SearchScreen
 import com.tela.app.feature.home.SettingsTabScreen
 import com.tela.app.feature.templates.TemplateEditorScreen
@@ -60,6 +62,7 @@ import com.tela.app.feature.signin.SignInViewModel
 import com.tela.app.feature.signin.WelcomeScreen
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.Tab
+import com.tela.app.ui.LocalOpenSheets
 import com.tela.app.ui.TabBar
 import com.tela.app.resources.Res
 import com.tela.app.resources.new_client_header
@@ -78,7 +81,10 @@ object DetailsDestination
 @Serializable
 object CodeDestination
 
-// Onglets de la navigation principale (étape 4).
+// Onglets de la navigation principale (étape 4, accueil ajouté à l'étape 4b).
+@Serializable
+object HomeDestination
+
 @Serializable
 object OrdersDestination
 
@@ -188,6 +194,7 @@ private const val PICKED_NAME = "picked_name"
 private const val PICKED_PHONE = "picked_phone"
 
 private fun Tab.destination(): Any = when (this) {
+    Tab.Home -> HomeDestination
     Tab.Orders -> OrdersDestination
     Tab.Clients -> ClientsDestination
     Tab.Templates -> TemplatesDestination
@@ -196,6 +203,7 @@ private fun Tab.destination(): Any = when (this) {
 
 /** L'onglet affiché par cet écran, ou null si l'écran n'a pas de barre de navigation. */
 private fun NavDestination.tab(): Tab? = when {
+    hasRoute<HomeDestination>() -> Tab.Home
     hasRoute<OrdersDestination>() -> Tab.Orders
     hasRoute<ClientsDestination>() -> Tab.Clients
     hasRoute<TemplatesDestination>() -> Tab.Templates
@@ -212,7 +220,8 @@ private fun NavDestination.isSignIn(): Boolean =
  */
 private fun NavHostController.selectTab(tab: Tab) {
     navigate(tab.destination()) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        // L'accueil est la base de la pile une fois connecté : « Retour » depuis un onglet y ramène.
+        popUpTo<HomeDestination> { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
@@ -238,7 +247,7 @@ fun App() {
         LaunchedEffect(state.signedIn) {
             val inApp = navController.currentDestination?.isSignIn() == false
             if (state.signedIn != inApp) {
-                val target: Any = if (state.signedIn) OrdersDestination else WelcomeDestination
+                val target: Any = if (state.signedIn) HomeDestination else WelcomeDestination
                 navController.navigate(target) {
                     popUpTo(navController.graph.id) { inclusive = true }
                 }
@@ -246,11 +255,13 @@ fun App() {
         }
 
         val startDestination: Any = remember {
-            if (state.signedIn) OrdersDestination else WelcomeDestination
+            if (state.signedIn) HomeDestination else WelcomeDestination
         }
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentTab = backStackEntry?.destination?.tab()
 
+        val openSheets = remember { mutableIntStateOf(0) }
+        CompositionLocalProvider(LocalOpenSheets provides openSheets) {
         Box(Modifier.fillMaxSize()) {
             NavHost(navController = navController, startDestination = startDestination) {
                 composable<WelcomeDestination> {
@@ -281,6 +292,14 @@ fun App() {
                         onCodeChange = signIn::onCodeChange,
                         onResend = signIn::resendCode,
                         onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<HomeDestination> {
+                    HomeScreen(
+                        onNewOrder = { navController.navigate(NewOrderGraph()) },
+                        onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
+                        onOpenOrders = { navController.selectTab(Tab.Orders) },
+                        onOpenMember = { navController.navigate(TeamMemberDestination(it)) },
                     )
                 }
                 composable<OrdersDestination> {
@@ -474,8 +493,8 @@ fun App() {
                 }
                 composable<SearchDestination> { SearchScreen(onBack = { navController.popBackStack() }) }
             }
-            // La barre flotte au-dessus des écrans d'onglet ; les autres écrans l'ont masquée.
-            if (currentTab != null) {
+            // La barre flotte au-dessus des écrans d'onglet ; masquée ailleurs et quand une feuille est ouverte.
+            if (currentTab != null && openSheets.intValue == 0) {
                 TabBar(
                     selected = currentTab,
                     onSelect = navController::selectTab,
@@ -483,6 +502,7 @@ fun App() {
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+        }
         }
     }
 }
