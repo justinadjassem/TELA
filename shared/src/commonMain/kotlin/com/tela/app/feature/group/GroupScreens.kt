@@ -38,6 +38,8 @@ import com.tela.app.data.Format
 import com.tela.app.data.MemberStatus
 import com.tela.app.data.memberStatus
 import com.tela.app.feature.order.CheckCircle
+import com.tela.app.feature.orders.CollectSheet
+import com.tela.app.feature.orders.PaymentLines
 import com.tela.app.feature.order.PaymentScreen
 import com.tela.app.feature.order.SearchPill
 import com.tela.app.resources.Res
@@ -74,6 +76,7 @@ import com.tela.app.resources.group_step_name
 import com.tela.app.resources.group_step_payer
 import com.tela.app.resources.group_validate
 import com.tela.app.resources.action_ok
+import com.tela.app.resources.collect_action
 import com.tela.app.resources.order_client_search
 import com.tela.app.resources.order_header
 import com.tela.app.resources.order_next
@@ -272,6 +275,18 @@ fun GroupScreen(
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = viewModel::openDelivery),
                 style = type.body15.copy(color = colors.textSecondary),
             )
+            // Encaissement du reste dû par le responsable.
+            if (group.confirmed && group.remainingToPay > 0) {
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier.height(40.dp).clip(CircleShape).background(colors.neutral)
+                        .clickable(role = Role.Button, onClick = viewModel::openCollect).padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(stringResource(Res.string.collect_action), style = type.body15Medium.copy(color = colors.textPrimary))
+                }
+            }
+            if (group.payments.isNotEmpty()) PaymentLines(group.payments, state.today)
             Spacer(Modifier.height(20.dp))
             BasicText(pluralStringResource(Res.plurals.group_progress, state.measuredCount, state.measuredCount, state.members.size), style = type.body15.copy(color = colors.textPrimary))
             Spacer(Modifier.height(10.dp))
@@ -285,6 +300,9 @@ fun GroupScreen(
 
         state.sheet?.let { draft ->
             AddMemberSheet(state, draft, viewModel)
+        }
+        state.collect?.let { draft ->
+            CollectSheet(draft, viewModel::updateCollect, viewModel::saveCollect, onDeliverWithout = {}, onDismiss = viewModel::closeCollect)
         }
         if (state.deliverySheet) {
             BottomSheet(stringResource(Res.string.group_delivery_title), onDismiss = viewModel::closeDelivery) {

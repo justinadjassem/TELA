@@ -7,27 +7,27 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Reprise : où on en est (mis à jour le 2026-12-20)
 
-**Dernière étape terminée :** 4b, l'écran d'accueil (2026-12-20), après 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+**Dernière étape terminée :** l'encaissement du reste à payer (2026-12-20), après 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
 **Prochaine étape : étape 10, recherche (écran 06) et réglages (écran 25).** Il manque la capture de l'écran 06 ; celle de l'écran 25 est sur le Bureau (« Screenshot 2026-12-15 at 12.23.43.png », à droite : profil, unité, incréments du pavé, synchronisation, déconnexion). Les réglages accueillent déjà « Équipe ».
 
 **Ensuite, dans l'ordre :** les reliquats ci-dessous, puis iOS (11) et le lancement (12).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
-- 8b : annulation d'une tâche, archivage manuel et automatique à la livraison, envoi WhatsApp (pas de WhatsApp sur l'émulateur).
+- 8b : annulation d'une tâche, archivage manuel, envoi WhatsApp (pas de WhatsApp sur l'émulateur). L'archivage automatique à la livraison est vérifié.
 - 8c : recrutement comme collaborateur et salaire du mois, photo d'un document, résultat d'examen, notification de salaire en fin de mois.
 - Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
 
 **Règles Firestore :** la version de `firestore.rules` est publiée dans la console (collections jusqu'à `roles` comprise). Toute nouvelle collection impose de republier les règles avant d'essayer.
 
-**Données de test dans l'atelier (compte Google) :** clientes Ayélé Kodjo (commande « Kaftan en lainage vert », statut Essayage, cou ajusté à 42), Kossi Agbeko, Esi Mensah, Koffi Lassey ; groupe « Mariage Valerie et Thomas » (2 membres, 150 000 F, reste 80 000 F) ; équipe : Edem Kpodar (Apprenti, contrat 24 mois + 6 mois de remerciement, inscription 20 000 F dont 15 000 F versés, frais 100 000 F, tâche « Couture » en cours) ; rôles Apprenti et Brodeur. Quatre contacts de test dans le carnet local de l'émulateur (numéros +228 90 00 00 11 à 14). Le compte de test SMS : +228 90 00 00 00, code 220022.
+**Données de test dans l'atelier (compte Google) :** clientes Ayélé Kodjo (commande « Kaftan en lainage vert » livrée et soldée : avance 40 000 F, versements 25 000 F et 20 000 F ; cou ajusté à 42), Kossi Agbeko, Esi Mensah, Koffi Lassey ; groupe « Mariage Valerie et Thomas » (2 membres, responsable Kossi Agbeko, 150 000 F, versement de 30 000 F, reste 50 000 F) ; équipe : Edem Kpodar (Apprenti, contrat 24 mois + 6 mois de remerciement, inscription 20 000 F dont 15 000 F versés, frais 100 000 F, tâche « Couture » archivée à la livraison de la commande d'Ayélé) ; rôles Apprenti et Brodeur. Quatre contacts de test dans le carnet local de l'émulateur (numéros +228 90 00 00 11 à 14). Le compte de test SMS : +228 90 00 00 00, code 220022.
 
 **Façon de travailler :**
 - Les maquettes arrivent en captures d'écran sur le Bureau (« Screenshot … .png ») : le quota du connecteur Figma (forfait Starter) est épuisé.
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (33 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (35 tests au 2026-12-20).
 
 ## Décisions prises
 
@@ -42,6 +42,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
 | Rôles | Liste gérée par le tailleur (pas de saisie libre), « Apprenti » par défaut ; le type du rôle remplace le statut. Les rôles des commandes de groupe restent libres |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
+| Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
 | Suppressions | Jamais d'effacement de l'historique : une personne est retirée (suppression douce), une tâche est annulée ou archivée |
 | Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
@@ -160,7 +161,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - [x] Après « Confirmer la commande », ouverture du détail ; commande en cours cliquable depuis la fiche client
 - [ ] Code couleur des pastilles de statut : une seule couleur pour l'instant, codification à proposer
 - [ ] Commandes de groupe dans la liste (étape 9)
-- [ ] Encaisser le reste à payer à la livraison
+- [x] Encaisser le reste à payer, en une ou plusieurs fois (historique des versements) ; en passant à « Livré » avec un reste, proposition d'encaisser (« Encaisser et livrer » ou « Livrer sans encaisser ») ; même encaissement pour un groupe
 
 ### Prise de mesures (demande du 2026-12-15)
 
@@ -257,3 +258,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Essai de l'étape 8c sur l'émulateur (notification reçue) ; accueil validé (option A) ; section « Reprise » ajoutée en tête du plan |
 | 2026-12-20 | Étape 4b : écran d'accueil (chiffres du jour, 7 prochains jours, À surveiller, Aujourd'hui, reste à encaisser) ; barre à 5 onglets |
 | 2026-12-20 | Accueil : détail du reste à encaisser (qui doit quoi) |
+| 2026-12-20 | Encaissement du reste à payer (commandes et groupes), proposé au passage à « Livré » |

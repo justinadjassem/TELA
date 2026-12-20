@@ -134,10 +134,13 @@ data class Order(
     val groupRole: String? = null,
     /** Mesures vérifiées par le tailleur (« Validé » dans une commande de groupe). */
     val measurementsValidated: Boolean = false,
+    /** Versements encaissés après l'avance (le reste à payer, en une ou plusieurs fois). */
+    val payments: List<Payment> = emptyList(),
     val note: String = "",
     val createdAt: Long,
 ) {
-    val remainingToPay: Long get() = (price - advance).coerceAtLeast(0)
+    val paid: Long get() = advance + payments.sumOf { it.amount }
+    val remainingToPay: Long get() = (price - paid).coerceAtLeast(0)
 }
 
 /** Où en est un membre de groupe (écran 17). */
@@ -162,9 +165,12 @@ data class OrderGroup(
     val advance: Long = 0,
     /** Vrai une fois « Valider le groupe » fait (prix saisi). */
     val confirmed: Boolean = false,
+    /** Versements du responsable après l'avance. */
+    val payments: List<Payment> = emptyList(),
     val createdAt: Long,
 ) {
-    val remainingToPay: Long get() = (price - advance).coerceAtLeast(0)
+    val paid: Long get() = advance + payments.sumOf { it.amount }
+    val remainingToPay: Long get() = (price - paid).coerceAtLeast(0)
 }
 
 /**
@@ -238,8 +244,11 @@ data class ApprenticeDocument(
     val photo: String? = null,
 )
 
-/** Versement de l'apprenti (acompte puis suivants). */
-data class FeePayment(val id: String, val amount: Long, val paidOn: LocalDate, val note: String = "")
+/** Versement : reste d'une commande encaissé, frais d'un apprenti (acompte puis suivants)… */
+data class Payment(val id: String, val amount: Long, val paidOn: LocalDate, val note: String = "")
+
+/** Versement de l'apprenti : même forme qu'un versement de commande. */
+typealias FeePayment = Payment
 
 /** Un poste de frais : inscription ou frais d'apprentissage, avec son échéance. */
 enum class FeeItem { Registration, Training }

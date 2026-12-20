@@ -14,7 +14,9 @@ import com.tela.app.data.repository.ClientRepository
 import com.tela.app.data.repository.GroupRepository
 import com.tela.app.data.repository.Ids
 import com.tela.app.data.repository.OrderRepository
+import com.tela.app.data.Payment
 import com.tela.app.feature.order.AdvanceChoice
+import com.tela.app.feature.orders.CollectDraft
 import com.tela.app.feature.order.PaymentDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -112,6 +114,7 @@ data class GroupState(
     val templates: List<Template> = emptyList(),
     val sheet: MemberDraft? = null,
     val deliverySheet: Boolean = false,
+    val collect: CollectDraft? = null,
 ) {
     val measuredCount: Int get() = members.count { it.order.memberStatus != MemberStatus.Waiting }
 
@@ -136,14 +139,16 @@ class GroupViewModel(
     catalog: CatalogRepository,
 ) : ViewModel() {
     private val ui = MutableStateFlow(Pair<MemberDraft?, Boolean>(null, false))
+    private val collect = MutableStateFlow<CollectDraft?>(null)
 
     val state: StateFlow<GroupState> = combine(
         groups.observeGroup(groupId),
         orders.observeOrdersForGroup(groupId),
         clients.observeClients(),
         combine(catalog.observeTemplates(), catalog.observeMeasurements()) { t, m -> t to m },
-        ui,
-    ) { group, members, allClients, (templates, defs), (sheet, deliverySheet) ->
+        combine(ui, collect) { u, c -> u to c },
+    ) { group, members, allClients, (templates, defs), (u, collectDraft) ->
+        val (sheet, deliverySheet) = u
         val byId = allClients.associateBy { it.id }
         val defsById = defs.associateBy { it.id }
         GroupState(
@@ -164,8 +169,32 @@ class GroupViewModel(
             templates = templates,
             sheet = sheet,
             deliverySheet = deliverySheet,
+            collect = collectDraft,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupState(today()))
+
+    // Encaissement : versement du responsable qui paie pour le groupe.
+
+    fun openCollect() {
+        val group = state.value.group ?: return
+        if (group.remainingToPay > 0) collect.value = CollectDraft.of(group.remainingToPay)
+    }
+
+    fun updateCollect(draft: CollectDraft) {
+        collect.value = draft
+    }
+
+    fun closeCollect() {
+        collect.value = null
+    }
+
+    fun saveCollect() {
+        val draft = collect.value ?: return
+        val group = state.value.group ?: return
+        if (!draft.valid) return
+        groups.saveGroup(group.copy(payments = group.payments + Payment(Ids.newId(), draft.amount, today(), draft.note.trim())))
+        closeCollect()
+    }
 
     // Livraison
 

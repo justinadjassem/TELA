@@ -47,6 +47,8 @@ import com.tela.app.feature.measures.MeasurementGrid
 import com.tela.app.feature.measures.MeasurementsForm
 import com.tela.app.photos.LocalPhoto
 import com.tela.app.resources.Res
+import com.tela.app.resources.collect_action
+import com.tela.app.resources.collect_paid_all
 import com.tela.app.resources.tasks_title
 import com.tela.app.resources.tasks_add
 import com.tela.app.resources.tasks_none
@@ -306,9 +308,24 @@ fun OrderDetailScreen(
             if (order.price > 0) {
                 DetailRow(stringResource(Res.string.order_detail_price), Format.amount(order.price))
                 DetailRow(stringResource(Res.string.order_detail_advance), Format.amount(order.advance))
+                PaymentLines(order.payments, state.today)
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(stringResource(Res.string.order_detail_remaining), modifier = Modifier.weight(1f), style = type.body15Medium.copy(color = colors.textPrimary))
-                    BasicText(Format.amount(order.remainingToPay), style = type.input24.copy(color = colors.textPrimary))
+                    BasicText(
+                        if (order.remainingToPay > 0) Format.amount(order.remainingToPay) else stringResource(Res.string.collect_paid_all),
+                        style = type.input24.copy(color = colors.textPrimary),
+                    )
+                }
+                if (order.remainingToPay > 0) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        Row(
+                            Modifier.height(44.dp).clip(CircleShape).background(colors.neutral)
+                                .clickable(role = Role.Button, onClick = viewModel::openCollect).padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BasicText(stringResource(Res.string.collect_action), style = type.body15Medium.copy(color = colors.textPrimary))
+                        }
+                    }
                 }
             }
 
@@ -347,6 +364,15 @@ fun OrderDetailScreen(
             TasksSection(state, viewModel)
         }
         state.taskSheet?.let { TaskSheet(state, it, viewModel) }
+        state.collect?.let { draft ->
+            CollectSheet(
+                draft = draft,
+                onChange = viewModel::updateCollect,
+                onSave = viewModel::saveCollect,
+                onDeliverWithout = viewModel::deliverWithoutCollecting,
+                onDismiss = viewModel::closeCollect,
+            )
+        }
     }
 }
 

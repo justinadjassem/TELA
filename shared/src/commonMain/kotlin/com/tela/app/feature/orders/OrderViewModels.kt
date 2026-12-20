@@ -10,6 +10,7 @@ import com.tela.app.data.store.Collections
 import com.tela.app.data.store.Write
 import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.Order
+import com.tela.app.data.Payment
 import com.tela.app.data.OrderGroup
 import com.tela.app.data.repository.GroupRepository
 import com.tela.app.data.OrderStatus
@@ -117,6 +118,8 @@ data class OrderDetailState(
     val tasksCollapsed: Boolean = false,
     val showArchived: Boolean = false,
     val taskSheet: TaskDraft? = null,
+    /** Feuille « Encaisser » ouverte. */
+    val collect: CollectDraft? = null,
 ) {
     val visibleTasks: List<Task> get() = tasks.filter { it.archived == showArchived }
     val archivedCount: Int get() = tasks.count { it.archived }
@@ -166,6 +169,7 @@ class OrderDetailViewModel(
         val tasksCollapsed: Boolean = false,
         val showArchived: Boolean = false,
         val sheet: TaskDraft? = null,
+        val collect: CollectDraft? = null,
     )
 
     private val ui = MutableStateFlow(Ui())
@@ -192,15 +196,52 @@ class OrderDetailViewModel(
             tasksCollapsed = u.tasksCollapsed,
             showArchived = u.showArchived,
             taskSheet = u.sheet,
+            collect = u.collect,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrderDetailState(today()))
 
     fun toggleMeasurements() = ui.update { it.copy(measurementsCollapsed = !it.measurementsCollapsed) }
 
-    /** Passe la commande à l'étape suivante (« Passer à « Prêt » »). */
+    /**
+     * Passe la commande à l'étape suivante (« Passer à « Prêt » »). Pour « Livré » avec un reste
+     * à payer, on propose d'abord d'encaisser (on peut aussi livrer sans encaisser).
+     */
     fun advance() {
         val order = state.value.order ?: return
-        order.status.next?.let { setStatus(it) }
+        val next = order.status.next ?: return
+        if (next == OrderStatus.Delivered && order.remainingToPay > 0) {
+            ui.update { it.copy(collect = CollectDraft.of(order.remainingToPay, deliverAfter = true)) }
+            return
+        }
+        setStatus(next)
+    }
+
+    // Encaissement
+
+    fun openCollect() {
+        val order = state.value.order ?: return
+        if (order.remainingToPay > 0) ui.update { it.copy(collect = CollectDraft.of(order.remainingToPay)) }
+    }
+
+    fun updateCollect(draft: CollectDraft) = ui.update { it.copy(collect = draft) }
+
+    fun closeCollect() = ui.update { it.copy(collect = null) }
+
+    /** Enregistre le versement ; s'il était demandé en livrant, la commande passe à « Livré » dans la même écriture. */
+    fun saveCollect() {
+        val draft = ui.value.collect ?: return
+        val order = state.value.order ?: return
+        if (!draft.valid) return
+        val paid = order.copy(payments = order.payments + Payment(Ids.newId(), draft.amount, today(), draft.note.trim()))
+        val updated = if (draft.deliverAfter) paid.copy(status = OrderStatus.Delivered) else paid
+        val archive = if (draft.deliverAfter) tasks.archiveWrites(state.value.tasks) else emptyList()
+        tasks.write(listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(updated))) + archive)
+        closeCollect()
+    }
+
+    fun deliverWithoutCollecting() {
+        closeCollect()
+        setStatus(OrderStatus.Delivered)
     }
 
     /**

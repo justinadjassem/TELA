@@ -108,6 +108,7 @@ internal object Mappers {
         "deliveryDate" to o.deliveryDate?.toString(),
         "price" to o.price,
         "advance" to o.advance,
+        "payments" to paymentsToList(o.payments),
         "groupId" to o.groupId,
         "groupRole" to o.groupRole,
         "measurementsValidated" to o.measurementsValidated,
@@ -135,6 +136,7 @@ internal object Mappers {
         deliveryDate = data.date("deliveryDate"),
         price = data.long("price"),
         advance = data.long("advance"),
+        payments = paymentsFromList(data["payments"]),
         groupId = data["groupId"] as? String,
         groupRole = data["groupRole"] as? String,
         measurementsValidated = data["measurementsValidated"] as? Boolean ?: false,
@@ -148,6 +150,7 @@ internal object Mappers {
         "deliveryDate" to g.deliveryDate?.toString(),
         "price" to g.price,
         "advance" to g.advance,
+        "payments" to paymentsToList(g.payments),
         "confirmed" to g.confirmed,
         "createdAt" to g.createdAt,
     )
@@ -159,6 +162,7 @@ internal object Mappers {
         deliveryDate = data.date("deliveryDate"),
         price = data.long("price"),
         advance = data.long("advance"),
+        payments = paymentsFromList(data["payments"]),
         confirmed = data["confirmed"] as? Boolean ?: false,
         createdAt = data.long("createdAt"),
     )
@@ -240,9 +244,7 @@ internal object Mappers {
         "registrationDue" to a.registrationDue?.toString(),
         "trainingFee" to a.trainingFee,
         "trainingDue" to a.trainingDue?.toString(),
-        "payments" to a.payments.map {
-            mapOf("id" to it.id, "amount" to it.amount, "paidOn" to it.paidOn.toString(), "note" to it.note)
-        },
+        "payments" to paymentsToList(a.payments),
     )
 
     @Suppress("UNCHECKED_CAST")
@@ -272,10 +274,7 @@ internal object Mappers {
         registrationDue = data.date("registrationDue"),
         trainingFee = data.long("trainingFee"),
         trainingDue = data.date("trainingDue"),
-        payments = (data["payments"] as? List<*>).orEmpty().mapNotNull { it as? Map<String, Any?> }.mapNotNull {
-            val paidOn = it.date("paidOn") ?: return@mapNotNull null
-            FeePayment(id = it.string("id"), amount = it.long("amount"), paidOn = paidOn, note = it.string("note"))
-        },
+        payments = paymentsFromList(data["payments"]),
     )
 
     fun salaryToMap(p: SalaryPayment): Map<String, Any?> = mapOf(
@@ -307,6 +306,17 @@ internal object Mappers {
         active = data["active"] as? Boolean ?: true,
         createdAt = data.long("createdAt"),
     )
+
+    private fun paymentsToList(payments: List<Payment>): List<Map<String, Any?>> = payments.map {
+        mapOf("id" to it.id, "amount" to it.amount, "paidOn" to it.paidOn.toString(), "note" to it.note)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun paymentsFromList(value: Any?): List<Payment> =
+        (value as? List<*>).orEmpty().mapNotNull { it as? Map<String, Any?> }.mapNotNull {
+            val paidOn = it.date("paidOn") ?: return@mapNotNull null
+            Payment(id = it.string("id"), amount = it.long("amount"), paidOn = paidOn, note = it.string("note"))
+        }
 
     private fun Map<String, Any?>.string(key: String): String = this[key] as? String ?: ""
 

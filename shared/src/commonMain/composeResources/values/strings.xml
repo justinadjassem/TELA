@@ -540,4 +540,21 @@
         <item quantity="one">%1$d commande</item>
         <item quantity="other">%1$d commandes</item>
     </plurals>
+
+    <!-- Encaissement du reste à payer -->
+    <string name="collect_title">Encaisser</string>
+    <string name="collect_action">Encaisser</string>
+    <string name="collect_remaining">Reste à payer</string>
+    <string name="collect_all">Tout : %1$s</string>
+    <string name="collect_other">Autre montant</string>
+    <string name="collect_amount">Montant reçu (F CFA)</string>
+    <string name="collect_too_much">Le montant dépasse le reste à payer.</string>
+    <string name="collect_note">Note</string>
+    <string name="collect_note_placeholder">Espèces, mobile money…</string>
+    <string name="collect_save">Encaisser</string>
+    <string name="collect_save_deliver">Encaisser et livrer</string>
+    <string name="collect_deliver_question">Il reste un montant à payer. Encaisser avant de livrer ?</string>
+    <string name="collect_deliver_without">Livrer sans encaisser</string>
+    <string name="collect_payment_line">Versement du %1$s</string>
+    <string name="collect_paid_all">Tout est payé</string>
 </resources>
