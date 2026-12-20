@@ -33,6 +33,7 @@ import com.tela.app.auth.PhoneRules
 import com.tela.app.data.Format
 import com.tela.app.data.Task
 import com.tela.app.data.MemberKind
+import com.tela.app.data.Seniority
 import com.tela.app.data.Role
 import com.tela.app.data.TeamMember
 import com.tela.app.feature.orders.TaskStatusLabel
@@ -62,6 +63,8 @@ import com.tela.app.resources.team_retire_body
 import com.tela.app.resources.team_retire_reason
 import com.tela.app.resources.team_retire_reason_placeholder
 import com.tela.app.resources.team_retire_title
+import com.tela.app.resources.team_promotion_rank
+import com.tela.app.resources.team_promotion_senior
 import com.tela.app.resources.team_role
 import com.tela.app.resources.team_role_placeholder
 import com.tela.app.resources.team_subtitle
@@ -124,6 +127,7 @@ fun TeamScreen(viewModel: TeamViewModel, onOpen: (String) -> Unit, onRoles: () -
                     m,
                     detail = listOfNotNull(
                         m.role.ifBlank { null },
+                        state.seniority[m.id]?.let { seniorityLabel(it) },
                         if (open > 0) pluralStringResource(Res.plurals.team_open_count, open, open) else null,
                     ).joinToString(" · "),
                     onClick = { onOpen(m.id) },
@@ -222,6 +226,7 @@ fun MemberScreen(viewModel: MemberViewModel, onOpenOrder: (String) -> Unit, onEd
             onBack = onBack,
             breadcrumb = listOfNotNull(
                 member.role.ifBlank { null },
+                state.seniority?.let { seniorityLabel(it) },
                 member.phoneNumber.takeIf { it.isNotEmpty() }?.let(PhoneRules::display),
             ),
             headerAction = {
@@ -296,6 +301,12 @@ fun MemberScreen(viewModel: MemberViewModel, onOpenOrder: (String) -> Unit, onEd
         state.sheet?.let { sheet -> MemberSheets(sheet, member, state.roles, viewModel) }
     }
 }
+
+/** « Senior de la promotion 2026 », ou « Promotion 2026 · rang 3 ». */
+@Composable
+internal fun seniorityLabel(seniority: Seniority): String =
+    if (seniority.isSenior) stringResource(Res.string.team_promotion_senior, seniority.year)
+    else stringResource(Res.string.team_promotion_rank, seniority.year, seniority.rank)
 
 internal fun MemberKind.label(): StringResource = when (this) {
     MemberKind.Apprentice -> Res.string.roles_kind_apprentice

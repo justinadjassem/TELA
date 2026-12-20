@@ -1,5 +1,7 @@
 package com.tela.app.feature.team
 
+import com.tela.app.data.Seniority
+import com.tela.app.data.Promotions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tela.app.auth.PhoneRules
@@ -92,12 +94,19 @@ data class TeamState(
     val openTasks: Map<String, Int> = emptyMap(),
     val formerCollapsed: Boolean = true,
     val sheet: MemberDraft? = null,
+    /** Promotion et rang d'arrivée des apprentis. */
+    val seniority: Map<String, Seniority> = emptyMap(),
 ) {
     val active: List<TeamMember> get() = members.orEmpty().filter { it.active }
     val former: List<TeamMember> get() = members.orEmpty().filter { !it.active }
 }
 
-class TeamViewModel(private val team: TeamRepository, tasks: TaskRepository, private val roles: RoleRepository) : ViewModel() {
+class TeamViewModel(
+    private val team: TeamRepository,
+    tasks: TaskRepository,
+    private val roles: RoleRepository,
+    apprenticeships: ApprenticeshipRepository,
+) : ViewModel() {
     private val ui = MutableStateFlow(Pair<MemberDraft?, Boolean>(null, true))
 
     init {
@@ -105,9 +114,12 @@ class TeamViewModel(private val team: TeamRepository, tasks: TaskRepository, pri
         viewModelScope.launch { roles.ensureDefaults() }
     }
 
-    val state: StateFlow<TeamState> = combine(team.observeMembers(), tasks.observeAllTasks(), roles.observeRoles(), ui) { members, all, roleList, (sheet, collapsed) ->
+    val state: StateFlow<TeamState> = combine(
+        team.observeMembers(), tasks.observeAllTasks(), roles.observeRoles(), apprenticeships.observeAll(), ui,
+    ) { members, all, roleList, contracts, (sheet, collapsed) ->
         TeamState(
             members = members,
+            seniority = Promotions.compute(members, contracts),
             roles = roleList,
             openTasks = all.filter { it.open && it.assigneeId != null }.groupingBy { it.assigneeId!! }.eachCount(),
             formerCollapsed = collapsed,
@@ -159,6 +171,7 @@ data class MemberState(
     val roles: List<Role> = emptyList(),
     val collapsed: Set<String> = emptySet(),
     val sheet: MemberSheet? = null,
+    val seniority: Seniority? = null,
 ) {
     val openTasks: List<Task> get() = tasks.filter { it.open }
     val doneTasks: List<Task> get() = tasks.filter { !it.open }
@@ -189,12 +202,14 @@ class MemberViewModel(
     private val ui = MutableStateFlow(Ui())
 
     val state: StateFlow<MemberState> = combine(
-        combine(team.observeMember(memberId), roleRepository.observeRoles()) { m, r -> m to r },
+        combine(team.observeMember(memberId), roleRepository.observeRoles(), team.observeMembers(), apprenticeships.observeAll()) { m, r, all, contracts ->
+            Triple(m, r, Promotions.compute(all, contracts)[memberId])
+        },
         tasks.observeTasksForMember(memberId),
         apprenticeships.observe(memberId),
         salaries.observeForMember(memberId),
         ui,
-    ) { (member, roleList), memberTasks, contract, paid, u ->
+    ) { (member, roleList, rank), memberTasks, contract, paid, u ->
         val day = today()
         MemberState(
             today = day,
@@ -207,6 +222,7 @@ class MemberViewModel(
             collapsed = u.collapsed,
             sheet = u.sheet,
             roles = roleList,
+            seniority = rank,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MemberState(today()))
 
