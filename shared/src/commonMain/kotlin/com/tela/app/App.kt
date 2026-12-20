@@ -52,8 +52,8 @@ import com.tela.app.feature.orders.EditOrderMeasurementsScreen
 import com.tela.app.feature.orders.OrderDetailScreen
 import com.tela.app.feature.orders.OrdersScreen
 import com.tela.app.feature.home.HomeScreen
-import com.tela.app.feature.home.SearchScreen
 import com.tela.app.feature.home.SettingsTabScreen
+import com.tela.app.feature.search.SearchScreen
 import com.tela.app.feature.templates.TemplateEditorScreen
 import com.tela.app.feature.templates.TemplatesScreen
 import com.tela.app.feature.signin.CodeScreen
@@ -492,10 +492,18 @@ fun App() {
                         onBack = { navController.popBackStack() },
                     )
                 }
-                composable<SearchDestination> { SearchScreen(onBack = { navController.popBackStack() }) }
+                composable<SearchDestination> {
+                    SearchScreen(
+                        onCancel = { navController.popBackStack() },
+                        onOpenClient = { navController.navigate(ClientDetailDestination(it)) },
+                        onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
+                        onOpenGroup = { navController.navigate(GroupDestination(it)) },
+                    )
+                }
             }
             // La barre flotte au-dessus des écrans d'onglet ; masquée ailleurs et quand une feuille est ouverte.
-            if (currentTab != null && openSheets.intValue == 0) {
+            val searching = backStackEntry?.destination?.hasRoute<SearchDestination>() == true
+            if ((currentTab != null || searching) && openSheets.intValue == 0) {
                 TabBar(
                     selected = currentTab,
                     onSelect = navController::selectTab,

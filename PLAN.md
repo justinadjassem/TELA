@@ -7,9 +7,9 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Reprise : où on en est (mis à jour le 2026-12-20)
 
-**Dernière étape terminée :** l'encaissement du reste à payer (2026-12-20), après 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+**Dernière étape terminée :** la recherche (écran 06, 2026-12-20), après l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
-**Prochaine étape : étape 10, recherche (écran 06) et réglages (écran 25).** Il manque la capture de l'écran 06 ; celle de l'écran 25 est sur le Bureau (« Screenshot 2026-12-15 at 12.23.43.png », à droite : profil, unité, incréments du pavé, synchronisation, déconnexion). Les réglages accueillent déjà « Équipe ».
+**Prochaine étape : étape 10, réglages (écran 25).** Capture sur le Bureau (« Screenshot 2026-12-15 at 12.23.43.png », à droite). Parcours validé le 2026-12-20 : profil (nom modifiable, numéro non modifiable car identifiant de connexion ; nom de l'atelier à confirmer), Équipe sous le profil, unité en centimètres seulement (affichée, non modifiable), incréments du pavé au choix (0,5 et 1 cm par défaut, 1 et 2 cm, 0,1 et 0,5 cm), synchronisation (à jour, N modifications en attente, hors connexion, heure de la dernière synchronisation, « Synchroniser maintenant »), déconnexion bloquée tant que des modifications attendent l'envoi.
 
 **Ensuite, dans l'ordre :** les reliquats ci-dessous, puis iOS (11) et le lancement (12).
 
@@ -27,7 +27,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (35 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (42 tests au 2026-12-20).
 
 ## Décisions prises
 
@@ -41,6 +41,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Étape 8b (équipe et tâches), puis 8c (apprentissage) |
 | Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
 | Rôles | Liste gérée par le tailleur (pas de saisie libre), « Apprenti » par défaut ; le type du rôle remplace le statut. Les rôles des commandes de groupe restent libres |
+| Recherche | Clients et commandes ; les groupes dans « Commandes », pas l'équipe. Nom, numéro (chiffres seulement), modèle ou groupe, en début de mot, sans tenir compte des accents ; commandes livrées incluses, après celles en cours ; champ vide : seulement le texte d'aide |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
@@ -216,7 +217,7 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 
 ## 10. Recherche et réglages — écrans 06 et 25
 
-- [ ] 06 Recherche clients et commandes, par nom, numéro, modèle ou groupe
+- [x] 06 Recherche clients et commandes, par nom, numéro, modèle ou groupe ; filtres Tout, Clients, Commandes ; passages trouvés en gras ; barre flottante avec la loupe active
 - [ ] 25 Réglages : profil, mesures, état de la synchronisation, déconnexion
 
 ## 11. iOS
@@ -259,3 +260,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Étape 4b : écran d'accueil (chiffres du jour, 7 prochains jours, À surveiller, Aujourd'hui, reste à encaisser) ; barre à 5 onglets |
 | 2026-12-20 | Accueil : détail du reste à encaisser (qui doit quoi) |
 | 2026-12-20 | Encaissement du reste à payer (commandes et groupes), proposé au passage à « Livré » |
+| 2026-12-20 | Étape 10 : recherche (écran 06), testée sur l'émulateur ; parcours des réglages validé |

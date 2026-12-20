@@ -213,12 +213,13 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-internal fun SearchPill(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+internal fun SearchPill(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     val colors = TelaTheme.colors
     val style = TelaTheme.typography.body15
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        modifier = modifier,
         singleLine = true,
         textStyle = style.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.accent),

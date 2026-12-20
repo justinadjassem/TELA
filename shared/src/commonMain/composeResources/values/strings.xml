@@ -43,6 +43,12 @@
     <string name="tab_templates">Gabarits</string>
     <string name="tab_settings">Réglages</string>
     <string name="tab_search">Recherche</string>
+    <!-- 06 Recherche -->
+    <string name="search_placeholder">Client, numéro, modèle ou groupe</string>
+    <string name="search_filter_all">Tout</string>
+    <string name="search_section">%1$s · %2$d</string>
+    <string name="search_empty">Aucun résultat pour « %1$s ».</string>
+    <string name="search_hint">Cherchez aussi par numéro de téléphone, par modèle ou par nom de groupe.</string>
     <string name="coming_soon">Bientôt disponible.</string>
     <string name="action_sign_out">Se déconnecter</string>
 

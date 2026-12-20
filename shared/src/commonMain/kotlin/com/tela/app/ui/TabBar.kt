@@ -66,7 +66,8 @@ fun tabBarClearance(): Dp =
  */
 @Composable
 fun TabBar(
-    selected: Tab,
+    /** null sur l'écran de recherche : c'est alors la loupe qui est active. */
+    selected: Tab?,
     onSelect: (Tab) -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -119,16 +120,23 @@ fun TabBar(
                     }
                 }
                 val searchLabel = stringResource(Res.string.tab_search)
+                val searching = selected == null
                 Box(
                     Modifier
                         .size(searchSize)
                         .clip(CircleShape)
                         .background(colors.navigation)
+                        .padding(if (searching) 6.dp else 0.dp)
+                        .clip(CircleShape)
+                        .then(if (searching) Modifier.background(colors.active) else Modifier)
                         .clickable(role = Role.Button, onClick = onSearch)
-                        .semantics { contentDescription = searchLabel },
+                        .semantics {
+                            contentDescription = searchLabel
+                            this.selected = searching
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    TelaIcon(TelaIcons.Search, colors.textNavigation)
+                    TelaIcon(TelaIcons.Search, if (searching) colors.textOnAccent else colors.textNavigation)
                 }
             }
         }

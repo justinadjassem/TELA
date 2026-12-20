@@ -27,6 +27,7 @@ import com.tela.app.feature.order.NewOrderViewModel
 import com.tela.app.feature.orders.EditOrderMeasurementsViewModel
 import com.tela.app.feature.orders.OrderDetailViewModel
 import com.tela.app.feature.orders.OrdersViewModel
+import com.tela.app.feature.search.SearchViewModel
 import com.tela.app.feature.clients.NewClientViewModel
 import com.tela.app.feature.signin.SignInViewModel
 import com.tela.app.feature.templates.TemplateEditorViewModel
@@ -60,6 +61,7 @@ val viewModelModule = module {
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::OrdersViewModel)
     viewModelOf(::HomeViewModel)
+    viewModelOf(::SearchViewModel)
     viewModelOf(::TeamViewModel)
     viewModelOf(::RolesViewModel)
     viewModel { params -> ContractViewModel(params.get<String>(0), get()) }
