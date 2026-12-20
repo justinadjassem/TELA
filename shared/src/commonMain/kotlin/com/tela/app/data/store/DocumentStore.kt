@@ -1,6 +1,7 @@
 package com.tela.app.data.store
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Stockage de documents de l'atelier connecté, indépendant de la plateforme.
@@ -24,7 +25,25 @@ interface DocumentStore {
 
     /** Applique toutes les écritures ensemble, ou aucune. */
     fun write(writes: List<Write>)
+
+    /** État de l'envoi des écritures vers le serveur (réglages, écran 25). */
+    val syncStatus: Flow<SyncStatus> get() = flowOf(SyncStatus())
+
+    /**
+     * Relance le réseau et attend que les écritures en attente soient reçues par le serveur.
+     * Vrai si tout est parti ; faux si le serveur reste injoignable.
+     */
+    suspend fun syncNow(): Boolean = true
 }
+
+data class SyncStatus(
+    /** Lots d'écritures pas encore confirmés par le serveur. */
+    val pendingWrites: Int = 0,
+    /** null tant qu'on ne sait pas encore si le serveur répond. */
+    val online: Boolean? = true,
+    /** Dernière confirmation du serveur (millisecondes), depuis l'ouverture de l'app. */
+    val lastSyncedAt: Long? = null,
+)
 
 data class Document(val id: String, val data: Map<String, Any?>)
 

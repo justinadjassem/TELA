@@ -49,7 +49,6 @@
     <string name="search_section">%1$s · %2$d</string>
     <string name="search_empty">Aucun résultat pour « %1$s ».</string>
     <string name="search_hint">Cherchez aussi par numéro de téléphone, par modèle ou par nom de groupe.</string>
-    <string name="coming_soon">Bientôt disponible.</string>
     <string name="action_sign_out">Se déconnecter</string>
 
     <!-- 19 Clients -->
@@ -355,6 +354,38 @@
     <string name="team_tasks_none">Aucune tâche en cours.</string>
     <string name="team_tasks_done">Tâches terminées ou annulées</string>
     <string name="settings_team">Équipe</string>
+    <!-- 25 Réglages -->
+    <string name="settings_name_missing">Votre nom</string>
+    <string name="settings_measures">Mesures</string>
+    <string name="settings_unit">Unité</string>
+    <string name="settings_unit_cm">Centimètres</string>
+    <string name="settings_increments">Incréments du pavé</string>
+    <string name="settings_increments_value">%1$s et %2$s cm</string>
+    <string name="settings_increments_hint">Les boutons « − » et « + » de la prise de mesures.</string>
+    <string name="settings_sync">Synchronisation</string>
+    <string name="sync_up_to_date">Tout est à jour</string>
+    <plurals name="sync_pending">
+        <item quantity="one">%1$d modification en attente</item>
+        <item quantity="other">%1$d modifications en attente</item>
+    </plurals>
+    <string name="sync_offline">Hors connexion</string>
+    <string name="sync_checking">Vérification de la connexion…</string>
+    <string name="sync_last">Dernière synchronisation à %1$s</string>
+    <string name="sync_last_day">Dernière synchronisation le %1$s à %2$s</string>
+    <string name="sync_never">Pas encore synchronisé depuis l’ouverture de l’app</string>
+    <string name="sync_now">Synchroniser maintenant</string>
+    <string name="sync_running">Synchronisation…</string>
+    <string name="sync_done">Tout est envoyé.</string>
+    <string name="sync_failed">Serveur injoignable. Vos données partiront dès que le réseau reviendra.</string>
+    <string name="settings_offline_note">TELA fonctionne sans connexion. Vos données partent dès que le réseau revient.</string>
+    <string name="signout_confirm_title">Se déconnecter ?</string>
+    <string name="signout_confirm_body">Vous retrouverez vos données en vous reconnectant avec le même compte.</string>
+    <string name="signout_blocked_title">Des modifications attendent l’envoi</string>
+    <string name="signout_blocked_body">Connectez-vous à Internet, puis touchez « Synchroniser maintenant » avant de vous déconnecter : sinon ces modifications seraient perdues.</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_name">Votre nom</string>
+    <string name="profile_phone">Numéro de connexion</string>
+    <string name="profile_phone_note">Ce numéro sert à vous connecter : il ne se modifie pas.</string>
     <plurals name="team_open_count">
         <item quantity="one">%1$d tâche en cours</item>
         <item quantity="other">%1$d tâches en cours</item>

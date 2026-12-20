@@ -52,7 +52,8 @@ import com.tela.app.feature.orders.EditOrderMeasurementsScreen
 import com.tela.app.feature.orders.OrderDetailScreen
 import com.tela.app.feature.orders.OrdersScreen
 import com.tela.app.feature.home.HomeScreen
-import com.tela.app.feature.home.SettingsTabScreen
+import com.tela.app.feature.settings.ProfileScreen
+import com.tela.app.feature.settings.SettingsScreen
 import com.tela.app.feature.search.SearchScreen
 import com.tela.app.feature.templates.TemplateEditorScreen
 import com.tela.app.feature.templates.TemplatesScreen
@@ -147,6 +148,9 @@ data class GroupDestination(val groupId: String)
 data class GroupPaymentDestination(val groupId: String)
 
 // Équipe et tâches (étape 8b).
+@Serializable
+object ProfileDestination
+
 @Serializable
 object TeamDestination
 
@@ -461,7 +465,18 @@ fun App() {
                     )
                 }
                 composable<SettingsDestination> {
-                    SettingsTabScreen(onTeam = { navController.navigate(TeamDestination) }, onSignOut = signIn::signOut)
+                    SettingsScreen(
+                        onProfile = { navController.navigate(ProfileDestination) },
+                        onTeam = { navController.navigate(TeamDestination) },
+                        onSignOut = signIn::signOut,
+                    )
+                }
+                composable<ProfileDestination> {
+                    ProfileScreen(
+                        viewModel = koinViewModel(),
+                        onDone = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable<TeamDestination> {
                     TeamScreen(

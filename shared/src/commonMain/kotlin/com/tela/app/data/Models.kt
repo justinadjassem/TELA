@@ -18,7 +18,20 @@ data class Workshop(
     val createdAt: Long,
     /** Affichage préféré pour la prise de mesures pendant une commande. */
     val measureEntryMode: MeasureEntryMode = MeasureEntryMode.OneByOne,
+    /** Boutons « − / + » de la prise de mesures (réglage « Incréments du pavé »). */
+    val padIncrements: PadIncrements = PadIncrements.HalfAndOne,
 )
+
+/** Pas des boutons d'incrément de la prise de mesures, en cm : petit pas et grand pas. */
+enum class PadIncrements(val key: String, val small: Double, val large: Double) {
+    HalfAndOne("0.5-1", 0.5, 1.0),
+    OneAndTwo("1-2", 1.0, 2.0),
+    TenthAndHalf("0.1-0.5", 0.1, 0.5);
+
+    companion object {
+        fun fromKey(key: String?): PadIncrements = entries.firstOrNull { it.key == key } ?: HalfAndOne
+    }
+}
 
 /** Prise de mesures : une mesure à la fois (roue et pavé), ou toutes sur un écran. */
 enum class MeasureEntryMode(val key: String) {

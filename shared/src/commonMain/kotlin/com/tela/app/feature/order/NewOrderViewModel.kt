@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tela.app.data.BodyZone
 import com.tela.app.data.Client
 import com.tela.app.data.MeasureEntryMode
+import com.tela.app.data.PadIncrements
 import com.tela.app.data.Workshop
 import com.tela.app.data.repository.WorkshopRepository
 import com.tela.app.feature.measures.cleanMeasureInput
@@ -59,6 +60,7 @@ data class NewOrderState(
     val photosAvailable: Boolean = false,
     // 04 Mesures
     val entryMode: MeasureEntryMode = MeasureEntryMode.OneByOne,
+    val padIncrements: PadIncrements = PadIncrements.HalfAndOne,
     /** Saisies de l'affichage « Toutes », par mesure. */
     val allDrafts: Map<String, String> = emptyMap(),
     val collapsedZones: Set<BodyZone> = emptySet(),
@@ -172,7 +174,7 @@ class NewOrderViewModel(
         viewModelScope.launch {
             workshops.observeWorkshop().collect { w ->
                 workshop = w
-                if (w != null) _state.update { it.copy(entryMode = w.measureEntryMode) }
+                if (w != null) _state.update { it.copy(entryMode = w.measureEntryMode, padIncrements = w.padIncrements) }
             }
         }
         viewModelScope.launch {
@@ -308,7 +310,7 @@ class NewOrderViewModel(
 
     fun increment(delta: Double) = _state.update { s ->
         val base = Format.parseMeasurement(s.measureInput) ?: s.currentField?.let { s.prefill(it) } ?: 0.0
-        val value = (base + delta).coerceIn(0.5, 999.0)
+        val value = (base + delta).coerceIn(s.padIncrements.small, Format.MAX_MEASURE)
         s.copy(measureInput = Format.measurement(value))
     }
 

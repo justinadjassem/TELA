@@ -4,15 +4,23 @@ import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import com.tela.app.data.store.Document
 import com.tela.app.data.store.DocumentStore
 import com.tela.app.data.store.Filter
+import com.tela.app.data.store.SyncStatus
 import com.tela.app.data.store.Write
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -39,6 +47,77 @@ class FirestoreDocumentStore(
     }.distinctUntilChanged()
 
     private fun root(uid: String): DocumentReference = db.collection(WORKSHOPS).document(uid)
+
+    // ------------------------------------------------------------ Synchronisation
+
+    /** Lots envoyés depuis l'ouverture de l'app et pas encore confirmés par le serveur. */
+    private val pending = MutableStateFlow(0)
+
+    /** Écritures restées en attente d'une session précédente (app fermée hors connexion). */
+    private val olderPending = MutableStateFlow(false)
+
+    private val lastSyncedAt = MutableStateFlow<Long?>(null)
+
+    init {
+        auth.addAuthStateListener { firebase ->
+            if (firebase.currentUser == null) return@addAuthStateListener
+            olderPending.value = true
+            // Terminé tout de suite s'il n'y a rien en attente.
+            db.waitForPendingWrites().addOnCompleteListener { task ->
+                olderPending.value = false
+                if (task.isSuccessful) markSynced()
+            }
+        }
+    }
+
+    private fun markSynced() {
+        lastSyncedAt.value = System.currentTimeMillis()
+    }
+
+    /**
+     * Le serveur répond-il ? Déduit du document de l'atelier : une lecture servie par le cache
+     * pendant plus de quelques secondes signifie que le serveur est injoignable.
+     */
+    private val online: Flow<Boolean?> = uid.flatMapLatest { uid ->
+        if (uid == null) flowOf(true) else callbackFlow<Boolean?> {
+            trySend(null)
+            var offlineJob: kotlinx.coroutines.Job? = null
+            val registration = root(uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                offlineJob?.cancel()
+                if (snapshot.metadata.isFromCache) {
+                    // La première lecture vient souvent du cache, juste avant celle du serveur.
+                    offlineJob = launch {
+                        delay(OFFLINE_GRACE_MS)
+                        send(false)
+                    }
+                } else {
+                    if (!snapshot.metadata.hasPendingWrites() && pending.value == 0 && !olderPending.value) markSynced()
+                    trySend(true)
+                }
+            }
+            awaitClose { registration.remove() }
+        }
+    }.distinctUntilChanged()
+
+    override val syncStatus: Flow<SyncStatus> =
+        combine(pending, olderPending, online, lastSyncedAt) { count, older, isOnline, last ->
+            SyncStatus(pendingWrites = count + if (older) 1 else 0, online = isOnline, lastSyncedAt = last)
+        }
+
+    override suspend fun syncNow(): Boolean {
+        if (auth.currentUser == null) return true
+        db.enableNetwork()
+        val done = withTimeoutOrNull(SYNC_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                db.waitForPendingWrites().addOnCompleteListener { task ->
+                    if (continuation.isActive) continuation.resume(task.isSuccessful)
+                }
+            }
+        } ?: false
+        if (done) markSynced()
+        return done
+    }
 
     override fun observeRoot(): Flow<Map<String, Any?>?> = uid.flatMapLatest { uid ->
         if (uid == null) flowOf(null) else callbackFlow {
@@ -128,12 +207,19 @@ class FirestoreDocumentStore(
                 is Write.Delete -> batch.delete(root(uid).collection(w.collection).document(w.id))
             }
         }
-        // On n'attend pas la confirmation du serveur : hors connexion, elle n'arrive qu'au retour du réseau.
-        batch.commit().addOnFailureListener { Log.w(TAG, "Écriture refusée par Firestore", it) }
+        // On n'attend pas la confirmation du serveur : hors connexion, elle n'arrive qu'au retour du
+        // réseau. Le lot compte comme « en attente » jusque-là (réglages, synchronisation).
+        pending.update { it + 1 }
+        batch.commit().addOnCompleteListener { task ->
+            pending.update { (it - 1).coerceAtLeast(0) }
+            if (task.isSuccessful) markSynced() else Log.w(TAG, "Écriture refusée par Firestore", task.exception)
+        }
     }
 
     private companion object {
         const val TAG = "TelaData"
         const val WORKSHOPS = "workshops"
+        const val OFFLINE_GRACE_MS = 4_000L
+        const val SYNC_TIMEOUT_MS = 15_000L
     }
 }

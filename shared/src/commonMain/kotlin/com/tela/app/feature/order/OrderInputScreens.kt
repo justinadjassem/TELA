@@ -188,7 +188,9 @@ fun OrderMeasureScreen(
                 if (!typing) {
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(-1.0 to "− 1", -0.5 to "− 0,5", 0.5 to "+ 0,5", 1.0 to "+ 1").forEach { (delta, label) ->
+                        val steps = state.padIncrements
+                        listOf(-steps.large, -steps.small, steps.small, steps.large).forEach { delta ->
+                            val label = (if (delta < 0) "− " else "+ ") + Format.measurement(kotlin.math.abs(delta))
                             SoftButton(label, { onIncrement(delta) }, Modifier.weight(1f))
                         }
                     }

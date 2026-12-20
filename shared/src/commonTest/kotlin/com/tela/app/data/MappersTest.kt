@@ -7,6 +7,14 @@ import kotlin.test.assertNull
 
 class MappersTest {
     @Test
+    fun workshopKeepsPadIncrements() {
+        val workshop = Workshop(ownerName = "Mawuli Adjovi", phoneNumber = "+22890000000", createdAt = 1, padIncrements = PadIncrements.TenthAndHalf)
+        assertEquals(workshop, Mappers.workshopFromMap(Mappers.workshopToMap(workshop)))
+        // Atelier créé avant ce réglage : 0,5 et 1 cm.
+        assertEquals(PadIncrements.HalfAndOne, Mappers.workshopFromMap(mapOf("ownerName" to "A")).padIncrements)
+    }
+
+    @Test
     fun orderSurvivesRoundTrip() {
         val order = Order(
             id = "o1",

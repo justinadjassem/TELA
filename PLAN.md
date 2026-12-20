@@ -7,16 +7,15 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Reprise : où on en est (mis à jour le 2026-12-20)
 
-**Dernière étape terminée :** la recherche (écran 06, 2026-12-20), après l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+**Dernière étape terminée :** l'étape 10 au complet (2026-12-20) : recherche (écran 06) et réglages (écran 25, avec la fiche Profil). Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
-**Prochaine étape : étape 10, réglages (écran 25).** Capture sur le Bureau (« Screenshot 2026-12-15 at 12.23.43.png », à droite). Parcours validé le 2026-12-20 : profil (nom modifiable, numéro non modifiable car identifiant de connexion ; nom de l'atelier à confirmer), Équipe sous le profil, unité en centimètres seulement (affichée, non modifiable), incréments du pavé au choix (0,5 et 1 cm par défaut, 1 et 2 cm, 0,1 et 0,5 cm), synchronisation (à jour, N modifications en attente, hors connexion, heure de la dernière synchronisation, « Synchroniser maintenant »), déconnexion bloquée tant que des modifications attendent l'envoi.
-
-**Ensuite, dans l'ordre :** les reliquats ci-dessous, puis iOS (11) et le lancement (12).
+**Prochaine étape : les reliquats ci-dessous** (essais restants sur l'émulateur ou un vrai téléphone), puis iOS (11) et le lancement (12).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
 - 8b : annulation d'une tâche, archivage manuel, envoi WhatsApp (pas de WhatsApp sur l'émulateur). L'archivage automatique à la livraison est vérifié.
 - 8c : recrutement comme collaborateur et salaire du mois, photo d'un document, résultat d'examen, notification de salaire en fin de mois.
 - Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
+- 10 : la déconnexion elle-même (seule la feuille de confirmation a été ouverte), la recherche en thème sombre, une écriture restée en attente d'une session précédente (app fermée hors connexion).
 
 **Règles Firestore :** la version de `firestore.rules` est publiée dans la console (collections jusqu'à `roles` comprise). Toute nouvelle collection impose de republier les règles avant d'essayer.
 
@@ -27,7 +26,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (42 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (43 tests au 2026-12-20).
 
 ## Décisions prises
 
@@ -42,6 +41,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
 | Rôles | Liste gérée par le tailleur (pas de saisie libre), « Apprenti » par défaut ; le type du rôle remplace le statut. Les rôles des commandes de groupe restent libres |
 | Recherche | Clients et commandes ; les groupes dans « Commandes », pas l'équipe. Nom, numéro (chiffres seulement), modèle ou groupe, en début de mot, sans tenir compte des accents ; commandes livrées incluses, après celles en cours ; champ vide : seulement le texte d'aide |
+| Réglages | Profil : nom modifiable, numéro de connexion en lecture seule, pas de nom d'atelier pour l'instant (à ajouter quand l'app enverra des messages aux clients ou ouvrira l'accès aux apprentis). Unité : centimètres seulement. Incréments du pavé : 0,5 et 1 cm (par défaut), 1 et 2 cm, 0,1 et 0,5 cm. Déconnexion refusée tant que des modifications attendent l'envoi, confirmation sinon |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
@@ -218,7 +218,7 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 ## 10. Recherche et réglages — écrans 06 et 25
 
 - [x] 06 Recherche clients et commandes, par nom, numéro, modèle ou groupe ; filtres Tout, Clients, Commandes ; passages trouvés en gras ; barre flottante avec la loupe active
-- [ ] 25 Réglages : profil, mesures, état de la synchronisation, déconnexion
+- [x] 25 Réglages : profil (fiche Profil), Équipe, unité, incréments du pavé, état de la synchronisation (à jour, en attente, hors connexion) et « Synchroniser maintenant », déconnexion
 
 ## 11. iOS
 
@@ -261,3 +261,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Accueil : détail du reste à encaisser (qui doit quoi) |
 | 2026-12-20 | Encaissement du reste à payer (commandes et groupes), proposé au passage à « Livré » |
 | 2026-12-20 | Étape 10 : recherche (écran 06), testée sur l'émulateur ; parcours des réglages validé |
+| 2026-12-20 | Étape 10 : réglages (écran 25) et profil ; synchronisation essayée en mode avion sur l'émulateur |
