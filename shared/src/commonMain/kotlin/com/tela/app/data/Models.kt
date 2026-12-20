@@ -1,6 +1,8 @@
 package com.tela.app.data
 
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /**
  * Modèle de données de TELA.
@@ -174,13 +176,129 @@ data class TeamMember(
     val name: String,
     /** Format international, par exemple +22890000000. Vide si inconnu. */
     val phoneNumber: String = "",
-    /** « Apprenti », « Brodeur »… */
+    /** Rôle choisi dans la liste de l'atelier (voir [Role]) ; son nom et son type sont recopiés ici. */
+    val roleId: String? = null,
+    /** Nom du rôle (« Apprenti », « Brodeur »…), recopié pour l'affichage. */
     val role: String = "",
     val active: Boolean = true,
     val leftOn: LocalDate? = null,
     val leftReason: String = "",
+    /** Type du rôle : apprenti (fiche d'apprentissage), collaborateur salarié, ou autre. */
+    val kind: MemberKind = MemberKind.Other,
+    /** Collaborateur : salaire versé chaque fin de mois, en francs CFA. */
+    val monthlySalary: Long = 0,
+    /** Date de recrutement comme collaborateur. */
+    val hiredOn: LocalDate? = null,
     val createdAt: Long,
 )
+
+/**
+ * Rôle de l'équipe, choisi dans une liste gérée par le tailleur (pas de saisie libre, pour éviter
+ * « Apprenti » / « Aprenti » / « Apprentit »). Son type décide de ce que la fiche affiche.
+ * Jamais effacé : un rôle retiré ne se propose plus, mais reste sur les fiches qui l'ont.
+ */
+data class Role(
+    val id: String,
+    val name: String,
+    val kind: MemberKind,
+    val active: Boolean = true,
+    val createdAt: Long,
+)
+
+/** Rôle créé d'office pour chaque atelier. */
+val DefaultApprenticeRole = Role(id = "apprenti", name = "Apprenti", kind = MemberKind.Apprentice, createdAt = 0)
+
+/** Type d'un rôle. */
+enum class MemberKind(val key: String) {
+    Apprentice("apprentice"),
+    Collaborator("collaborator"),
+    Other("other");
+
+    companion object {
+        fun fromKey(key: String?): MemberKind = entries.firstOrNull { it.key == key } ?: Other
+    }
+}
+
+enum class ExamResult(val key: String) {
+    Pending("pending"),
+    Passed("passed"),
+    Failed("failed");
+
+    companion object {
+        fun fromKey(key: String?): ExamResult = entries.firstOrNull { it.key == key } ?: Pending
+    }
+}
+
+/** Document demandé à l'apprenti ; la photo reste sur le téléphone (voir PhotoStore). */
+data class ApprenticeDocument(
+    val id: String,
+    val name: String,
+    val received: Boolean = false,
+    val receivedOn: LocalDate? = null,
+    val photo: String? = null,
+)
+
+/** Versement de l'apprenti (acompte puis suivants). */
+data class FeePayment(val id: String, val amount: Long, val paidOn: LocalDate, val note: String = "")
+
+/** Un poste de frais : inscription ou frais d'apprentissage, avec son échéance. */
+enum class FeeItem { Registration, Training }
+
+data class FeeStatus(val item: FeeItem, val amount: Long, val paid: Long, val dueDate: LocalDate?) {
+    val remaining: Long get() = (amount - paid).coerceAtLeast(0)
+}
+
+/**
+ * Contrat d'apprentissage d'un membre de l'équipe (identifiant = celui du membre). Durées en
+ * mois, convenues entre les parties à la signature.
+ */
+data class Apprenticeship(
+    val memberId: String,
+    val signedOn: LocalDate? = null,
+    val startDate: LocalDate? = null,
+    val durationMonths: Int = 0,
+    /** Fin repoussée si les parties prolongent ; sinon la fin découle de la durée. */
+    val extendedEndDate: LocalDate? = null,
+    val conditions: String = "",
+    val guardianName: String = "",
+    val guardianPhone: String = "",
+    val guardianRelation: String = "",
+    /** Période de remerciement due au formateur après l'apprentissage, fixée au contrat. */
+    val thanksMonths: Int = 0,
+    val examDate: LocalDate? = null,
+    val examResult: ExamResult = ExamResult.Pending,
+    val documents: List<ApprenticeDocument> = emptyList(),
+    val registrationFee: Long = 0,
+    val registrationDue: LocalDate? = null,
+    val trainingFee: Long = 0,
+    val trainingDue: LocalDate? = null,
+    val payments: List<FeePayment> = emptyList(),
+) {
+    val endDate: LocalDate?
+        get() = extendedEndDate ?: startDate?.plus(DatePeriod(months = durationMonths))?.takeIf { durationMonths > 0 }
+
+    val thanksEndDate: LocalDate?
+        get() = endDate?.takeIf { thanksMonths > 0 }?.plus(DatePeriod(months = thanksMonths))
+
+    val totalFees: Long get() = registrationFee + trainingFee
+    val totalPaid: Long get() = payments.sumOf { it.amount }
+    val remaining: Long get() = (totalFees - totalPaid).coerceAtLeast(0)
+    val fullyPaid: Boolean get() = totalFees > 0 && remaining == 0L
+
+    /** Versements affectés à l'inscription d'abord, puis aux frais d'apprentissage. */
+    val feeStatuses: List<FeeStatus>
+        get() {
+            val toRegistration = totalPaid.coerceAtMost(registrationFee)
+            val toTraining = (totalPaid - toRegistration).coerceAtMost(trainingFee)
+            return listOf(
+                FeeStatus(FeeItem.Registration, registrationFee, toRegistration, registrationDue),
+                FeeStatus(FeeItem.Training, trainingFee, toTraining, trainingDue),
+            ).filter { it.amount > 0 }
+        }
+}
+
+/** Salaire mensuel versé à un collaborateur ; [month] au format « 2026-12 ». */
+data class SalaryPayment(val id: String, val memberId: String, val month: String, val amount: Long, val paidOn: LocalDate)
 
 enum class TaskStatus(val key: String) {
     Todo("todo"),

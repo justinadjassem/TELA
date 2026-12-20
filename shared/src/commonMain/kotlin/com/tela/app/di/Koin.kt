@@ -3,6 +3,9 @@ package com.tela.app.di
 import com.tela.app.data.repository.CatalogRepository
 import com.tela.app.data.repository.ClientRepository
 import com.tela.app.data.repository.GroupRepository
+import com.tela.app.data.repository.ApprenticeshipRepository
+import com.tela.app.data.repository.RoleRepository
+import com.tela.app.data.repository.SalaryRepository
 import com.tela.app.data.repository.TaskRepository
 import com.tela.app.data.repository.TeamRepository
 import com.tela.app.data.repository.OrderRepository
@@ -13,7 +16,9 @@ import com.tela.app.feature.clients.ContactPickerViewModel
 import com.tela.app.feature.clients.EditMeasurementsViewModel
 import com.tela.app.feature.clients.MeasurementHistoryViewModel
 import com.tela.app.feature.group.GroupPaymentViewModel
+import com.tela.app.feature.team.ContractViewModel
 import com.tela.app.feature.team.MemberViewModel
+import com.tela.app.feature.team.RolesViewModel
 import com.tela.app.feature.team.TeamViewModel
 import com.tela.app.feature.group.GroupViewModel
 import com.tela.app.feature.group.NewGroupViewModel
@@ -40,6 +45,9 @@ val repositoryModule = module {
     singleOf(::GroupRepository)
     singleOf(::TeamRepository)
     singleOf(::TaskRepository)
+    singleOf(::ApprenticeshipRepository)
+    singleOf(::SalaryRepository)
+    singleOf(::RoleRepository)
 }
 
 val viewModelModule = module {
@@ -51,7 +59,9 @@ val viewModelModule = module {
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::OrdersViewModel)
     viewModelOf(::TeamViewModel)
-    viewModel { params -> MemberViewModel(params.get<String>(0), get(), get()) }
+    viewModelOf(::RolesViewModel)
+    viewModel { params -> ContractViewModel(params.get<String>(0), get()) }
+    viewModel { params -> MemberViewModel(params.get<String>(0), get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::NewGroupViewModel)
     viewModel { params -> GroupViewModel(params.get<String>(0), get(), get(), get(), get()) }
     viewModel { params -> GroupPaymentViewModel(params.get<String>(0), get()) }

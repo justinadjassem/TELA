@@ -36,7 +36,9 @@ import com.tela.app.feature.group.GroupPaymentScreen
 import com.tela.app.feature.group.GroupScreen
 import com.tela.app.feature.group.NewGroupViewModel
 import com.tela.app.feature.order.NewOrderViewModel
+import com.tela.app.feature.team.ContractScreen
 import com.tela.app.feature.team.MemberScreen
+import com.tela.app.feature.team.RolesScreen
 import com.tela.app.feature.team.TeamScreen
 import com.tela.app.feature.order.OrderClientScreen
 import com.tela.app.feature.order.OrderDeliveryScreen
@@ -144,6 +146,13 @@ object TeamDestination
 
 @Serializable
 data class TeamMemberDestination(val memberId: String)
+
+@Serializable
+object RolesDestination
+
+// Apprentissage (étape 8c).
+@Serializable
+data class ContractDestination(val memberId: String, val memberName: String)
 
 // Nouvelle commande (étape 7) : un graphe de 7 écrans qui partagent un même ViewModel.
 // clientId renseigné : commande lancée depuis la fiche d'un client, l'écran 01 est sauté.
@@ -438,14 +447,28 @@ fun App() {
                     TeamScreen(
                         viewModel = koinViewModel(),
                         onOpen = { navController.navigate(TeamMemberDestination(it)) },
+                        onRoles = { navController.navigate(RolesDestination) },
                         onBack = { navController.popBackStack() },
                     )
+                }
+                composable<RolesDestination> {
+                    RolesScreen(viewModel = koinViewModel(), onBack = { navController.popBackStack() })
                 }
                 composable<TeamMemberDestination> { entry ->
                     val args = entry.toRoute<TeamMemberDestination>()
                     MemberScreen(
                         viewModel = koinViewModel { parametersOf(args.memberId) },
                         onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
+                        onEditContract = { name -> navController.navigate(ContractDestination(args.memberId, name)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<ContractDestination> { entry ->
+                    val args = entry.toRoute<ContractDestination>()
+                    ContractScreen(
+                        viewModel = koinViewModel { parametersOf(args.memberId) },
+                        memberName = args.memberName,
+                        onDone = { navController.popBackStack() },
                         onBack = { navController.popBackStack() },
                     )
                 }

@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Import d'un client depuis le carnet de contacts (écran 21) ; demandé au premier usage. -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <!-- Rappels de l'équipe (frais, examen, salaires), Android 13 et plus. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:allowBackup="true"

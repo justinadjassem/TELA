@@ -5,6 +5,32 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 **Légende :** `[x]` fait · `[~]` en cours ou partiel · `[ ]` à faire
 
+## Reprise : où on en est (mis à jour le 2026-12-20)
+
+**Dernière étape terminée :** 8c (apprentissage, frais, salaires, notifications) et la liste des rôles. Tout est commité sur `main` ; les commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+
+**Prochaine étape : écran d'accueil (étape 3b, option A validée le 2026-12-20).** Proposition validée :
+- 5ᵉ onglet « Accueil », en premier dans la barre ; l'app s'ouvre dessus. À reporter ensuite dans la maquette Figma.
+- Blocs, dans l'ordre : en-tête (date, « Bonjour » + prénom, bouton + nouvelle commande) ; trois chiffres du jour (livraisons, essayages, tâches de l'équipe dues, chacun ouvre sa liste) ; « Cette semaine » (frise de 7 jours, points par livraison et essayage, un jour ouvre ses commandes) ; « À surveiller » (commandes en retard, livrées avec un reste à payer, rappels de l'équipe, tâches en retard) ; « Aujourd'hui » (commandes du jour et statut) ; « Reste à encaisser » (total des restes à payer).
+
+**Ensuite, dans l'ordre :** étape 10 (recherche 06 et réglages 25 ; il manque la capture de l'écran 06), puis les reliquats ci-dessous, puis iOS (11) et le lancement (12).
+
+**Reste à essayer sur l'émulateur ou un vrai téléphone :**
+- 8b : annulation d'une tâche, archivage manuel et automatique à la livraison, envoi WhatsApp (pas de WhatsApp sur l'émulateur).
+- 8c : recrutement comme collaborateur et salaire du mois, photo d'un document, résultat d'examen, notification de salaire en fin de mois.
+- Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
+
+**Règles Firestore :** la version de `firestore.rules` est publiée dans la console (collections jusqu'à `roles` comprise). Toute nouvelle collection impose de republier les règles avant d'essayer.
+
+**Données de test dans l'atelier (compte Google) :** clientes Ayélé Kodjo (commande « Kaftan en lainage vert », statut Essayage, cou ajusté à 42), Kossi Agbeko, Esi Mensah, Koffi Lassey ; groupe « Mariage Valerie et Thomas » (2 membres, 150 000 F, reste 80 000 F) ; équipe : Edem Kpodar (Apprenti, contrat 24 mois + 6 mois de remerciement, inscription 20 000 F dont 15 000 F versés, frais 100 000 F, tâche « Couture » en cours) ; rôles Apprenti et Brodeur. Quatre contacts de test dans le carnet local de l'émulateur (numéros +228 90 00 00 11 à 14). Le compte de test SMS : +228 90 00 00 00, code 220022.
+
+**Façon de travailler :**
+- Les maquettes arrivent en captures d'écran sur le Bureau (« Screenshot … .png ») : le quota du connecteur Figma (forfait Starter) est épuisé.
+- Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
+- Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
+- Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (29 tests au 2026-12-20).
+
 ## Décisions prises
 
 | Sujet | Décision |
@@ -16,6 +42,9 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Écran 20 | Version avec import des contacts ; après import, version pré-remplie sans la carte ; après « Enregistrer », « Que voulez-vous faire ? » (sous-titre corrigé : « Modèle, tissu, livraison et prix ») |
 | Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Étape 8b (équipe et tâches), puis 8c (apprentissage) |
 | Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
+| Rôles | Liste gérée par le tailleur (pas de saisie libre), « Apprenti » par défaut ; le type du rôle remplace le statut. Les rôles des commandes de groupe restent libres |
+| Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) |
+| Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
 | Suppressions | Jamais d'effacement de l'historique : une personne est retirée (suppression douce), une tâche est annulée ou archivée |
 | Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
 | Mesures | Versionnées, jamais écrasées : chaque mise à jour ajoute une version (copie complète) ; la fiche affiche la dernière. Une mesure nouvelle rejoint la fiche sans question ; une mesure qui change une valeur passe par l'écran 14 |
@@ -76,6 +105,17 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - [x] Dégradé de bas d'écran sous la barre
 - [x] « Retour » depuis un onglet ramène aux Commandes ; chaque onglet garde son état
 - [x] Écrans provisoires pour chaque onglet et pour la recherche ; déconnexion déplacée dans Réglages
+
+## 4b. Accueil (validé le 2026-12-20, hors maquette)
+
+- [ ] Onglet « Accueil » en premier dans la barre, ouverture de l'app dessus
+- [ ] En-tête : date, « Bonjour » + prénom, bouton nouvelle commande
+- [ ] Trois chiffres du jour : livraisons, essayages, tâches de l'équipe dues (chacun ouvre sa liste)
+- [ ] « Cette semaine » : frise de 7 jours avec livraisons et essayages
+- [ ] « À surveiller » : commandes en retard, livrées avec un reste à payer, rappels de l'équipe, tâches en retard
+- [ ] « Aujourd'hui » : commandes du jour avec leur statut
+- [ ] « Reste à encaisser » : total des restes à payer
+- [ ] Maquette Figma à mettre à jour (barre à 5 onglets, écran d'accueil)
 
 ## 5. Clients — écrans 19 à 22
 
@@ -155,6 +195,12 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 - [ ] Frise et rappels (documents manquants, examen proche, fin d'apprentissage, fin de la période de remerciement)
 - [ ] Passage de l'apprenti au statut de collaborateur s'il est recruté après la période de remerciement
 - [ ] Collaborateur : salaire mensuel, versé à chaque fin de mois (montant, mois payés, rappel de fin de mois)
+- [x] Code : contrat, période de remerciement, documents (photos sur le téléphone), examen, frais en deux postes avec versements, recrutement, salaire mensuel
+- [x] Vraies notifications : vérification quotidienne vers 8 h, une seule fois par rappel ; règles couvertes par des tests
+- [x] Rôles de l'équipe : liste gérée (Réglages → Équipe → Rôles), « Apprenti » créé d'office, doublons refusés (majuscules, accents, une lettre d'écart) ; chaque rôle a un type (apprentissage, salarié, autre) qui remplace l'ancien statut
+- [x] Fiche d'une personne : modifier, retirer, réintégrer par des boutons à icône
+- [x] Essai sur l'émulateur : rôles (doublon « aprenti » refusé), contrat, frais (acompte affecté à l'inscription), rappel « À surveiller » et vraie notification reçue
+- [ ] Essai à faire : recrutement et salaire, photo de document, résultat d'examen, notification de fin de mois
 - [ ] Plus tard : accès des apprentis à l'app, avec niveaux d'autorisation donnés et retirés par le tailleur
 
 ## 9. Commande de groupe — écrans 15 à 18
@@ -208,3 +254,5 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-15 | Étape 8 : liste et détail des commandes ; prise de mesures en deux affichages (roue ou formulaire complet) |
 | 2026-12-16 | Étape 9 : commande de groupe (écrans 15 à 18), paiement global, groupe dans la liste des commandes |
 | 2026-12-20 | Étape 8b : équipe (suppression douce), tâches des commandes (annulation, archivage, WhatsApp) ; étape 8c (apprentissage) ajoutée au plan |
+| 2026-12-20 | Étape 8c : apprentissage, frais, salaires, notifications quotidiennes ; liste des rôles et icônes sur la fiche d'une personne |
+| 2026-12-20 | Essai de l'étape 8c sur l'émulateur (notification reçue) ; accueil validé (option A) ; section « Reprise » ajoutée en tête du plan |

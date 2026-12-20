@@ -166,10 +166,14 @@ internal object Mappers {
     fun memberToMap(m: TeamMember): Map<String, Any?> = mapOf(
         "name" to m.name,
         "phoneNumber" to m.phoneNumber,
+        "roleId" to m.roleId,
         "role" to m.role,
         "active" to m.active,
         "leftOn" to m.leftOn?.toString(),
         "leftReason" to m.leftReason,
+        "kind" to m.kind.key,
+        "monthlySalary" to m.monthlySalary,
+        "hiredOn" to m.hiredOn?.toString(),
         "createdAt" to m.createdAt,
     )
 
@@ -177,10 +181,14 @@ internal object Mappers {
         id = id,
         name = data.string("name"),
         phoneNumber = data.string("phoneNumber"),
+        roleId = data["roleId"] as? String,
         role = data.string("role"),
         active = data["active"] as? Boolean ?: true,
         leftOn = data.date("leftOn"),
         leftReason = data.string("leftReason"),
+        kind = MemberKind.fromKey(data["kind"] as? String),
+        monthlySalary = data.long("monthlySalary"),
+        hiredOn = data.date("hiredOn"),
         createdAt = data.long("createdAt"),
     )
 
@@ -210,6 +218,93 @@ internal object Mappers {
         note = data.string("note"),
         cancelReason = data.string("cancelReason"),
         archived = data["archived"] as? Boolean ?: false,
+        createdAt = data.long("createdAt"),
+    )
+
+    fun apprenticeshipToMap(a: Apprenticeship): Map<String, Any?> = mapOf(
+        "signedOn" to a.signedOn?.toString(),
+        "startDate" to a.startDate?.toString(),
+        "durationMonths" to a.durationMonths.toLong(),
+        "extendedEndDate" to a.extendedEndDate?.toString(),
+        "conditions" to a.conditions,
+        "guardianName" to a.guardianName,
+        "guardianPhone" to a.guardianPhone,
+        "guardianRelation" to a.guardianRelation,
+        "thanksMonths" to a.thanksMonths.toLong(),
+        "examDate" to a.examDate?.toString(),
+        "examResult" to a.examResult.key,
+        "documents" to a.documents.map {
+            mapOf("id" to it.id, "name" to it.name, "received" to it.received, "receivedOn" to it.receivedOn?.toString(), "photo" to it.photo)
+        },
+        "registrationFee" to a.registrationFee,
+        "registrationDue" to a.registrationDue?.toString(),
+        "trainingFee" to a.trainingFee,
+        "trainingDue" to a.trainingDue?.toString(),
+        "payments" to a.payments.map {
+            mapOf("id" to it.id, "amount" to it.amount, "paidOn" to it.paidOn.toString(), "note" to it.note)
+        },
+    )
+
+    @Suppress("UNCHECKED_CAST")
+    fun apprenticeshipFromMap(memberId: String, data: Map<String, Any?>) = Apprenticeship(
+        memberId = memberId,
+        signedOn = data.date("signedOn"),
+        startDate = data.date("startDate"),
+        durationMonths = data.long("durationMonths").toInt(),
+        extendedEndDate = data.date("extendedEndDate"),
+        conditions = data.string("conditions"),
+        guardianName = data.string("guardianName"),
+        guardianPhone = data.string("guardianPhone"),
+        guardianRelation = data.string("guardianRelation"),
+        thanksMonths = data.long("thanksMonths").toInt(),
+        examDate = data.date("examDate"),
+        examResult = ExamResult.fromKey(data["examResult"] as? String),
+        documents = (data["documents"] as? List<*>).orEmpty().mapNotNull { it as? Map<String, Any?> }.map {
+            ApprenticeDocument(
+                id = it.string("id"),
+                name = it.string("name"),
+                received = it["received"] as? Boolean ?: false,
+                receivedOn = it.date("receivedOn"),
+                photo = it["photo"] as? String,
+            )
+        },
+        registrationFee = data.long("registrationFee"),
+        registrationDue = data.date("registrationDue"),
+        trainingFee = data.long("trainingFee"),
+        trainingDue = data.date("trainingDue"),
+        payments = (data["payments"] as? List<*>).orEmpty().mapNotNull { it as? Map<String, Any?> }.mapNotNull {
+            val paidOn = it.date("paidOn") ?: return@mapNotNull null
+            FeePayment(id = it.string("id"), amount = it.long("amount"), paidOn = paidOn, note = it.string("note"))
+        },
+    )
+
+    fun salaryToMap(p: SalaryPayment): Map<String, Any?> = mapOf(
+        "memberId" to p.memberId,
+        "month" to p.month,
+        "amount" to p.amount,
+        "paidOn" to p.paidOn.toString(),
+    )
+
+    fun salaryFromMap(id: String, data: Map<String, Any?>) = SalaryPayment(
+        id = id,
+        memberId = data.string("memberId"),
+        month = data.string("month"),
+        amount = data.long("amount"),
+        paidOn = data.date("paidOn") ?: LocalDate(1970, 1, 1),
+    )
+
+    fun roleToMap(r: Role): Map<String, Any?> = mapOf(
+        "name" to r.name,
+        "kind" to r.kind.key,
+        "active" to r.active,
+        "createdAt" to r.createdAt,
+    )
+
+    fun roleFromMap(id: String, data: Map<String, Any?>) = Role(
+        id = id,
+        name = data.string("name"),
+        kind = MemberKind.fromKey(data["kind"] as? String),
+        active = data["active"] as? Boolean ?: true,
         createdAt = data.long("createdAt"),
     )
 

@@ -7,6 +7,10 @@ import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.MeasurementVersion
 import com.tela.app.data.Order
 import com.tela.app.data.OrderGroup
+import com.tela.app.data.Apprenticeship
+import com.tela.app.data.DefaultApprenticeRole
+import com.tela.app.data.Role
+import com.tela.app.data.SalaryPayment
 import com.tela.app.data.Task
 import com.tela.app.data.TaskStatus
 import com.tela.app.data.TeamMember
@@ -17,6 +21,7 @@ import com.tela.app.data.store.DocumentStore
 import com.tela.app.data.store.Filter
 import com.tela.app.data.store.Write
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlin.random.Random
@@ -255,4 +260,58 @@ class TaskRepository(private val store: DocumentStore) {
         tasks.filter { !it.archived }.map { Write.Set(Collections.TASKS, it.id, Mappers.taskToMap(it.copy(archived = true))) }
 
     fun write(writes: List<Write>) = store.write(writes)
+}
+
+class ApprenticeshipRepository(private val store: DocumentStore) {
+    fun observe(memberId: String): Flow<Apprenticeship?> =
+        store.observeDocument(Collections.APPRENTICESHIPS, memberId).map { it?.let { d -> Mappers.apprenticeshipFromMap(d.id, d.data) } }
+
+    fun observeAll(): Flow<List<Apprenticeship>> =
+        store.observeCollection(Collections.APPRENTICESHIPS).map { docs -> docs.map { Mappers.apprenticeshipFromMap(it.id, it.data) } }
+
+    fun save(a: Apprenticeship) =
+        store.write(listOf(Write.Set(Collections.APPRENTICESHIPS, a.memberId, Mappers.apprenticeshipToMap(a))))
+}
+
+class SalaryRepository(private val store: DocumentStore) {
+    fun observeForMember(memberId: String): Flow<List<SalaryPayment>> =
+        store.observeCollection(Collections.SALARIES, Filter("memberId", memberId)).map { docs ->
+            docs.map { Mappers.salaryFromMap(it.id, it.data) }.sortedByDescending { it.month }
+        }
+
+    fun observeAll(): Flow<List<SalaryPayment>> =
+        store.observeCollection(Collections.SALARIES).map { docs -> docs.map { Mappers.salaryFromMap(it.id, it.data) } }
+
+    fun save(p: SalaryPayment) = store.write(listOf(Write.Set(Collections.SALARIES, p.id, Mappers.salaryToMap(p))))
+}
+
+class RoleRepository(private val store: DocumentStore) {
+    /** Rôles de l'atelier, actifs d'abord, puis par nom. */
+    fun observeRoles(): Flow<List<Role>> =
+        store.observeCollection(Collections.ROLES).map { docs ->
+            docs.map { Mappers.roleFromMap(it.id, it.data) }.sortedWith(compareBy({ !it.active }, { it.name.lowercase() }))
+        }
+
+    /** Crée le rôle « Apprenti » si l'atelier n'a encore aucun rôle. */
+    suspend fun ensureDefaults() {
+        if (observeRoles().first().isEmpty()) {
+            val role = DefaultApprenticeRole.copy(createdAt = Ids.now())
+            store.write(listOf(Write.Set(Collections.ROLES, role.id, Mappers.roleToMap(role))))
+        }
+    }
+
+    fun saveRole(role: Role) = store.write(listOf(Write.Set(Collections.ROLES, role.id, Mappers.roleToMap(role))))
+
+    /**
+     * Renomme ou change le type d'un rôle, et met à jour d'un coup les fiches des personnes qui
+     * l'ont (nom et type y sont recopiés).
+     */
+    fun updateRole(role: Role, members: List<TeamMember>) = store.write(
+        buildList {
+            add(Write.Set(Collections.ROLES, role.id, Mappers.roleToMap(role)))
+            members.filter { it.roleId == role.id }.forEach {
+                add(Write.Set(Collections.TEAM, it.id, Mappers.memberToMap(it.copy(role = role.name, kind = role.kind))))
+            }
+        }
+    )
 }

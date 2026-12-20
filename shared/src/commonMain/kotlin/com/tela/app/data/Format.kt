@@ -55,6 +55,14 @@ object Format {
     /** 85000 → « 85 000 » (sans la devise). */
     fun thousands(value: Long): String = value.toString().reversed().chunked(3).joinToString("\u202F").reversed()
 
+    /** « dim. 20 déc. », avec l'année si elle n'est pas celle de [today] : « mer. 20 déc. 2028 ». */
+    fun dayDateWithYear(date: LocalDate, today: LocalDate): String =
+        if (date.year == today.year) shortDayDate(date) else "${shortDayDate(date)} ${date.year}"
+
+    /** « 20 déc. », avec l'année si elle n'est pas celle de [today] : « 20 déc. 2028 ». */
+    fun dateWithYear(date: LocalDate, today: LocalDate): String =
+        if (date.year == today.year) shortDate(date) else "${shortDate(date)} ${date.year}"
+
     /** « 6 oct. » */
     fun shortDate(date: LocalDate): String = "${date.day} ${shortMonths[date.month.ordinal]}"
 

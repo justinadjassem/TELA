@@ -108,6 +108,29 @@ object TelaIcons {
         )
     }
 
+    /** Retirer de l'équipe : silhouette et « − ». */
+    val PersonRemove: ImageVector by lazy {
+        strokeIcon(
+            "Retirer/22", 22f, 24f, 1.7f,
+            "M13 7.5A3.5 3.5 0 1 1 6 7.5A3.5 3.5 0 1 1 13 7.5Z",
+            "M3 20V19A5 5 0 0 1 8 14H11A5 5 0 0 1 16 19V20",
+            "M17 10.5H22",
+        )
+    }
+
+    /** Réintégrer : silhouette et flèche de retour. */
+    val PersonReturn: ImageVector by lazy {
+        strokeIcon(
+            "Réintégrer/22", 22f, 24f, 1.7f,
+            "M13 7.5A3.5 3.5 0 1 1 6 7.5A3.5 3.5 0 1 1 13 7.5Z",
+            "M3 20V19A5 5 0 0 1 8 14H11A5 5 0 0 1 16 19V20",
+            "M22 12H17.5M17.5 12L19.5 10M17.5 12L19.5 14",
+        )
+    }
+
+    /** « − » : retirer un élément d'une liste (rôle). */
+    val Minus: ImageVector by lazy { strokeIcon("Moins/20", 20f, 1.6f, "M4.5 10H15.5") }
+
     /** Cintre (« Photo à venir »). */
     val Hanger: ImageVector by lazy {
         strokeIcon(

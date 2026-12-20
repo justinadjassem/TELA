@@ -47,4 +47,7 @@ object Collections {
     const val MEASUREMENT_VERSIONS = "measurementVersions"
     const val TEAM = "team"
     const val TASKS = "tasks"
+    const val APPRENTICESHIPS = "apprenticeships"
+    const val SALARIES = "salaryPayments"
+    const val ROLES = "roles"
 }
