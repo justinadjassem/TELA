@@ -18,18 +18,41 @@ data class Workshop(
     val createdAt: Long,
     /** Affichage préféré pour la prise de mesures pendant une commande. */
     val measureEntryMode: MeasureEntryMode = MeasureEntryMode.OneByOne,
+    /** Unité des mesures (réglage « Unité »). */
+    val unit: MeasureUnit = MeasureUnit.Centimeter,
     /** Boutons « − / + » de la prise de mesures (réglage « Incréments du pavé »). */
     val padIncrements: PadIncrements = PadIncrements.HalfAndOne,
 )
 
-/** Pas des boutons d'incrément de la prise de mesures, en cm : petit pas et grand pas. */
-enum class PadIncrements(val key: String, val small: Double, val large: Double) {
-    HalfAndOne("0.5-1", 0.5, 1.0),
-    OneAndTwo("1-2", 1.0, 2.0),
-    TenthAndHalf("0.1-0.5", 0.1, 0.5);
+/** Unité d'affichage et de saisie des mesures. Les mesures restent enregistrées en centimètres. */
+enum class MeasureUnit(val key: String) {
+    Centimeter("cm"),
+    Inch("in");
 
     companion object {
-        fun fromKey(key: String?): PadIncrements = entries.firstOrNull { it.key == key } ?: HalfAndOne
+        fun fromKey(key: String?): MeasureUnit = entries.firstOrNull { it.key == key } ?: Centimeter
+    }
+}
+
+/**
+ * Pas des boutons d'incrément de la prise de mesures, dans l'unité de l'atelier : petit pas
+ * et grand pas.
+ */
+enum class PadIncrements(val key: String, val unit: MeasureUnit, val small: Double, val large: Double) {
+    HalfAndOne("0.5-1", MeasureUnit.Centimeter, 0.5, 1.0),
+    OneAndTwo("1-2", MeasureUnit.Centimeter, 1.0, 2.0),
+    TenthAndHalf("0.1-0.5", MeasureUnit.Centimeter, 0.1, 0.5),
+    QuarterAndHalfInch("in-0.25-0.5", MeasureUnit.Inch, 0.25, 0.5),
+    EighthAndQuarterInch("in-0.125-0.25", MeasureUnit.Inch, 0.125, 0.25),
+    HalfAndOneInch("in-0.5-1", MeasureUnit.Inch, 0.5, 1.0);
+
+    companion object {
+        fun defaultFor(unit: MeasureUnit): PadIncrements =
+            if (unit == MeasureUnit.Inch) QuarterAndHalfInch else HalfAndOne
+
+        /** Le réglage enregistré, ou celui par défaut s'il ne correspond pas à l'unité. */
+        fun fromKey(key: String?, unit: MeasureUnit = MeasureUnit.Centimeter): PadIncrements =
+            entries.firstOrNull { it.key == key && it.unit == unit } ?: defaultFor(unit)
     }
 }
 

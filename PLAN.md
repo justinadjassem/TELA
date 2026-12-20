@@ -7,14 +7,23 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Reprise : où on en est (mis à jour le 2026-12-20)
 
-**Dernière étape terminée :** l'étape 10 au complet (2026-12-20) : recherche (écran 06) et réglages (écran 25, avec la fiche Profil). Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+**Dernière étape terminée :** les mesures en pouces (2026-12-20), après l'étape 10 (recherche, réglages et fiche Profil). Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
-**Prochaine étape : les reliquats ci-dessous** (essais restants sur l'émulateur ou un vrai téléphone), puis iOS (11) et le lancement (12).
+**Prochaine étape : étape 8d, accès de l'équipe à l'app** (demandée le 2026-12-20, parcours à faire valider avant de coder). Ce qui est acquis :
+- un apprenti ou un collaborateur se connecte avec son propre numéro et rejoint l'atelier du patron ;
+- chaque droit est coché par le patron, personne par personne : voir les clients et les mesures, prendre des mesures, créer des commandes (sans prix ni avance), avancer ses tâches ; les finances (prix, avances, versements, reste à encaisser, salaires, frais d'apprentissage) restent cachées sauf autorisation ;
+- vraie protection des finances : montants rangés dans des documents séparés, interdits par les règles Firestore ; déplacement des données existantes et règles à republier ; un second numéro de test à créer dans la console Firebase ;
+- ancienneté des apprentis : le premier arrivé est le senior de ceux qui arrivent après lui, et chaque promotion a son senior.
+
+Questions à poser : qu'est-ce qu'une promotion (même jour d'arrivée, même mois, même année, ou fixée par le patron) ? Qu'apporte le rôle de senior dans l'app (voir le travail des plus jeunes, leur confier des tâches, recevoir des droits par défaut) ? Le senior d'une promotion est-il le premier arrivé de cette promotion ?
+
+Ensuite : les reliquats ci-dessous, puis iOS (11) et le lancement (12).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
 - 8b : annulation d'une tâche, archivage manuel, envoi WhatsApp (pas de WhatsApp sur l'émulateur). L'archivage automatique à la livraison est vérifié.
 - 8c : recrutement comme collaborateur et salaire du mois, photo d'un document, résultat d'examen, notification de salaire en fin de mois.
 - Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
+- Pouces : la prise de mesures d'une commande enregistrée en pouces jusqu'au bout, et la modification de la fiche d'un client en pouces (l'affichage et la saisie ont été vérifiés, sans enregistrer).
 - 10 : la déconnexion elle-même (seule la feuille de confirmation a été ouverte), la recherche en thème sombre, une écriture restée en attente d'une session précédente (app fermée hors connexion).
 
 **Règles Firestore :** la version de `firestore.rules` est publiée dans la console (collections jusqu'à `roles` comprise). Toute nouvelle collection impose de republier les règles avant d'essayer.
@@ -26,7 +35,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (43 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (45 tests au 2026-12-20).
 
 ## Décisions prises
 
@@ -41,7 +50,9 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
 | Rôles | Liste gérée par le tailleur (pas de saisie libre), « Apprenti » par défaut ; le type du rôle remplace le statut. Les rôles des commandes de groupe restent libres |
 | Recherche | Clients et commandes ; les groupes dans « Commandes », pas l'équipe. Nom, numéro (chiffres seulement), modèle ou groupe, en début de mot, sans tenir compte des accents ; commandes livrées incluses, après celles en cours ; champ vide : seulement le texte d'aide |
-| Réglages | Profil : nom modifiable, numéro de connexion en lecture seule, pas de nom d'atelier pour l'instant (à ajouter quand l'app enverra des messages aux clients ou ouvrira l'accès aux apprentis). Unité : centimètres seulement. Incréments du pavé : 0,5 et 1 cm (par défaut), 1 et 2 cm, 0,1 et 0,5 cm. Déconnexion refusée tant que des modifications attendent l'envoi, confirmation sinon |
+| Réglages | Profil : nom modifiable, numéro de connexion en lecture seule, pas de nom d'atelier pour l'instant (à ajouter quand l'app enverra des messages aux clients ou ouvrira l'accès aux apprentis). Unité : centimètres ou pouces (voir la ligne « Unités »). Incréments du pavé : 0,5 et 1 cm (par défaut), 1 et 2 cm, 0,1 et 0,5 cm. Déconnexion refusée tant que des modifications attendent l'envoi, confirmation sinon |
+| Unités | Centimètres ou pouces, un réglage par atelier. Les mesures restent enregistrées en centimètres : seuls l'affichage et la saisie changent. Pouces en fractions au huitième près (16 ¼, 16 ⅛), symbole « po » ; au pavé, la touche « ¼ » donne ¼, ½ puis ¾ ; dans les formulaires, « 16 1/4 » ou « 16,25 ». Incréments en pouces : ¼ et ½ (par défaut), ⅛ et ¼, ½ et 1. Une valeur affichée et non retouchée garde sa valeur exacte (pas de fausse nouvelle version) |
+| Accès de l'équipe | Droits cochés par le patron pour chaque personne ; finances cachées sauf autorisation, protégées par les règles Firestore ; ancienneté des apprentis par promotion (voir « Reprise ») |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
@@ -262,3 +273,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Encaissement du reste à payer (commandes et groupes), proposé au passage à « Livré » |
 | 2026-12-20 | Étape 10 : recherche (écran 06), testée sur l'émulateur ; parcours des réglages validé |
 | 2026-12-20 | Étape 10 : réglages (écran 25) et profil ; synchronisation essayée en mode avion sur l'émulateur |
+| 2026-12-20 | Mesures en centimètres ou en pouces (fractions), essayées sur l'émulateur ; accès de l'équipe (droits, finances, ancienneté) ajouté au plan |

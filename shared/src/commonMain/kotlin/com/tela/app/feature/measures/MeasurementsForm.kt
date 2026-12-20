@@ -21,12 +21,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tela.app.data.BodyZone
 import com.tela.app.data.Format
+import com.tela.app.data.MeasureUnit
 import com.tela.app.data.MeasurementDefinition
 import com.tela.app.feature.templates.label
 import com.tela.app.resources.Res
+import com.tela.app.resources.measures_invalid
+import com.tela.app.resources.measures_invalid_inch
+import com.tela.app.resources.unit_word_cm
+import com.tela.app.resources.unit_word_inch
 import com.tela.app.resources.measures_card_value
 import com.tela.app.resources.measures_filled
-import com.tela.app.resources.measures_unit
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.CollapsibleHeader
 import com.tela.app.ui.Hairline
@@ -68,7 +72,7 @@ fun MeasurementsForm(
             val draft = drafts[def.id].orEmpty()
             val bad = def.id in invalid
             val card = reference[def.id]
-            val differs = card != null && Format.parseMeasurement(draft)?.let { it != card } == true
+            val differs = card != null && Format.resolveMeasurement(draft, card)?.let { it != card } == true
             Column {
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -86,7 +90,7 @@ fun MeasurementsForm(
                         }
                         if (differs) {
                             BasicText(
-                                stringResource(Res.string.measures_card_value, Format.measurement(card!!)),
+                                stringResource(Res.string.measures_card_value, Format.measurementWithUnit(card!!)),
                                 style = type.label12.copy(color = colors.textAccent),
                             )
                         }
@@ -102,7 +106,7 @@ fun MeasurementsForm(
                             imeAction = if (def.id == last) ImeAction.Done else ImeAction.Next,
                         ),
                         trailing = {
-                            BasicText(stringResource(Res.string.measures_unit), style = type.body15.copy(color = colors.textTertiary))
+                            BasicText(Format.unitSymbol(), style = type.body15.copy(color = colors.textTertiary))
                         },
                     )
                 }
@@ -112,10 +116,27 @@ fun MeasurementsForm(
     }
 }
 
-/** Nettoie une saisie de mesure : chiffres et une virgule, 5 caractères au plus. */
+/**
+ * Nettoie une saisie de mesure : chiffres et une virgule, 5 caractères au plus. En pouces,
+ * aussi les fractions (« 16 ¼ », « 16 1/4 »).
+ */
 fun cleanMeasureInput(value: String): String =
-    value.filter { it.isDigit() || it == ',' || it == '.' }.replace('.', ',').take(5)
+    if (Format.unit == MeasureUnit.Inch) {
+        value.filter { it.isDigit() || it in ",./ \u00A0⅛¼⅜½⅝¾⅞" }.replace('.', ',').take(8)
+    } else {
+        value.filter { it.isDigit() || it == ',' || it == '.' }.replace('.', ',').take(5)
+    }
 
 /** Mesures dont la saisie n'est pas un nombre valide. */
 fun invalidDrafts(drafts: Map<String, String>): Set<String> =
     drafts.filter { (_, v) -> v.isNotBlank() && Format.parseMeasurement(v) == null }.keys
+
+/** « centimètres » ou « pouces », selon l'unité de l'atelier. */
+@Composable
+fun unitWord(): String =
+    stringResource(if (Format.unit == MeasureUnit.Inch) Res.string.unit_word_inch else Res.string.unit_word_cm)
+
+/** Message des saisies invalides, avec un exemple dans l'unité de l'atelier. */
+@Composable
+fun invalidMeasuresMessage(): String =
+    stringResource(if (Format.unit == MeasureUnit.Inch) Res.string.measures_invalid_inch else Res.string.measures_invalid)

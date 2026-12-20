@@ -297,7 +297,7 @@ class EditMeasurementsViewModel(
         val client = s.client ?: return
         if (s.invalidIds.isNotEmpty()) return
         // Nouvelle version des mesures : l'ancienne reste dans l'historique.
-        val changes = s.fields.associate { d -> d.id to Format.parseMeasurement(s.drafts[d.id].orEmpty()) }
+        val changes = s.fields.associate { d -> d.id to Format.resolveMeasurement(s.drafts[d.id].orEmpty(), client.measurements[d.id]) }
         clients.recordMeasurements(client, changes, Clock.System.todayIn(TimeZone.currentSystemDefault()))
         _state.update { it.copy(saved = true) }
     }

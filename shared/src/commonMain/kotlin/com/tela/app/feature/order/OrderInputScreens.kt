@@ -60,7 +60,6 @@ import com.tela.app.resources.order_measure_all_title
 import com.tela.app.resources.order_measure_done
 import com.tela.app.resources.order_measure_next
 import com.tela.app.resources.order_measure_none
-import com.tela.app.resources.order_measure_unit
 import com.tela.app.resources.order_header
 import com.tela.app.resources.order_next
 import com.tela.app.resources.order_step_count
@@ -180,7 +179,7 @@ fun OrderMeasureScreen(
                 val cardValue = state.client?.measurements?.get(field.id)
                 val context = buildList {
                     add(stringResource(Res.string.order_measure_context, state.template?.name.orEmpty(), state.measureIndex + 1, fields.size))
-                    if (cardValue != null) add(stringResource(Res.string.order_measure_card, Format.measurement(cardValue)))
+                    if (cardValue != null) add(stringResource(Res.string.order_measure_card, Format.measurementWithUnit(cardValue)))
                     add(field.code)
                 }.joinToString(" · ")
                 BasicText(context, style = type.label13.copy(color = colors.textSecondary))
@@ -190,7 +189,7 @@ fun OrderMeasureScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val steps = state.padIncrements
                         listOf(-steps.large, -steps.small, steps.small, steps.large).forEach { delta ->
-                            val label = (if (delta < 0) "− " else "+ ") + Format.measurement(kotlin.math.abs(delta))
+                            val label = (if (delta < 0) "− " else "+ ") + Format.unitValue(kotlin.math.abs(delta))
                             SoftButton(label, { onIncrement(delta) }, Modifier.weight(1f))
                         }
                     }
@@ -210,7 +209,9 @@ fun OrderMeasureScreen(
             }
         }
         if (oneByOne && typing && field != null) {
-            Keypad(",", onKey = { onKey(it.first()) }, eraseLabel = stringResource(Res.string.action_erase))
+            // En pouces, la touche « ¼ » remplace la virgule : ¼, ½, ¾ à chaque appui.
+            val bottomLeft = if (Format.unit == com.tela.app.data.MeasureUnit.Inch) FRACTION_KEY.toString() else ","
+            Keypad(bottomLeft, onKey = { onKey(it.first()) }, eraseLabel = stringResource(Res.string.action_erase))
         }
     }
 }

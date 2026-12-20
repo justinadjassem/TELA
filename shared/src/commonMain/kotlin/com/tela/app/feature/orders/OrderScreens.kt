@@ -83,7 +83,6 @@ import com.tela.app.resources.task_message_due
 import com.tela.app.resources.task_message_note
 import com.tela.app.resources.task_message_measures
 import com.tela.app.resources.action_save
-import com.tela.app.resources.measures_invalid
 import com.tela.app.resources.measures_step
 import com.tela.app.resources.order_detail_advance
 import com.tela.app.resources.order_detail_adjusted
@@ -111,6 +110,8 @@ import com.tela.app.resources.orders_empty
 import com.tela.app.resources.orders_late
 import com.tela.app.resources.tab_orders
 import com.tela.app.theme.TelaTheme
+import com.tela.app.feature.measures.unitWord
+import com.tela.app.feature.measures.invalidMeasuresMessage
 import com.tela.app.ui.ChoiceChip
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.CollapsibleHeader
@@ -356,7 +357,7 @@ fun OrderDetailScreen(
                 MeasurementGrid(fields.filter { it.id in order.measurements || state.template?.measurementIds?.contains(it.id) == true }, order.measurements, onEdit = onEditMeasurements)
                 Spacer(Modifier.height(10.dp))
                 val taken = Instant.fromEpochMilliseconds(order.createdAt).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                BasicText(stringResource(Res.string.order_detail_units, Format.shortDate(taken)), style = type.label13.copy(color = colors.textSecondary))
+                BasicText(stringResource(Res.string.order_detail_units, unitWord(), Format.shortDate(taken)), style = type.label13.copy(color = colors.textSecondary))
             }
 
             // Tâches confiées à l'équipe (étape 8b).
@@ -451,7 +452,7 @@ fun EditOrderMeasurementsScreen(viewModel: EditOrderMeasurementsViewModel, onDon
     ) {
         if (invalid.isNotEmpty()) {
             BasicText(
-                stringResource(Res.string.measures_invalid),
+                invalidMeasuresMessage(),
                 modifier = Modifier.padding(bottom = 12.dp),
                 style = TelaTheme.typography.label13.copy(color = TelaTheme.colors.textPrimary),
             )
@@ -692,7 +693,7 @@ private fun taskMessage(state: OrderDetailState, draft: TaskDraft): String {
     if (draft.includeMeasurements && order.measurements.isNotEmpty()) {
         lines += stringResource(Res.string.task_message_measures)
         state.measurementFields.filter { it.id in order.measurements }.forEach { def ->
-            lines += "• ${def.name} (${def.code}) : ${Format.measurement(order.measurements.getValue(def.id))} cm"
+            lines += "• ${def.name} (${def.code}) : ${Format.measurementWithUnit(order.measurements.getValue(def.id))}"
         }
     }
     return lines.joinToString("\n")

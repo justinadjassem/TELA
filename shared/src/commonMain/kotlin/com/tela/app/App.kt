@@ -72,6 +72,10 @@ import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.compose.koinInject
+import com.tela.app.data.Format
+import com.tela.app.data.MeasureUnit
+import com.tela.app.data.repository.WorkshopRepository
 
 @Serializable
 object WelcomeDestination
@@ -248,6 +252,11 @@ fun App() {
             }
         }
         // Connexion et déconnexion remplacent toute la pile d'écrans.
+        // Unité des mesures de l'atelier connecté (centimètres ou pouces), pour tous les écrans.
+        val workshops: WorkshopRepository = koinInject()
+        LaunchedEffect(workshops) {
+            workshops.observeWorkshop().collect { Format.unit = it?.unit ?: MeasureUnit.Centimeter }
+        }
         LaunchedEffect(state.signedIn) {
             val inApp = navController.currentDestination?.isSignIn() == false
             if (state.signedIn != inApp) {

@@ -346,7 +346,7 @@ private fun MemberRowView(row: MemberRow, onClick: () -> Unit) {
                     row.adjustments.take(2).forEach { (def, diff) ->
                         val sign = if (diff > 0) "+" else "−"
                         BasicText(
-                            "${def.shortName.lowercase()} $sign${Format.measurement(kotlin.math.abs(diff))} cm",
+                            "${def.shortName.lowercase()} $sign${Format.measurementWithUnit(kotlin.math.abs(diff))}",
                             modifier = Modifier.clip(CircleShape).background(colors.accentLight).padding(horizontal = 8.dp, vertical = 2.dp),
                             style = type.label12Strong.copy(color = colors.textPrimary),
                         )

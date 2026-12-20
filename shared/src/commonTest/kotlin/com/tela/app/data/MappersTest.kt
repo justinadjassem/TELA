@@ -12,6 +12,11 @@ class MappersTest {
         assertEquals(workshop, Mappers.workshopFromMap(Mappers.workshopToMap(workshop)))
         // Atelier créé avant ce réglage : 0,5 et 1 cm.
         assertEquals(PadIncrements.HalfAndOne, Mappers.workshopFromMap(mapOf("ownerName" to "A")).padIncrements)
+        // Pouces : les incréments suivent l'unité ; un incrément en cm restant est remplacé.
+        val inches = workshop.copy(unit = MeasureUnit.Inch, padIncrements = PadIncrements.EighthAndQuarterInch)
+        assertEquals(inches, Mappers.workshopFromMap(Mappers.workshopToMap(inches)))
+        val mixed = Mappers.workshopFromMap(mapOf("unit" to "in", "padIncrements" to "1-2"))
+        assertEquals(PadIncrements.QuarterAndHalfInch, mixed.padIncrements)
     }
 
     @Test

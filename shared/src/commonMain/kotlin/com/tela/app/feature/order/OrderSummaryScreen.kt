@@ -190,7 +190,7 @@ private fun AdjustmentSheet(
                 Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(a.definition.name, modifier = Modifier.weight(1f), style = type.body15.copy(color = colors.textPrimary))
                     BasicText(
-                        "${Format.measurement(a.before)}  →  ${Format.measurement(a.after)} cm",
+                        "${Format.measurement(a.before)}  →  ${Format.measurementWithUnit(a.after)}",
                         style = type.body15Medium.copy(color = colors.textPrimary),
                     )
                 }

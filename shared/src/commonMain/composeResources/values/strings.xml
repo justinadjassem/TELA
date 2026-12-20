@@ -96,8 +96,10 @@
     <string name="client_all_templates">Toutes</string>
     <string name="client_edit_measurements">Modifier</string>
     <string name="client_no_measurements">Aucune mesure prise pour l’instant.</string>
-    <string name="client_units">En centimètres</string>
-    <string name="client_units_updated">En centimètres · mises à jour le %1$s</string>
+    <string name="client_units">En %1$s</string>
+    <string name="unit_word_cm">centimètres</string>
+    <string name="unit_word_inch">pouces</string>
+    <string name="client_units_updated">En %1$s · mises à jour le %2$s</string>
     <string name="client_current_order">Commande en cours</string>
     <string name="client_order_delivery">Livraison %1$s</string>
     <string name="client_order_remaining">reste %1$s</string>
@@ -107,8 +109,8 @@
     <!-- Saisie des mesures -->
     <string name="measures_step">Mesures</string>
     <string name="measures_all">Toutes les mesures</string>
-    <string name="measures_unit">cm</string>
     <string name="measures_invalid">Vérifiez les valeurs en rouge : un nombre en centimètres, par exemple 41 ou 41,5.</string>
+    <string name="measures_invalid_inch">Vérifiez les valeurs en rouge : un nombre en pouces, par exemple 16, 16 1/4 ou 16,25.</string>
 
     <!-- Statuts de commande -->
     <string name="status_todo">À faire</string>
@@ -195,11 +197,10 @@
     <string name="order_fabric_from_shop">Fourni par l’atelier</string>
 
     <string name="order_measure_context">%1$s · mesure %2$d sur %3$d</string>
-    <string name="order_measure_card">fiche : %1$s cm</string>
+    <string name="order_measure_card">fiche : %1$s</string>
     <string name="order_measure_next">Suivante : %1$s</string>
     <string name="order_measure_done">Terminer les mesures</string>
     <string name="order_measure_none">Ce gabarit n’a aucune mesure.</string>
-    <string name="order_measure_unit">cm</string>
     <string name="action_erase">Effacer</string>
 
     <string name="order_delivery_title">Quand livrer le %1$s ?</string>
@@ -258,7 +259,7 @@
     <string name="measures_mode_one">Une par une</string>
     <string name="measures_mode_all">Toutes</string>
     <string name="measures_filled">%1$d sur %2$d</string>
-    <string name="measures_card_value">fiche : %1$s cm</string>
+    <string name="measures_card_value">fiche : %1$s</string>
     <string name="measures_type">Saisir</string>
     <string name="order_measure_all_title">Les mesures du %1$s</string>
 
@@ -282,7 +283,7 @@
     <string name="order_detail_none">—</string>
     <string name="order_detail_measures">Mesures</string>
     <string name="order_detail_count">%1$d mesures</string>
-    <string name="order_detail_units">En centimètres · prises le %1$s</string>
+    <string name="order_detail_units">En %1$s · prises le %2$s</string>
     <string name="order_detail_no_measures">Aucune mesure prise pour cette commande.</string>
     <string name="order_detail_next">Passer à « %1$s »</string>
     <string name="order_detail_delivered">Commande livrée</string>
@@ -359,8 +360,10 @@
     <string name="settings_measures">Mesures</string>
     <string name="settings_unit">Unité</string>
     <string name="settings_unit_cm">Centimètres</string>
+    <string name="settings_unit_inch">Pouces</string>
+    <string name="settings_unit_hint">Les mesures déjà prises sont converties à l’affichage, sans être modifiées.</string>
     <string name="settings_increments">Incréments du pavé</string>
-    <string name="settings_increments_value">%1$s et %2$s cm</string>
+    <string name="settings_increments_value">%1$s et %2$s %3$s</string>
     <string name="settings_increments_hint">Les boutons « − » et « + » de la prise de mesures.</string>
     <string name="settings_sync">Synchronisation</string>
     <string name="sync_up_to_date">Tout est à jour</string>

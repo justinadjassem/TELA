@@ -2,6 +2,7 @@ package com.tela.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tela.app.data.MeasureUnit
 import com.tela.app.data.PadIncrements
 import com.tela.app.data.Workshop
 import com.tela.app.data.repository.WorkshopRepository
@@ -20,7 +21,7 @@ import kotlinx.coroutines.launch
 enum class SyncOutcome { Running, Done, Failed }
 
 /** Feuille ouverte sur l'écran des réglages. */
-enum class SettingsSheet { Increments, ConfirmSignOut, SignOutBlocked }
+enum class SettingsSheet { Unit, Increments, ConfirmSignOut, SignOutBlocked }
 
 data class SettingsState(
     val workshop: Workshop? = null,
@@ -47,7 +48,17 @@ class SettingsViewModel(private val workshops: WorkshopRepository, private val s
         SettingsState(workshop = w, sync = sync, outcome = outcome, sheet = u.sheet)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
+    fun openUnit() = ui.update { it.copy(sheet = SettingsSheet.Unit) }
+
     fun openIncrements() = ui.update { it.copy(sheet = SettingsSheet.Increments) }
+
+    /** Changer d'unité remet les incréments par défaut de la nouvelle unité. */
+    fun selectUnit(unit: MeasureUnit) {
+        state.value.workshop?.takeIf { it.unit != unit }?.let {
+            workshops.saveWorkshop(it.copy(unit = unit, padIncrements = PadIncrements.defaultFor(unit)))
+        }
+        closeSheet()
+    }
 
     fun closeSheet() = ui.update { it.copy(sheet = null) }
 

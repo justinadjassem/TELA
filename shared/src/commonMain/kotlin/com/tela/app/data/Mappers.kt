@@ -15,16 +15,21 @@ internal object Mappers {
         "phoneNumber" to w.phoneNumber,
         "createdAt" to w.createdAt,
         "measureEntryMode" to w.measureEntryMode.key,
+        "unit" to w.unit.key,
         "padIncrements" to w.padIncrements.key,
     )
 
-    fun workshopFromMap(data: Map<String, Any?>) = Workshop(
-        ownerName = data.string("ownerName"),
-        phoneNumber = data.string("phoneNumber"),
-        createdAt = data.long("createdAt"),
-        measureEntryMode = MeasureEntryMode.fromKey(data["measureEntryMode"] as? String),
-        padIncrements = PadIncrements.fromKey(data["padIncrements"] as? String),
-    )
+    fun workshopFromMap(data: Map<String, Any?>): Workshop {
+        val unit = MeasureUnit.fromKey(data["unit"] as? String)
+        return Workshop(
+            ownerName = data.string("ownerName"),
+            phoneNumber = data.string("phoneNumber"),
+            createdAt = data.long("createdAt"),
+            measureEntryMode = MeasureEntryMode.fromKey(data["measureEntryMode"] as? String),
+            unit = unit,
+            padIncrements = PadIncrements.fromKey(data["padIncrements"] as? String, unit),
+        )
+    }
 
     fun measurementToMap(m: MeasurementDefinition): Map<String, Any?> = mapOf(
         "name" to m.name,

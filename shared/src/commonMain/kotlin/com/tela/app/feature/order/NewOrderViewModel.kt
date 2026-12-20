@@ -106,7 +106,10 @@ data class NewOrderState(
 
     val invalidDrafts: Set<String> get() = invalidDrafts(allDrafts)
 
-    fun prefill(def: MeasurementDefinition): Double? = values[def.id] ?: client?.measurements?.get(def.id)
+    fun prefill(def: MeasurementDefinition): Double? = original(def.id)
+
+    /** Valeur de départ d'une mesure : déjà saisie pour cette commande, sinon celle de la fiche. */
+    fun original(id: String): Double? = values[id] ?: client?.measurements?.get(id)
 
     val price: Long get() = payment.price
     val advance: Long get() = payment.advance
@@ -255,7 +258,7 @@ class NewOrderViewModel(
                     allDrafts = it.fields.associate { d -> d.id to (it.prefill(d)?.let(Format::measurement) ?: "") },
                 )
                 MeasureEntryMode.OneByOne -> {
-                    val values = it.values + it.allDrafts.mapNotNull { (id, v) -> Format.parseMeasurement(v)?.let { p -> id to p } }
+                    val values = it.values + it.allDrafts.mapNotNull { (id, v) -> Format.resolveMeasurement(v, it.original(id))?.let { p -> id to p } }
                     val withValues = it.copy(values = values)
                     it.copy(
                         entryMode = mode,
@@ -282,7 +285,7 @@ class NewOrderViewModel(
     fun finishAll(): Boolean {
         val s = _state.value
         if (s.invalidDrafts.isNotEmpty()) return false
-        val values = s.allDrafts.mapNotNull { (id, v) -> Format.parseMeasurement(v)?.let { id to it } }.toMap()
+        val values = s.allDrafts.mapNotNull { (id, v) -> Format.resolveMeasurement(v, s.original(id))?.let { id to it } }.toMap()
         _state.update { it.copy(values = values) }
         return true
     }
@@ -297,8 +300,20 @@ class NewOrderViewModel(
     fun onKey(key: Char) = _state.update { s ->
         val current = if (replaceOnNextKey && key != '<') "" else s.measureInput
         replaceOnNextKey = false
+        val fraction = current.lastOrNull()?.takeIf { it in FRACTION_KEYS || it in "⅛⅜⅝⅞" }
         val next = when {
-            key == '<' -> current.dropLast(1)
+            key == '<' -> current.dropLast(1).trimEnd()
+            // Pouces : la touche « ¼ » fait défiler ¼, ½, ¾ puis rien après le nombre entier.
+            key == FRACTION_KEY -> {
+                val whole = (if (fraction != null) current.dropLast(1) else current).trim()
+                val following = FRACTION_KEYS.getOrNull(FRACTION_KEYS.indexOf(fraction ?: ' ') + 1)
+                when {
+                    following == null -> whole
+                    whole.isEmpty() || whole == "0" -> following.toString()
+                    else -> "$whole\u00A0$following"
+                }
+            }
+            fraction != null -> current
             key == ',' -> if (current.contains(',')) current else current.ifEmpty { "0" } + ","
             current.contains(',') -> if (current.substringAfter(',').isEmpty()) current + key else current
             else -> current + key
@@ -308,9 +323,12 @@ class NewOrderViewModel(
         if (next.isNotEmpty() && next != "0," && (number == null || number > Format.MAX_MEASURE)) s else s.copy(measureInput = next)
     }
 
+    /** [delta] est dans l'unité de l'atelier (cm ou pouces). */
     fun increment(delta: Double) = _state.update { s ->
-        val base = Format.parseMeasurement(s.measureInput) ?: s.currentField?.let { s.prefill(it) } ?: 0.0
-        val value = (base + delta).coerceIn(s.padIncrements.small, Format.MAX_MEASURE)
+        val prefill = s.currentField?.let { s.prefill(it) }
+        val base = Format.resolveMeasurement(s.measureInput, prefill) ?: prefill ?: 0.0
+        val value = Format.fromUnit(Format.toUnit(base) + delta)
+            .coerceIn(Format.fromUnit(s.padIncrements.small), Format.MAX_MEASURE)
         s.copy(measureInput = Format.measurement(value))
     }
 
@@ -319,7 +337,7 @@ class NewOrderViewModel(
         var finished = false
         _state.update { s ->
             val field = s.currentField ?: return@update s.also { finished = true }
-            val value = if (skip) null else Format.parseMeasurement(s.measureInput)
+            val value = if (skip) null else Format.resolveMeasurement(s.measureInput, s.prefill(field))
             val values = if (value == null) s.values - field.id else s.values + (field.id to value)
             val nextIndex = s.measureIndex + 1
             finished = nextIndex >= s.fields.size
@@ -428,3 +446,6 @@ class NewOrderViewModel(
     }
 }
 
+/** Touche « fraction » du pavé en pouces, et les fractions qu'elle propose tour à tour. */
+internal const val FRACTION_KEY = '¼'
+private const val FRACTION_KEYS = "¼½¾"

@@ -54,6 +54,8 @@ fun ValueWheel(
     rows: Int = 5,
 ) {
     val colors = TelaTheme.colors
+    // Pas de 0,5 cm, ou de ¼ de pouce.
+    val Step = Format.wheelStepCm()
     val count = (Format.MAX_MEASURE / Step).toInt()
     fun indexOf(v: Double) = ((v / Step).roundToInt() - 1).coerceIn(0, count - 1)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = indexOf(value ?: 50.0))
@@ -108,6 +110,9 @@ fun ValueWheel(
                     val shown = when {
                         isCenter && editing -> text.ifEmpty { "0" }
                         isCenter && value == null -> "—"
+                        // Valeur entre deux crans (16 ⅛ po sur une roue au ¼) : la valeur exacte,
+                        // celle qui sera enregistrée, plutôt que le cran le plus proche.
+                        isCenter && value != null && abs(v - value) < Step -> Format.measurement(value)
                         else -> Format.measurement(v)
                     }
                     BasicText(
@@ -117,7 +122,7 @@ fun ValueWheel(
                     if (isCenter) {
                         // Curseur orange : la valeur se saisit aussi au pavé.
                         Box(Modifier.padding(start = 4.dp).width(3.dp).height(48.dp).background(if (editing) colors.accent else colors.accent.copy(alpha = 0.35f)))
-                        BasicText("cm", modifier = Modifier.padding(start = 6.dp), style = TelaTheme.typography.title30.copy(color = colors.textSecondary))
+                        BasicText(Format.unitSymbol(), modifier = Modifier.padding(start = 6.dp), style = TelaTheme.typography.title30.copy(color = colors.textSecondary))
                     }
                 }
             }

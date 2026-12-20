@@ -395,8 +395,8 @@ class EditOrderMeasurementsViewModel(
         val s = _state.value
         val order = s.order ?: return
         if (s.invalidIds.isNotEmpty()) return
-        val values = s.drafts.mapNotNull { (id, v) -> Format.parseMeasurement(v)?.let { id to it } }.toMap()
         val card = s.client?.measurements.orEmpty()
+        val values = s.drafts.mapNotNull { (id, v) -> Format.resolveMeasurement(v, order.measurements[id] ?: card[id])?.let { id to it } }.toMap()
         val adjusted = values.filter { (id, v) -> card[id]?.let { it != v } == true }.keys
         val updated = order.copy(measurements = values, adjustedMeasurementIds = adjusted, measurementsValidated = s.validated)
         val newOnes = values.filterKeys { it !in card }

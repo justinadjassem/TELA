@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tela.app.auth.PhoneRules
 import com.tela.app.data.Format
+import com.tela.app.data.MeasureUnit
 import com.tela.app.data.PadIncrements
 import com.tela.app.data.store.SyncStatus
 import com.tela.app.feature.order.CheckCircle
@@ -52,6 +53,8 @@ import com.tela.app.resources.settings_sync
 import com.tela.app.resources.settings_team
 import com.tela.app.resources.settings_unit
 import com.tela.app.resources.settings_unit_cm
+import com.tela.app.resources.settings_unit_hint
+import com.tela.app.resources.settings_unit_inch
 import com.tela.app.resources.signout_blocked_body
 import com.tela.app.resources.signout_blocked_title
 import com.tela.app.resources.signout_confirm_body
@@ -135,8 +138,9 @@ fun SettingsScreen(
 
             // Mesures
             SectionLabel(stringResource(Res.string.settings_measures))
-            SettingRow(stringResource(Res.string.settings_unit), value = stringResource(Res.string.settings_unit_cm))
-            val increments = workshop?.padIncrements ?: PadIncrements.HalfAndOne
+            val unit = workshop?.unit ?: MeasureUnit.Centimeter
+            SettingRow(stringResource(Res.string.settings_unit), value = unit.label(), onClick = viewModel::openUnit)
+            val increments = workshop?.padIncrements ?: PadIncrements.defaultFor(unit)
             SettingRow(stringResource(Res.string.settings_increments), value = increments.label(), onClick = viewModel::openIncrements)
 
             // Synchronisation
@@ -165,16 +169,31 @@ fun SettingsScreen(
         }
 
         when (state.sheet) {
+            SettingsSheet.Unit -> BottomSheet(stringResource(Res.string.settings_unit), viewModel::closeSheet) {
+                BasicText(stringResource(Res.string.settings_unit_hint), style = type.body15.copy(color = colors.textSecondary))
+                Spacer(Modifier.height(8.dp))
+                MeasureUnit.entries.forEach { option ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { viewModel.selectUnit(option) }.padding(vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(option.label(), modifier = Modifier.weight(1f), style = type.body17Medium.copy(color = colors.textPrimary))
+                        CheckCircle(option == (state.workshop?.unit ?: MeasureUnit.Centimeter))
+                    }
+                    Hairline()
+                }
+            }
             SettingsSheet.Increments -> BottomSheet(stringResource(Res.string.settings_increments), viewModel::closeSheet) {
                 BasicText(stringResource(Res.string.settings_increments_hint), style = type.body15.copy(color = colors.textSecondary))
                 Spacer(Modifier.height(8.dp))
-                PadIncrements.entries.forEach { option ->
+                val unit = state.workshop?.unit ?: MeasureUnit.Centimeter
+                PadIncrements.entries.filter { it.unit == unit }.forEach { option ->
                     Row(
                         Modifier.fillMaxWidth().clickable { viewModel.selectIncrements(option) }.padding(vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(option.label(), modifier = Modifier.weight(1f), style = type.body17Medium.copy(color = colors.textPrimary))
-                        CheckCircle(option == (state.workshop?.padIncrements ?: PadIncrements.HalfAndOne))
+                        CheckCircle(option == (state.workshop?.padIncrements ?: PadIncrements.defaultFor(unit)))
                     }
                     Hairline()
                 }
@@ -208,7 +227,11 @@ fun SettingsScreen(
 
 @Composable
 private fun PadIncrements.label(): String =
-    stringResource(Res.string.settings_increments_value, Format.measurement(small), Format.measurement(large))
+    stringResource(Res.string.settings_increments_value, Format.unitValue(small, unit), Format.unitValue(large, unit), Format.unitSymbol(unit))
+
+@Composable
+private fun MeasureUnit.label(): String =
+    stringResource(if (this == MeasureUnit.Inch) Res.string.settings_unit_inch else Res.string.settings_unit_cm)
 
 @Composable
 private fun SectionLabel(text: String) {

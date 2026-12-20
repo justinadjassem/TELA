@@ -59,15 +59,15 @@ import com.tela.app.resources.client_step
 import com.tela.app.resources.client_units
 import com.tela.app.resources.client_units_updated
 import com.tela.app.resources.measures_all
-import com.tela.app.resources.measures_invalid
 import com.tela.app.resources.measures_step
-import com.tela.app.resources.measures_unit
 import com.tela.app.resources.status_delivered
 import com.tela.app.resources.status_fitting
 import com.tela.app.resources.status_in_progress
 import com.tela.app.resources.status_ready
 import com.tela.app.resources.status_todo
 import com.tela.app.theme.TelaTheme
+import com.tela.app.feature.measures.unitWord
+import com.tela.app.feature.measures.invalidMeasuresMessage
 import com.tela.app.ui.Dot
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.HeaderIconButton
@@ -142,8 +142,8 @@ fun ClientDetailScreen(
         Spacer(Modifier.height(10.dp))
         BasicText(
             client.measurementsUpdatedOn?.let {
-                stringResource(Res.string.client_units_updated, Format.shortDate(it))
-            } ?: stringResource(Res.string.client_units),
+                stringResource(Res.string.client_units_updated, unitWord(), Format.shortDate(it))
+            } ?: stringResource(Res.string.client_units, unitWord()),
             style = type.label13.copy(color = colors.textSecondary),
         )
         // Les mesures sont versionnées : chaque mise à jour garde l'ancienne valeur.
@@ -278,7 +278,7 @@ fun EditMeasurementsScreen(
     ) {
         if (invalid.isNotEmpty()) {
             BasicText(
-                stringResource(Res.string.measures_invalid),
+                invalidMeasuresMessage(),
                 modifier = Modifier.padding(bottom = 12.dp),
                 style = TelaTheme.typography.label13.copy(color = colors.textPrimary),
             )
