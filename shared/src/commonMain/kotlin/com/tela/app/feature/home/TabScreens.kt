@@ -1,6 +1,8 @@
 package com.tela.app.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -18,11 +20,15 @@ import androidx.compose.ui.unit.dp
 import com.tela.app.resources.Res
 import com.tela.app.resources.action_sign_out
 import com.tela.app.resources.coming_soon
+import com.tela.app.resources.settings_team
 import com.tela.app.resources.tab_search
 import com.tela.app.resources.tab_settings
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BackHeader
+import com.tela.app.ui.Hairline
 import com.tela.app.ui.LinkButton
+import com.tela.app.ui.TelaIcon
+import com.tela.app.ui.TelaIcons
 import com.tela.app.ui.tabBarClearance
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -31,7 +37,21 @@ import org.jetbrains.compose.resources.stringResource
 
 /** 25 Réglages (étape 10) ; pour l'instant, seulement la déconnexion. */
 @Composable
-fun SettingsTabScreen(onSignOut: () -> Unit) = TabPlaceholder(Res.string.tab_settings) {
+fun SettingsTabScreen(onTeam: () -> Unit, onSignOut: () -> Unit) = TabPlaceholder(Res.string.tab_settings) {
+    Spacer(Modifier.height(16.dp))
+    // Équipe (étape 8b) ; le reste des réglages arrive à l'étape 10.
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onTeam).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            stringResource(Res.string.settings_team),
+            modifier = Modifier.weight(1f),
+            style = TelaTheme.typography.body17Medium.copy(color = TelaTheme.colors.textPrimary),
+        )
+        TelaIcon(TelaIcons.ChevronRight, TelaTheme.colors.textTertiary)
+    }
+    Hairline()
     Spacer(Modifier.height(16.dp))
     LinkButton(stringResource(Res.string.action_sign_out), onSignOut)
 }

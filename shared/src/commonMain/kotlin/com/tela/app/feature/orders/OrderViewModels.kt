@@ -13,7 +13,13 @@ import com.tela.app.data.Order
 import com.tela.app.data.OrderGroup
 import com.tela.app.data.repository.GroupRepository
 import com.tela.app.data.OrderStatus
+import com.tela.app.data.Task
+import com.tela.app.data.TaskStatus
+import com.tela.app.data.TeamMember
 import com.tela.app.data.Template
+import com.tela.app.data.repository.Ids
+import com.tela.app.data.repository.TaskRepository
+import com.tela.app.data.repository.TeamRepository
 import com.tela.app.data.repository.CatalogRepository
 import com.tela.app.data.repository.ClientRepository
 import com.tela.app.data.repository.OrderRepository
@@ -105,7 +111,17 @@ data class OrderDetailState(
     val template: Template? = null,
     val catalog: List<MeasurementDefinition> = emptyList(),
     val measurementsCollapsed: Boolean = false,
+    // Tâches (étape 8b)
+    val tasks: List<Task> = emptyList(),
+    val team: List<TeamMember> = emptyList(),
+    val tasksCollapsed: Boolean = false,
+    val showArchived: Boolean = false,
+    val taskSheet: TaskDraft? = null,
 ) {
+    val visibleTasks: List<Task> get() = tasks.filter { it.archived == showArchived }
+    val archivedCount: Int get() = tasks.count { it.archived }
+    fun member(id: String?): TeamMember? = team.firstOrNull { it.id == id }
+
     /** Mesures de la commande, dans l'ordre du gabarit puis du catalogue. */
     val measurementFields: List<MeasurementDefinition>
         get() {
@@ -117,44 +133,161 @@ data class OrderDetailState(
         }
 }
 
+/** Fiche « Tâche » : nouvelle tâche ([id] null) ou modification. */
+data class TaskDraft(
+    val id: String? = null,
+    val title: String = "",
+    val assigneeId: String? = null,
+    val dueDate: LocalDate? = null,
+    val note: String = "",
+    val status: TaskStatus = TaskStatus.Todo,
+    val cancelReason: String = "",
+    val archived: Boolean = false,
+    val pickingDate: Boolean = false,
+    val includeMeasurements: Boolean = true,
+) {
+    val canSave: Boolean get() = title.isNotBlank()
+}
+
+/** Types de tâche proposés ; le tailleur peut aussi saisir le sien. */
+val TaskTypes = listOf("Coupe", "Couture", "Broderie", "Finitions", "Repassage")
+
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class OrderDetailViewModel(
     orderId: String,
     private val orders: OrderRepository,
     clients: ClientRepository,
     catalog: CatalogRepository,
+    private val tasks: TaskRepository,
+    team: TeamRepository,
 ) : ViewModel() {
-    private val collapsed = MutableStateFlow(false)
+    private data class Ui(
+        val measurementsCollapsed: Boolean = false,
+        val tasksCollapsed: Boolean = false,
+        val showArchived: Boolean = false,
+        val sheet: TaskDraft? = null,
+    )
+
+    private val ui = MutableStateFlow(Ui())
 
     val state: StateFlow<OrderDetailState> = combine(
-        orders.observeOrder(orderId),
-        orders.observeOrder(orderId).flatMapLatest { o -> if (o == null) flowOf(null) else clients.observeClient(o.clientId) },
-        catalog.observeTemplates(),
-        catalog.observeMeasurements(),
-        collapsed,
-    ) { order, client, templates, defs, isCollapsed ->
+        combine(
+            orders.observeOrder(orderId),
+            orders.observeOrder(orderId).flatMapLatest { o -> if (o == null) flowOf(null) else clients.observeClient(o.clientId) },
+        ) { o, c -> o to c },
+        combine(catalog.observeTemplates(), catalog.observeMeasurements()) { t, m -> t to m },
+        tasks.observeTasksForOrder(orderId),
+        team.observeMembers(),
+        ui,
+    ) { (order, client), (templates, defs), orderTasks, members, u ->
         OrderDetailState(
             today = today(),
             order = order,
             client = client,
             template = templates.firstOrNull { it.id == order?.templateId },
             catalog = defs,
-            measurementsCollapsed = isCollapsed,
+            measurementsCollapsed = u.measurementsCollapsed,
+            tasks = orderTasks,
+            team = members,
+            tasksCollapsed = u.tasksCollapsed,
+            showArchived = u.showArchived,
+            taskSheet = u.sheet,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrderDetailState(today()))
 
-    fun toggleMeasurements() = collapsed.update { !it }
+    fun toggleMeasurements() = ui.update { it.copy(measurementsCollapsed = !it.measurementsCollapsed) }
 
     /** Passe la commande à l'étape suivante (« Passer à « Prêt » »). */
     fun advance() {
         val order = state.value.order ?: return
-        order.status.next?.let { orders.saveOrder(order.copy(status = it)) }
+        order.status.next?.let { setStatus(it) }
     }
 
-    /** Toucher une étape de la barre corrige le statut (retour en arrière compris). */
+    /**
+     * Toucher une étape de la barre corrige le statut (retour en arrière compris). Une commande
+     * livrée archive ses tâches dans la même écriture.
+     */
     fun setStatus(status: OrderStatus) {
         val order = state.value.order ?: return
-        if (order.status != status) orders.saveOrder(order.copy(status = status))
+        if (order.status == status) return
+        val updated = Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order.copy(status = status)))
+        val archive = if (status == OrderStatus.Delivered) tasks.archiveWrites(state.value.tasks) else emptyList()
+        tasks.write(listOf(updated) + archive)
+    }
+
+    // Tâches
+
+    fun toggleTasks() = ui.update { it.copy(tasksCollapsed = !it.tasksCollapsed) }
+
+    fun toggleArchived() = ui.update { it.copy(showArchived = !it.showArchived) }
+
+    /** Échéance proposée : la veille de l'essayage, sinon de la livraison, sinon dans 3 jours. */
+    private fun defaultDue(): LocalDate {
+        val order = state.value.order
+        val anchor = order?.fittingDate ?: order?.deliveryDate
+        val candidate = anchor?.plus(DatePeriod(days = -1)) ?: today().plus(DatePeriod(days = 3))
+        return if (candidate < today()) today() else candidate
+    }
+
+    fun newTask() = ui.update { it.copy(sheet = TaskDraft(dueDate = defaultDue())) }
+
+    fun openTask(task: Task) = ui.update {
+        it.copy(
+            sheet = TaskDraft(
+                id = task.id, title = task.title, assigneeId = task.assigneeId, dueDate = task.dueDate,
+                note = task.note, status = task.status, cancelReason = task.cancelReason, archived = task.archived,
+            )
+        )
+    }
+
+    fun closeTask() = ui.update { it.copy(sheet = null) }
+
+    fun updateTask(change: (TaskDraft) -> TaskDraft) = ui.update { it.copy(sheet = it.sheet?.let(change)) }
+
+    /** Toucher le statut d'une tâche la fait avancer : À faire → En cours → Fait. */
+    fun advanceTask(task: Task) {
+        task.status.next?.let { tasks.saveTask(task.copy(status = it)) }
+    }
+
+    fun saveTask() {
+        val draft = state.value.taskSheet ?: return
+        val order = state.value.order ?: return
+        if (!draft.canSave) return
+        val existing = state.value.tasks.firstOrNull { it.id == draft.id }
+        val task = Task(
+            id = existing?.id ?: Ids.newId(),
+            orderId = order.id,
+            orderTitle = order.title,
+            clientName = order.clientName,
+            title = draft.title.trim(),
+            assigneeId = draft.assigneeId,
+            dueDate = draft.dueDate,
+            status = draft.status,
+            note = draft.note.trim(),
+            cancelReason = if (draft.status == TaskStatus.Cancelled) draft.cancelReason.trim() else "",
+            archived = draft.archived,
+            createdAt = existing?.createdAt ?: Ids.now(),
+        )
+        tasks.saveTask(task)
+        closeTask()
+    }
+
+    /** Archive ou désarchive la tâche ouverte (seulement une tâche faite ou annulée). */
+    fun toggleArchiveTask() {
+        val draft = state.value.taskSheet ?: return
+        val task = state.value.tasks.firstOrNull { it.id == draft.id } ?: return
+        if (!task.archived && !task.status.closed) return
+        tasks.saveTask(task.copy(archived = !task.archived))
+        closeTask()
+    }
+
+    /** Suppression réservée à une tâche créée par erreur, jamais commencée. */
+    fun deleteTask() {
+        val draft = state.value.taskSheet ?: return
+        val task = state.value.tasks.firstOrNull { it.id == draft.id } ?: return
+        if (task.status != TaskStatus.Todo) return
+        tasks.deleteTask(task)
+        closeTask()
     }
 }
 

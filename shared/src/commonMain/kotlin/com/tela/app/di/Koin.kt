@@ -3,6 +3,8 @@ package com.tela.app.di
 import com.tela.app.data.repository.CatalogRepository
 import com.tela.app.data.repository.ClientRepository
 import com.tela.app.data.repository.GroupRepository
+import com.tela.app.data.repository.TaskRepository
+import com.tela.app.data.repository.TeamRepository
 import com.tela.app.data.repository.OrderRepository
 import com.tela.app.data.repository.WorkshopRepository
 import com.tela.app.feature.clients.ClientDetailViewModel
@@ -11,6 +13,8 @@ import com.tela.app.feature.clients.ContactPickerViewModel
 import com.tela.app.feature.clients.EditMeasurementsViewModel
 import com.tela.app.feature.clients.MeasurementHistoryViewModel
 import com.tela.app.feature.group.GroupPaymentViewModel
+import com.tela.app.feature.team.MemberViewModel
+import com.tela.app.feature.team.TeamViewModel
 import com.tela.app.feature.group.GroupViewModel
 import com.tela.app.feature.group.NewGroupViewModel
 import com.tela.app.feature.order.NewOrderViewModel
@@ -34,6 +38,8 @@ val repositoryModule = module {
     singleOf(::ClientRepository)
     singleOf(::OrderRepository)
     singleOf(::GroupRepository)
+    singleOf(::TeamRepository)
+    singleOf(::TaskRepository)
 }
 
 val viewModelModule = module {
@@ -44,10 +50,12 @@ val viewModelModule = module {
     viewModel { params -> ClientDetailViewModel(params.get<String>(0), get(), get(), get()) }
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::OrdersViewModel)
+    viewModelOf(::TeamViewModel)
+    viewModel { params -> MemberViewModel(params.get<String>(0), get(), get()) }
     viewModelOf(::NewGroupViewModel)
     viewModel { params -> GroupViewModel(params.get<String>(0), get(), get(), get(), get()) }
     viewModel { params -> GroupPaymentViewModel(params.get<String>(0), get()) }
-    viewModel { params -> OrderDetailViewModel(params.get<String>(0), get(), get(), get()) }
+    viewModel { params -> OrderDetailViewModel(params.get<String>(0), get(), get(), get(), get(), get()) }
     viewModel { params -> EditOrderMeasurementsViewModel(params.get<String>(0), get(), get(), get()) }
     viewModel { params -> MeasurementHistoryViewModel(params.get<String>(0), get(), get()) }
     viewModel { params -> NewOrderViewModel(params.values.getOrNull(0) as String?, get(), get(), get(), get(), get()) }

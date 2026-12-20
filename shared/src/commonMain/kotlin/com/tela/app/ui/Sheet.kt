@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +46,8 @@ fun BottomSheet(title: String, onDismiss: () -> Unit, content: @Composable Colum
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 24.dp)
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(colors.surface)
                 // Les touches dans la feuille ne doivent pas la fermer.
@@ -54,10 +59,13 @@ fun BottomSheet(title: String, onDismiss: () -> Unit, content: @Composable Colum
             Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(colors.handle))
             }
-            Spacer(Modifier.height(8.dp))
-            BasicText(title, style = TelaTheme.typography.input24.copy(color = colors.textPrimary))
-            Spacer(Modifier.height(20.dp))
-            content()
+            // Le contenu défile si la feuille est plus haute que l'écran (fiche Tâche, clavier ouvert).
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(8.dp))
+                BasicText(title, style = TelaTheme.typography.input24.copy(color = colors.textPrimary))
+                Spacer(Modifier.height(20.dp))
+                content()
+            }
         }
     }
 }

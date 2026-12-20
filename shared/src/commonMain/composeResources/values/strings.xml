@@ -323,4 +323,68 @@
         <item quantity="one">%1$d membre mesuré sur %2$d</item>
         <item quantity="other">%1$d membres sur %2$d mesurés</item>
     </plurals>
+
+    <!-- Équipe (étape 8b) -->
+    <string name="team_title">Équipe</string>
+    <string name="team_subtitle">Apprentis et collaborateurs à qui confier des tâches.</string>
+    <string name="team_add">Ajouter une personne</string>
+    <string name="team_empty">Personne pour l’instant. Ajoutez vos apprentis et collaborateurs avec +.</string>
+    <string name="team_former">Anciens membres</string>
+    <string name="team_former_since">Partie le %1$s</string>
+    <string name="team_new_title">Nouvelle personne</string>
+    <string name="team_edit_title">Modifier la personne</string>
+    <string name="team_name_placeholder">Edem Kpodar</string>
+    <string name="team_role">Rôle</string>
+    <string name="team_role_placeholder">Apprenti, brodeur…</string>
+    <string name="team_edit">Modifier</string>
+    <string name="team_retire">Retirer de l’équipe</string>
+    <string name="team_retire_title">Retirer %1$s ?</string>
+    <string name="team_retire_body">La personne garde sa fiche et son historique de tâches. Vous pourrez la réintégrer.</string>
+    <string name="team_retire_reason">Motif (facultatif)</string>
+    <string name="team_retire_reason_placeholder">Fin de contrat, départ…</string>
+    <string name="team_reinstate">Réintégrer</string>
+    <string name="team_former_badge">Ancien membre · depuis le %1$s</string>
+    <string name="team_tasks_open">Tâches en cours</string>
+    <string name="team_tasks_none">Aucune tâche en cours.</string>
+    <string name="team_tasks_done">Tâches terminées ou annulées</string>
+    <string name="settings_team">Équipe</string>
+    <plurals name="team_open_count">
+        <item quantity="one">%1$d tâche en cours</item>
+        <item quantity="other">%1$d tâches en cours</item>
+    </plurals>
+
+    <!-- Tâches d'une commande -->
+    <string name="tasks_title">Tâches</string>
+    <string name="tasks_add">Tâche</string>
+    <string name="tasks_none">Aucune tâche. Confiez la coupe, la couture ou les finitions avec « + Tâche ».</string>
+    <string name="tasks_show_archived">Voir les archives (%1$d)</string>
+    <string name="tasks_hide_archived">Masquer les archives</string>
+    <string name="tasks_nobody">Personne</string>
+    <string name="tasks_due">pour le %1$s</string>
+    <string name="tasks_late">en retard</string>
+    <string name="task_new_title">Nouvelle tâche</string>
+    <string name="task_edit_title">Tâche</string>
+    <string name="task_what">Quoi</string>
+    <string name="task_what_placeholder">Autre tâche…</string>
+    <string name="task_who">Qui</string>
+    <string name="task_no_team">Ajoutez d’abord des personnes dans Réglages → Équipe.</string>
+    <string name="task_due">Échéance</string>
+    <string name="task_no_due">Sans échéance</string>
+    <string name="task_note">Note</string>
+    <string name="task_note_placeholder">Consignes, détails…</string>
+    <string name="task_status">Statut</string>
+    <string name="task_cancel_reason">Motif de l’annulation</string>
+    <string name="task_cancel_reason_placeholder">Client a changé d’avis…</string>
+    <string name="task_whatsapp">Envoyer par WhatsApp</string>
+    <string name="task_include_measures">Avec mesures</string>
+    <string name="task_archive">Archiver</string>
+    <string name="task_unarchive">Désarchiver</string>
+    <string name="task_delete">Supprimer (créée par erreur)</string>
+    <string name="task_status_todo">À faire</string>
+    <string name="task_status_in_progress">En cours</string>
+    <string name="task_status_done">Fait</string>
+    <string name="task_status_cancelled">Annulée</string>
+    <string name="task_message_due">À rendre : %1$s</string>
+    <string name="task_message_note">Note : %1$s</string>
+    <string name="task_message_measures">Mesures :</string>
 </resources>

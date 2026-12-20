@@ -163,6 +163,56 @@ internal object Mappers {
         createdAt = data.long("createdAt"),
     )
 
+    fun memberToMap(m: TeamMember): Map<String, Any?> = mapOf(
+        "name" to m.name,
+        "phoneNumber" to m.phoneNumber,
+        "role" to m.role,
+        "active" to m.active,
+        "leftOn" to m.leftOn?.toString(),
+        "leftReason" to m.leftReason,
+        "createdAt" to m.createdAt,
+    )
+
+    fun memberFromMap(id: String, data: Map<String, Any?>) = TeamMember(
+        id = id,
+        name = data.string("name"),
+        phoneNumber = data.string("phoneNumber"),
+        role = data.string("role"),
+        active = data["active"] as? Boolean ?: true,
+        leftOn = data.date("leftOn"),
+        leftReason = data.string("leftReason"),
+        createdAt = data.long("createdAt"),
+    )
+
+    fun taskToMap(t: Task): Map<String, Any?> = mapOf(
+        "orderId" to t.orderId,
+        "orderTitle" to t.orderTitle,
+        "clientName" to t.clientName,
+        "title" to t.title,
+        "assigneeId" to t.assigneeId,
+        "dueDate" to t.dueDate?.toString(),
+        "status" to t.status.key,
+        "note" to t.note,
+        "cancelReason" to t.cancelReason,
+        "archived" to t.archived,
+        "createdAt" to t.createdAt,
+    )
+
+    fun taskFromMap(id: String, data: Map<String, Any?>) = Task(
+        id = id,
+        orderId = data.string("orderId"),
+        orderTitle = data.string("orderTitle"),
+        clientName = data.string("clientName"),
+        title = data.string("title"),
+        assigneeId = data["assigneeId"] as? String,
+        dueDate = data.date("dueDate"),
+        status = TaskStatus.fromKey(data["status"] as? String),
+        note = data.string("note"),
+        cancelReason = data.string("cancelReason"),
+        archived = data["archived"] as? Boolean ?: false,
+        createdAt = data.long("createdAt"),
+    )
+
     private fun Map<String, Any?>.string(key: String): String = this[key] as? String ?: ""
 
     private fun Map<String, Any?>.long(key: String): Long = (this[key] as? Number)?.toLong() ?: 0L

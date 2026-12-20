@@ -164,3 +164,61 @@ data class OrderGroup(
 ) {
     val remainingToPay: Long get() = (price - advance).coerceAtLeast(0)
 }
+
+/**
+ * Membre de l'équipe (apprenti, collaborateur). Jamais effacé : retiré, il devient « ancien
+ * membre » ([active] faux) et garde son historique ; il peut être réintégré.
+ */
+data class TeamMember(
+    val id: String,
+    val name: String,
+    /** Format international, par exemple +22890000000. Vide si inconnu. */
+    val phoneNumber: String = "",
+    /** « Apprenti », « Brodeur »… */
+    val role: String = "",
+    val active: Boolean = true,
+    val leftOn: LocalDate? = null,
+    val leftReason: String = "",
+    val createdAt: Long,
+)
+
+enum class TaskStatus(val key: String) {
+    Todo("todo"),
+    InProgress("in_progress"),
+    Done("done"),
+    Cancelled("cancelled");
+
+    /** Étape suivante quand on touche le statut ; une tâche faite ou annulée n'avance plus. */
+    val next: TaskStatus?
+        get() = when (this) {
+            Todo -> InProgress
+            InProgress -> Done
+            Done, Cancelled -> null
+        }
+
+    val closed: Boolean get() = this == Done || this == Cancelled
+
+    companion object {
+        fun fromKey(key: String?): TaskStatus = entries.firstOrNull { it.key == key } ?: Todo
+    }
+}
+
+/**
+ * Tâche d'une commande confiée à un membre de l'équipe (coupe, couture…). Jamais effacée une fois
+ * commencée : on l'annule ou on l'archive. Le titre de la commande et le nom du client sont
+ * recopiés pour afficher « mes tâches » sans relire les commandes.
+ */
+data class Task(
+    val id: String,
+    val orderId: String,
+    val orderTitle: String,
+    val clientName: String,
+    val title: String,
+    val assigneeId: String? = null,
+    val dueDate: LocalDate? = null,
+    val status: TaskStatus = TaskStatus.Todo,
+    val note: String = "",
+    val cancelReason: String = "",
+    val archived: Boolean = false,
+    val createdAt: Long,
+)

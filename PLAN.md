@@ -14,7 +14,9 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Backend | Firebase (Authentication, Firestore, Storage) |
 | Connexion | Numéro de téléphone + code SMS via Firebase Phone Auth (à réévaluer avant le lancement, voir étape 12) ; Google en complément ; Apple avec iOS |
 | Écran 20 | Version avec import des contacts ; après import, version pré-remplie sans la carte ; après « Enregistrer », « Que voulez-vous faire ? » (sous-titre corrigé : « Modèle, tissu, livraison et prix ») |
-| Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Nouvelle étape 8b, après les commandes |
+| Tâches de l'atelier | Gérées d'abord par le tailleur seul ; accès des apprentis avec niveaux d'autorisation ensuite. Étape 8b (équipe et tâches), puis 8c (apprentissage) |
+| Apprentissage | Frais en deux postes (inscription, frais d'apprentissage), acompte, reste dû, échéance avec rappel une semaine avant. Après l'apprentissage, une période de remerciement fixée dès le contrat ; si le formateur recrute l'apprenti, il devient collaborateur payé chaque fin de mois |
+| Suppressions | Jamais d'effacement de l'historique : une personne est retirée (suppression douce), une tâche est annulée ou archivée |
 | Codes de mesure | Proposés par défaut (TC, TP, LE…), modifiables par le tailleur, uniques dans le catalogue |
 | Mesures | Versionnées, jamais écrasées : chaque mise à jour ajoute une version (copie complète) ; la fiche affiche la dernière. Une mesure nouvelle rejoint la fiche sans question ; une mesure qui change une valeur passe par l'écran 14 |
 | Photos | Enregistrées sur le téléphone uniquement (compressées, ~300 Ko), pas de Firebase Storage pour l'instant |
@@ -128,16 +130,32 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - [x] Toutes : sections repliables avec chevron, codes, valeur de la fiche rappelée quand la saisie en diffère
 - [x] Même formulaire pour « Modifier » sur la fiche client et sur le détail de commande
 
-## 8b. Tâches de l'atelier (demande du 2026-12-15, hors maquette)
+## 8b. Équipe et tâches (demande du 2026-12-15, hors maquette)
 
 Le tailleur découpe une commande en tâches et les confie à ses apprentis ou collaborateurs.
 
-- [ ] Équipe : liste des apprentis et collaborateurs (nom, téléphone, rôle)
-- [ ] Tâches d'une commande (coupe, couture, broderie, finitions…) : responsable, échéance, statut
-- [ ] Vue « mes tâches » par personne et avancement visible dans le détail de la commande
-- [ ] Envoyer une tâche par WhatsApp ou SMS
-- [ ] Plus tard : accès des apprentis et collaborateurs à l'app. Le tailleur crée leur accès, choisit le niveau d'autorisation (voir seulement leurs tâches, mettre à jour un statut, voir les mesures…) et peut le retirer à tout moment. Nécessite des comptes par membre, des rôles et de nouvelles règles Firestore.
-- [ ] Maquettes à faire dans Figma
+- [x] Équipe (Réglages → Équipe) : nom, téléphone, rôle ; nombre de tâches en cours par personne
+- [x] Retirer une personne = suppression douce : « ancien membre », date et motif, historique gardé, réintégration possible
+- [x] Tâches d'une commande (section repliable du détail) : quoi (types proposés ou texte libre), qui, échéance, note
+- [x] Statuts À faire → En cours → Fait (toucher le statut le fait avancer), et Annulée avec motif
+- [x] Archivage : manuel pour une tâche faite ou annulée, automatique quand la commande est livrée ; archives consultables ; suppression seulement d'une tâche jamais commencée
+- [x] « Ses tâches » sur la fiche d'une personne, toutes commandes confondues, par échéance
+- [x] Envoyer une tâche par WhatsApp, mesures jointes au choix
+- [x] Essai sur l'émulateur : équipe, tâche créée et avancée, « ses tâches », retrait puis réintégration
+- [ ] Essai sur téléphone réel : envoi WhatsApp, archivage automatique à la livraison
+
+## 8c. Apprentissage (demande du 2026-12-16, précisée le 2026-12-20)
+
+- [ ] Contrat : date de signature, date d'entrée, durée d'apprentissage convenue, date de fin, conditions ; tuteur pour un mineur
+- [ ] Période de remerciement : durée fixée dès la signature du contrat, temps que l'apprenti doit au formateur après l'apprentissage
+- [ ] Documents demandés : liste à cocher personnalisable, photo de chaque document (sur le téléphone)
+- [ ] Examen national : date ou période, résultat, rappel
+- [ ] Frais d'apprentissage, détaillés en frais d'inscription et frais d'apprentissage : montant de chaque poste, versements (acompte puis suivants), reste à payer, date d'échéance ; « tout payé » quand le reste est nul
+- [ ] Rappel une semaine avant chaque échéance de paiement
+- [ ] Frise et rappels (documents manquants, examen proche, fin d'apprentissage, fin de la période de remerciement)
+- [ ] Passage de l'apprenti au statut de collaborateur s'il est recruté après la période de remerciement
+- [ ] Collaborateur : salaire mensuel, versé à chaque fin de mois (montant, mois payés, rappel de fin de mois)
+- [ ] Plus tard : accès des apprentis à l'app, avec niveaux d'autorisation donnés et retirés par le tailleur
 
 ## 9. Commande de groupe — écrans 15 à 18
 
@@ -189,3 +207,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-15 | Étape 7 : parcours de nouvelle commande (écrans 07 à 14), photos locales, mesures versionnées et historique |
 | 2026-12-15 | Étape 8 : liste et détail des commandes ; prise de mesures en deux affichages (roue ou formulaire complet) |
 | 2026-12-16 | Étape 9 : commande de groupe (écrans 15 à 18), paiement global, groupe dans la liste des commandes |
+| 2026-12-20 | Étape 8b : équipe (suppression douce), tâches des commandes (annulation, archivage, WhatsApp) ; étape 8c (apprentissage) ajoutée au plan |

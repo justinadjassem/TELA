@@ -1,8 +1,11 @@
 package com.tela.app.feature.orders
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +26,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -34,11 +41,45 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tela.app.data.Format
 import com.tela.app.data.Order
 import com.tela.app.data.OrderStatus
+import com.tela.app.data.TaskStatus
 import com.tela.app.feature.clients.label
 import com.tela.app.feature.measures.MeasurementGrid
 import com.tela.app.feature.measures.MeasurementsForm
 import com.tela.app.photos.LocalPhoto
 import com.tela.app.resources.Res
+import com.tela.app.resources.tasks_title
+import com.tela.app.resources.tasks_add
+import com.tela.app.resources.tasks_none
+import com.tela.app.resources.tasks_show_archived
+import com.tela.app.resources.tasks_hide_archived
+import com.tela.app.resources.tasks_nobody
+import com.tela.app.resources.tasks_due
+import com.tela.app.resources.tasks_late
+import com.tela.app.resources.task_new_title
+import com.tela.app.resources.task_edit_title
+import com.tela.app.resources.task_what
+import com.tela.app.resources.task_what_placeholder
+import com.tela.app.resources.task_who
+import com.tela.app.resources.task_no_team
+import com.tela.app.resources.task_due
+import com.tela.app.resources.task_no_due
+import com.tela.app.resources.task_note
+import com.tela.app.resources.task_note_placeholder
+import com.tela.app.resources.task_status
+import com.tela.app.resources.task_cancel_reason
+import com.tela.app.resources.task_cancel_reason_placeholder
+import com.tela.app.resources.task_whatsapp
+import com.tela.app.resources.task_include_measures
+import com.tela.app.resources.task_archive
+import com.tela.app.resources.task_unarchive
+import com.tela.app.resources.task_delete
+import com.tela.app.resources.task_status_todo
+import com.tela.app.resources.task_status_in_progress
+import com.tela.app.resources.task_status_done
+import com.tela.app.resources.task_status_cancelled
+import com.tela.app.resources.task_message_due
+import com.tela.app.resources.task_message_note
+import com.tela.app.resources.task_message_measures
 import com.tela.app.resources.action_save
 import com.tela.app.resources.measures_invalid
 import com.tela.app.resources.measures_step
@@ -69,7 +110,13 @@ import com.tela.app.resources.orders_late
 import com.tela.app.resources.tab_orders
 import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.ChoiceChip
+import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.CollapsibleHeader
+import com.tela.app.ui.DateWheel
+import com.tela.app.ui.LabeledField
+import com.tela.app.ui.LineTextField
+import com.tela.app.ui.LinkButton
+import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.Dot
 import com.tela.app.ui.FilledIconButton
 import com.tela.app.ui.Hairline
@@ -79,6 +126,7 @@ import com.tela.app.ui.TelaIcons
 import com.tela.app.ui.tabBarClearance
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -214,84 +262,91 @@ fun OrderDetailScreen(
     val colors = TelaTheme.colors
     val type = TelaTheme.typography
     val next = order.status.next
-    PageScaffold(
-        title = order.title,
-        onBack = onBack,
-        headerTitle = stringResource(Res.string.order_detail_header),
-        bottomAction = if (next != null) {
-            { PrimaryButton(stringResource(Res.string.order_detail_next, stringResource(next.label())), viewModel::advance) }
-        } else {
-            { BasicText(stringResource(Res.string.order_detail_delivered), style = type.body15Medium.copy(color = colors.textSecondary)) }
-        },
-        titleContent = {
-            BasicText(
-                order.clientName,
-                modifier = Modifier.clickable(role = Role.Button) { onOpenClient(order.clientId) },
-                style = type.label13.copy(color = colors.textSecondary, textDecoration = TextDecoration.Underline),
-            )
-            Spacer(Modifier.height(6.dp))
-            BasicText(order.title, style = type.title30.copy(color = colors.textPrimary))
-        },
-    ) {
-        StatusBar(order.status, viewModel::setStatus)
-        Spacer(Modifier.height(16.dp))
-        order.fittingDate?.let {
-            DetailRow(
-                stringResource(Res.string.order_detail_fitting),
-                if (it == state.today) stringResource(Res.string.order_detail_today, Format.shortDayDate(it)) else Format.shortDayDate(it),
-            )
-        }
-        order.deliveryDate?.let {
-            DetailRow(
-                stringResource(Res.string.order_detail_delivery),
-                if (it == state.today) stringResource(Res.string.order_detail_today, Format.shortDayDate(it)) else Format.shortDayDate(it),
-            )
-        }
-        order.fabric?.let { fabric ->
-            DetailRow(stringResource(Res.string.order_detail_fabric), fabric.name) {
-                Box(Modifier.size(24.dp).clip(CircleShape).background(colors.track)) {
-                    LocalPhoto(fabric.photo, Modifier.fillMaxSize(), maxSize = 96)
-                }
-            }
-        }
-        if (order.price > 0) {
-            DetailRow(stringResource(Res.string.order_detail_price), Format.amount(order.price))
-            DetailRow(stringResource(Res.string.order_detail_advance), Format.amount(order.advance))
-            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(stringResource(Res.string.order_detail_remaining), modifier = Modifier.weight(1f), style = type.body15Medium.copy(color = colors.textPrimary))
-                BasicText(Format.amount(order.remainingToPay), style = type.input24.copy(color = colors.textPrimary))
-            }
-        }
-
-        // Mesures de la commande, repliables.
-        Spacer(Modifier.height(16.dp))
-        val fields = state.measurementFields
-        CollapsibleHeader(stringResource(Res.string.order_detail_measures), state.measurementsCollapsed, viewModel::toggleMeasurements) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                val adjusted = order.adjustedMeasurementIds.size
-                if (adjusted > 0) {
-                    BasicText(
-                        pluralStringResource(Res.plurals.order_detail_adjusted, adjusted, adjusted),
-                        modifier = Modifier.clip(CircleShape).background(colors.accentLight).padding(horizontal = 10.dp, vertical = 3.dp),
-                        style = type.label12Strong.copy(color = colors.textPrimary),
-                    )
-                }
-                BasicText(stringResource(Res.string.order_detail_count, order.measurements.size), style = type.body15.copy(color = colors.textPrimary))
-            }
-        }
-        if (!state.measurementsCollapsed) {
-            if (order.measurements.isEmpty()) {
+    Box(Modifier.fillMaxSize()) {
+        PageScaffold(
+            title = order.title,
+            onBack = onBack,
+            headerTitle = stringResource(Res.string.order_detail_header),
+            bottomAction = if (next != null) {
+                { PrimaryButton(stringResource(Res.string.order_detail_next, stringResource(next.label())), viewModel::advance) }
+            } else {
+                { BasicText(stringResource(Res.string.order_detail_delivered), style = type.body15Medium.copy(color = colors.textSecondary)) }
+            },
+            titleContent = {
                 BasicText(
-                    stringResource(Res.string.order_detail_no_measures),
-                    modifier = Modifier.padding(top = 12.dp),
-                    style = type.body15.copy(color = colors.textSecondary),
+                    order.clientName,
+                    modifier = Modifier.clickable(role = Role.Button) { onOpenClient(order.clientId) },
+                    style = type.label13.copy(color = colors.textSecondary, textDecoration = TextDecoration.Underline),
+                )
+                Spacer(Modifier.height(6.dp))
+                BasicText(order.title, style = type.title30.copy(color = colors.textPrimary))
+            },
+        ) {
+            StatusBar(order.status, viewModel::setStatus)
+            Spacer(Modifier.height(16.dp))
+            order.fittingDate?.let {
+                DetailRow(
+                    stringResource(Res.string.order_detail_fitting),
+                    if (it == state.today) stringResource(Res.string.order_detail_today, Format.shortDayDate(it)) else Format.shortDayDate(it),
                 )
             }
-            MeasurementGrid(fields.filter { it.id in order.measurements || state.template?.measurementIds?.contains(it.id) == true }, order.measurements, onEdit = onEditMeasurements)
-            Spacer(Modifier.height(10.dp))
-            val taken = Instant.fromEpochMilliseconds(order.createdAt).toLocalDateTime(TimeZone.currentSystemDefault()).date
-            BasicText(stringResource(Res.string.order_detail_units, Format.shortDate(taken)), style = type.label13.copy(color = colors.textSecondary))
+            order.deliveryDate?.let {
+                DetailRow(
+                    stringResource(Res.string.order_detail_delivery),
+                    if (it == state.today) stringResource(Res.string.order_detail_today, Format.shortDayDate(it)) else Format.shortDayDate(it),
+                )
+            }
+            order.fabric?.let { fabric ->
+                DetailRow(stringResource(Res.string.order_detail_fabric), fabric.name) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(colors.track)) {
+                        LocalPhoto(fabric.photo, Modifier.fillMaxSize(), maxSize = 96)
+                    }
+                }
+            }
+            if (order.price > 0) {
+                DetailRow(stringResource(Res.string.order_detail_price), Format.amount(order.price))
+                DetailRow(stringResource(Res.string.order_detail_advance), Format.amount(order.advance))
+                Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(stringResource(Res.string.order_detail_remaining), modifier = Modifier.weight(1f), style = type.body15Medium.copy(color = colors.textPrimary))
+                    BasicText(Format.amount(order.remainingToPay), style = type.input24.copy(color = colors.textPrimary))
+                }
+            }
+
+            // Mesures de la commande, repliables.
+            Spacer(Modifier.height(16.dp))
+            val fields = state.measurementFields
+            CollapsibleHeader(stringResource(Res.string.order_detail_measures), state.measurementsCollapsed, viewModel::toggleMeasurements) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val adjusted = order.adjustedMeasurementIds.size
+                    if (adjusted > 0) {
+                        BasicText(
+                            pluralStringResource(Res.plurals.order_detail_adjusted, adjusted, adjusted),
+                            modifier = Modifier.clip(CircleShape).background(colors.accentLight).padding(horizontal = 10.dp, vertical = 3.dp),
+                            style = type.label12Strong.copy(color = colors.textPrimary),
+                        )
+                    }
+                    BasicText(stringResource(Res.string.order_detail_count, order.measurements.size), style = type.body15.copy(color = colors.textPrimary))
+                }
+            }
+            if (!state.measurementsCollapsed) {
+                if (order.measurements.isEmpty()) {
+                    BasicText(
+                        stringResource(Res.string.order_detail_no_measures),
+                        modifier = Modifier.padding(top = 12.dp),
+                        style = type.body15.copy(color = colors.textSecondary),
+                    )
+                }
+                MeasurementGrid(fields.filter { it.id in order.measurements || state.template?.measurementIds?.contains(it.id) == true }, order.measurements, onEdit = onEditMeasurements)
+                Spacer(Modifier.height(10.dp))
+                val taken = Instant.fromEpochMilliseconds(order.createdAt).toLocalDateTime(TimeZone.currentSystemDefault()).date
+                BasicText(stringResource(Res.string.order_detail_units, Format.shortDate(taken)), style = type.label13.copy(color = colors.textSecondary))
+            }
+
+            // Tâches confiées à l'équipe (étape 8b).
+            Spacer(Modifier.height(24.dp))
+            TasksSection(state, viewModel)
         }
+        state.taskSheet?.let { TaskSheet(state, it, viewModel) }
     }
 }
 
@@ -389,3 +444,239 @@ fun EditOrderMeasurementsScreen(viewModel: EditOrderMeasurementsViewModel, onDon
     }
 }
 
+// ---------------------------------------------------------------- Tâches (étape 8b)
+
+@Composable
+internal fun TaskStatusLabel(status: TaskStatus, onClick: (() -> Unit)? = null) {
+    val colors = TelaTheme.colors
+    Row(
+        Modifier.clip(CircleShape).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (status == TaskStatus.Todo) {
+            Box(Modifier.size(8.dp).border(1.5.dp, colors.textTertiary, CircleShape))
+        } else {
+            Dot(colors.statusNeutral)
+        }
+        BasicText(
+            stringResource(status.label()),
+            style = TelaTheme.typography.body15.copy(
+                color = if (status == TaskStatus.Cancelled) colors.textTertiary else colors.textPrimary,
+                textDecoration = if (status == TaskStatus.Cancelled) TextDecoration.LineThrough else TextDecoration.None,
+            ),
+        )
+    }
+}
+
+internal fun TaskStatus.label(): StringResource = when (this) {
+    TaskStatus.Todo -> Res.string.task_status_todo
+    TaskStatus.InProgress -> Res.string.task_status_in_progress
+    TaskStatus.Done -> Res.string.task_status_done
+    TaskStatus.Cancelled -> Res.string.task_status_cancelled
+}
+
+@Composable
+private fun TasksSection(state: OrderDetailState, viewModel: OrderDetailViewModel) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    val open = state.tasks.count { !it.archived && !it.status.closed }
+    CollapsibleHeader(stringResource(Res.string.tasks_title), state.tasksCollapsed, viewModel::toggleTasks) {
+        if (open > 0) BasicText(open.toString(), style = type.body15.copy(color = colors.textPrimary))
+    }
+    if (state.tasksCollapsed) return
+    val tasks = state.visibleTasks
+    if (tasks.isEmpty() && !state.showArchived) {
+        BasicText(stringResource(Res.string.tasks_none), modifier = Modifier.padding(vertical = 12.dp), style = type.body15.copy(color = colors.textSecondary))
+    }
+    tasks.forEach { task ->
+        Column(Modifier.fillMaxWidth().clickable { viewModel.openTask(task) }) {
+            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    BasicText(task.title, style = type.body15Medium.copy(color = colors.textPrimary))
+                    val due = task.dueDate
+                    val detail = buildList {
+                        add(state.member(task.assigneeId)?.name ?: stringResource(Res.string.tasks_nobody))
+                        if (due != null) add(stringResource(Res.string.tasks_due, Format.shortDayDate(due)))
+                        if (due != null && due < state.today && !task.status.closed) add(stringResource(Res.string.tasks_late))
+                    }.joinToString(" · ")
+                    BasicText(detail, style = type.label13.copy(color = colors.textSecondary))
+                }
+                // Toucher le statut fait avancer la tâche.
+                TaskStatusLabel(task.status, onClick = task.status.next?.let { { viewModel.advanceTask(task) } })
+            }
+            Hairline()
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.height(44.dp).clip(CircleShape).background(colors.neutral)
+                .clickable(role = Role.Button, onClick = viewModel::newTask).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TelaIcon(TelaIcons.Plus, colors.textPrimary)
+            BasicText(stringResource(Res.string.tasks_add), style = type.body15Medium.copy(color = colors.textPrimary))
+        }
+        if (state.archivedCount > 0) {
+            LinkButton(
+                if (state.showArchived) stringResource(Res.string.tasks_hide_archived)
+                else stringResource(Res.string.tasks_show_archived, state.archivedCount),
+                viewModel::toggleArchived,
+            )
+        }
+    }
+}
+
+/** Fiche d'une tâche : quoi, qui, échéance, note ; statut, WhatsApp, archivage pour une tâche existante. */
+@Composable
+private fun TaskSheet(state: OrderDetailState, draft: TaskDraft, viewModel: OrderDetailViewModel) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    val uriHandler = LocalUriHandler.current
+    val existing = draft.id != null
+    val change = viewModel::updateTask
+    BottomSheet(stringResource(if (existing) Res.string.task_edit_title else Res.string.task_new_title), onDismiss = viewModel::closeTask) {
+        // Quoi
+        SheetLabel(stringResource(Res.string.task_what))
+        FlowChips(TaskTypes) { label -> ChoiceChip(label, draft.title == label, { change { it.copy(title = label) } }) }
+        LineTextField(
+            value = draft.title.takeIf { it !in TaskTypes }.orEmpty(),
+            onValueChange = { v -> change { it.copy(title = v.take(60)) } },
+            placeholder = stringResource(Res.string.task_what_placeholder),
+            textStyle = type.body15,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        )
+        // Qui
+        SheetLabel(stringResource(Res.string.task_who))
+        val team = state.team.filter { it.active || it.id == draft.assigneeId }
+        if (team.isEmpty()) {
+            BasicText(stringResource(Res.string.task_no_team), style = type.label13.copy(color = colors.textSecondary))
+        } else {
+            FlowChips(listOf<String?>(null) + team.map { it.id }) { id ->
+                ChoiceChip(
+                    id?.let { state.member(it)?.name } ?: stringResource(Res.string.tasks_nobody),
+                    draft.assigneeId == id,
+                    { change { it.copy(assigneeId = id) } },
+                )
+            }
+        }
+        // Échéance
+        SheetLabel(stringResource(Res.string.task_due))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            BasicText(
+                draft.dueDate?.let(Format::shortDayDate) ?: stringResource(Res.string.task_no_due),
+                modifier = Modifier.clip(CircleShape).clickable { change { it.copy(pickingDate = !it.pickingDate) } }.padding(vertical = 6.dp),
+                style = type.body17Medium.copy(color = colors.textPrimary, textDecoration = TextDecoration.Underline),
+            )
+            if (draft.dueDate != null) LinkButton(stringResource(Res.string.task_no_due), { change { it.copy(dueDate = null, pickingDate = false) } })
+        }
+        if (draft.pickingDate) {
+            DateWheel(selected = draft.dueDate ?: state.today, onSelect = { d -> change { it.copy(dueDate = d) } }, from = state.today)
+        }
+        // Note
+        SheetLabel(stringResource(Res.string.task_note))
+        LineTextField(
+            value = draft.note,
+            onValueChange = { v -> change { it.copy(note = v.take(300)) } },
+            placeholder = stringResource(Res.string.task_note_placeholder),
+            textStyle = type.body15,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+        if (existing) {
+            SheetLabel(stringResource(Res.string.task_status))
+            FlowChips(TaskStatus.entries) { st -> ChoiceChip(stringResource(st.label()), draft.status == st, { change { it.copy(status = st) } }) }
+            if (draft.status == TaskStatus.Cancelled) {
+                Spacer(Modifier.height(12.dp))
+                LabeledField(stringResource(Res.string.task_cancel_reason)) {
+                    LineTextField(
+                        value = draft.cancelReason,
+                        onValueChange = { v -> change { it.copy(cancelReason = v.take(120)) } },
+                        placeholder = stringResource(Res.string.task_cancel_reason_placeholder),
+                        textStyle = type.body15,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                }
+            }
+        }
+        // Envoyer par WhatsApp au responsable.
+        val assignee = state.member(draft.assigneeId)
+        if (assignee != null && assignee.phoneNumber.isNotEmpty() && draft.title.isNotBlank()) {
+            Spacer(Modifier.height(16.dp))
+            val message = taskMessage(state, draft)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.height(44.dp).clip(CircleShape).background(colors.neutral)
+                        .clickable(role = Role.Button) {
+                            runCatching { uriHandler.openUri("https://wa.me/${assignee.phoneNumber.filter(Char::isDigit)}?text=${urlEncode(message)}") }
+                        }
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(stringResource(Res.string.task_whatsapp), style = type.body15Medium.copy(color = colors.textPrimary))
+                }
+                if (state.order?.measurements?.isNotEmpty() == true) {
+                    ChoiceChip(stringResource(Res.string.task_include_measures), draft.includeMeasurements, { change { it.copy(includeMeasurements = !it.includeMeasurements) } })
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                val task = state.tasks.firstOrNull { it.id == draft.id }
+                if (task != null && (task.archived || task.status.closed)) {
+                    LinkButton(stringResource(if (task.archived) Res.string.task_unarchive else Res.string.task_archive), viewModel::toggleArchiveTask)
+                }
+                if (task != null && task.status == TaskStatus.Todo && !task.archived) {
+                    LinkButton(stringResource(Res.string.task_delete), viewModel::deleteTask)
+                }
+            }
+            PrimaryButton(stringResource(Res.string.action_save), viewModel::saveTask, enabled = draft.canSave)
+        }
+    }
+}
+
+@Composable
+private fun SheetLabel(text: String) {
+    BasicText(
+        text,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+        style = TelaTheme.typography.label13.copy(color = TelaTheme.colors.textSecondary),
+    )
+}
+
+/** Puces qui passent à la ligne. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> FlowChips(items: List<T>, chip: @Composable (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { chip(it) }
+    }
+}
+
+/** Message WhatsApp : la tâche, la commande, l'échéance, la note et, au choix, les mesures. */
+@Composable
+private fun taskMessage(state: OrderDetailState, draft: TaskDraft): String {
+    val order = state.order ?: return draft.title
+    val lines = mutableListOf("${draft.title} — ${order.title} pour ${order.clientName}")
+    draft.dueDate?.let { lines += stringResource(Res.string.task_message_due, Format.shortDayDate(it)) }
+    if (draft.note.isNotBlank()) lines += stringResource(Res.string.task_message_note, draft.note.trim())
+    if (draft.includeMeasurements && order.measurements.isNotEmpty()) {
+        lines += stringResource(Res.string.task_message_measures)
+        state.measurementFields.filter { it.id in order.measurements }.forEach { def ->
+            lines += "• ${def.name} (${def.code}) : ${Format.measurement(order.measurements.getValue(def.id))} cm"
+        }
+    }
+    return lines.joinToString("\n")
+}
+
+/** Encodage d'URL (UTF-8) pour le texte du message. */
+internal fun urlEncode(text: String): String = buildString {
+    text.encodeToByteArray().forEach { b ->
+        val c = b.toInt() and 0xFF
+        val ch = c.toChar()
+        if (ch.isLetterOrDigit() && c < 128 || ch in "-_.~") append(ch) else append('%').append(c.toString(16).uppercase().padStart(2, '0'))
+    }
+}

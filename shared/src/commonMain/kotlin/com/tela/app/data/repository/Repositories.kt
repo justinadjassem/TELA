@@ -7,6 +7,9 @@ import com.tela.app.data.MeasurementDefinition
 import com.tela.app.data.MeasurementVersion
 import com.tela.app.data.Order
 import com.tela.app.data.OrderGroup
+import com.tela.app.data.Task
+import com.tela.app.data.TaskStatus
+import com.tela.app.data.TeamMember
 import com.tela.app.data.Template
 import com.tela.app.data.Workshop
 import com.tela.app.data.store.Collections
@@ -203,4 +206,53 @@ class GroupRepository(private val store: DocumentStore) {
             members.forEach { add(Write.Set(Collections.ORDERS, it.id, Mappers.orderToMap(it.copy(deliveryDate = date)))) }
         }
     )
+}
+
+class TeamRepository(private val store: DocumentStore) {
+    /** Toute l'équipe, anciens membres compris, triée par nom. */
+    fun observeMembers(): Flow<List<TeamMember>> =
+        store.observeCollection(Collections.TEAM).map { docs ->
+            docs.map { Mappers.memberFromMap(it.id, it.data) }.sortedBy { it.name.lowercase() }
+        }
+
+    fun observeMember(id: String): Flow<TeamMember?> =
+        store.observeDocument(Collections.TEAM, id).map { it?.let { d -> Mappers.memberFromMap(d.id, d.data) } }
+
+    fun saveMember(member: TeamMember) =
+        store.write(listOf(Write.Set(Collections.TEAM, member.id, Mappers.memberToMap(member))))
+
+    /** Suppression douce : le membre devient « ancien membre », son historique reste. */
+    fun retire(member: TeamMember, on: LocalDate, reason: String) =
+        saveMember(member.copy(active = false, leftOn = on, leftReason = reason.trim()))
+
+    fun reinstate(member: TeamMember) = saveMember(member.copy(active = true, leftOn = null, leftReason = ""))
+}
+
+class TaskRepository(private val store: DocumentStore) {
+    fun observeTasksForOrder(orderId: String): Flow<List<Task>> = observe(Filter("orderId", orderId))
+
+    fun observeTasksForMember(memberId: String): Flow<List<Task>> = observe(Filter("assigneeId", memberId))
+
+    fun observeAllTasks(): Flow<List<Task>> = observe(null)
+
+    /** Tâches triées par échéance (sans échéance en dernier), puis par création. */
+    private fun observe(filter: Filter?): Flow<List<Task>> =
+        store.observeCollection(Collections.TASKS, filter).map { docs ->
+            docs.map { Mappers.taskFromMap(it.id, it.data) }
+                .sortedWith(compareBy<Task>({ it.dueDate == null }, { it.dueDate }, { it.createdAt }))
+        }
+
+    fun saveTask(task: Task) = store.write(listOf(Write.Set(Collections.TASKS, task.id, Mappers.taskToMap(task))))
+
+    /** Seulement pour une tâche créée par erreur (jamais commencée) ; sinon on l'annule. */
+    fun deleteTask(task: Task) {
+        require(task.status == TaskStatus.Todo) { "Une tâche commencée s'annule ou s'archive, elle ne s'efface pas." }
+        store.write(listOf(Write.Delete(Collections.TASKS, task.id)))
+    }
+
+    /** Écritures qui archivent les tâches encore visibles d'une commande (commande livrée). */
+    fun archiveWrites(tasks: List<Task>): List<Write> =
+        tasks.filter { !it.archived }.map { Write.Set(Collections.TASKS, it.id, Mappers.taskToMap(it.copy(archived = true))) }
+
+    fun write(writes: List<Write>) = store.write(writes)
 }

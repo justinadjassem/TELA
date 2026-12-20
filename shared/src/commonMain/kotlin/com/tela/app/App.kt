@@ -36,6 +36,8 @@ import com.tela.app.feature.group.GroupPaymentScreen
 import com.tela.app.feature.group.GroupScreen
 import com.tela.app.feature.group.NewGroupViewModel
 import com.tela.app.feature.order.NewOrderViewModel
+import com.tela.app.feature.team.MemberScreen
+import com.tela.app.feature.team.TeamScreen
 import com.tela.app.feature.order.OrderClientScreen
 import com.tela.app.feature.order.OrderDeliveryScreen
 import com.tela.app.feature.order.OrderFabricScreen
@@ -135,6 +137,13 @@ data class GroupDestination(val groupId: String)
 
 @Serializable
 data class GroupPaymentDestination(val groupId: String)
+
+// Équipe et tâches (étape 8b).
+@Serializable
+object TeamDestination
+
+@Serializable
+data class TeamMemberDestination(val memberId: String)
 
 // Nouvelle commande (étape 7) : un graphe de 7 écrans qui partagent un même ViewModel.
 // clientId renseigné : commande lancée depuis la fiche d'un client, l'écran 01 est sauté.
@@ -422,7 +431,24 @@ fun App() {
                         onClose = { navController.popBackStack() },
                     )
                 }
-                composable<SettingsDestination> { SettingsTabScreen(onSignOut = signIn::signOut) }
+                composable<SettingsDestination> {
+                    SettingsTabScreen(onTeam = { navController.navigate(TeamDestination) }, onSignOut = signIn::signOut)
+                }
+                composable<TeamDestination> {
+                    TeamScreen(
+                        viewModel = koinViewModel(),
+                        onOpen = { navController.navigate(TeamMemberDestination(it)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<TeamMemberDestination> { entry ->
+                    val args = entry.toRoute<TeamMemberDestination>()
+                    MemberScreen(
+                        viewModel = koinViewModel { parametersOf(args.memberId) },
+                        onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable<SearchDestination> { SearchScreen(onBack = { navController.popBackStack() }) }
             }
             // La barre flotte au-dessus des écrans d'onglet ; les autres écrans l'ont masquée.
