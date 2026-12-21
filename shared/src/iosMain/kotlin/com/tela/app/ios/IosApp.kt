@@ -78,6 +78,10 @@ object IosApp {
 
     fun signIn(): ViewModelBox<SignInViewModel> = box()
     fun home(): ViewModelBox<HomeViewModel> = box()
+
+    /** Agenda ouvert sur un jour (« 2026-12-23 ») ou sur aujourd'hui. */
+    fun agenda(date: String?): ViewModelBox<com.tela.app.feature.home.AgendaViewModel> =
+        box(date?.let(kotlinx.datetime.LocalDate::parse))
     fun orders(): ViewModelBox<OrdersViewModel> = box()
     fun orderDetail(orderId: String): ViewModelBox<OrderDetailViewModel> = box(orderId)
     fun group(groupId: String): ViewModelBox<GroupViewModel> = box(groupId)

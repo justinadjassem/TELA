@@ -9,6 +9,8 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 **Dernière étape terminée :** corrections du 2026-12-21 (saisie des mesures au formulaire seulement, accents et chiffres dans les champs, code de mesure, nouveau gabarit depuis une commande), après l'étape 8d (accès de l'équipe, 2026-12-21), après l'ancienneté des apprentis et les mesures en pouces (2026-12-20) et l'étape 10. Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
+**Fait le 2026-12-21 :** connexion avec le seul numéro (nom demandé une fois), heures de rendez-vous et essayages multiples, nouvel accueil (maquette A1 à A3), agenda et cloche des rappels, sur Android et iPhone.
+
 **Prochaine étape : iOS, étape 11b** (nouvelle commande, nouveau client, prise de mesures, groupes, encaissement), puis 11c (équipe, tâches, apprentissage, accès), les reliquats ci-dessous et le lancement (12). L'étape 11a est faite (2026-12-21) : connexion par SMS, accueil, commandes, groupe, fiche commande (statut, tâches), clients et fiche, recherche, réglages (profil, unité, gabarits, synchronisation, déconnexion), essayés sur le simulateur iPhone 17 Pro avec le compte de test du patron.
 
 **Essayer l'app iPhone :** `GoogleService-Info.plist` (hors dépôt) dans `iosApp/iosApp/Sources/`, puis Xcode (`iosApp/iosApp.xcodeproj`) ou `xcodebuild -scheme iosApp`. Sur le simulateur, seuls les numéros de test Firebase marchent ; en débogage, connexion automatique avec `TELA_TEST_PHONE`, `TELA_TEST_CODE`, `TELA_TEST_NAME`, onglet `TELA_TAB`, ouverture d'une fiche `TELA_OPEN_FIRST=1` (`TELA_OPEN_DEPTH=2`).
@@ -19,6 +21,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
 - Pouces : la prise de mesures d'une commande enregistrée en pouces jusqu'au bout, et la modification de la fiche d'un client en pouces (l'affichage et la saisie ont été vérifiés, sans enregistrer).
 - 8d : retrait d'un droit ou de l'accès pendant que la personne est connectée (effet en direct, écran « Accès retiré ») : il faut deux téléphones ; un collaborateur avec « Créer des commandes » et « Voir les finances » (commande sans étape Prix, encaissement) ; un numéro déjà rattaché à un autre atelier.
+- Accueil : « Relancer » et « Prévenir » (WhatsApp absent de l'émulateur) ; « À traiter » et « Argent » sur iPhone (non visibles sans défilement sur le simulateur) ; l'étape « Vérifier vos gabarits » cochée.
 - 10 : la déconnexion elle-même (seule la feuille de confirmation a été ouverte), la recherche en thème sombre, une écriture restée en attente d'une session précédente (app fermée hors connexion).
 
 **Règles Firestore :** la version de `firestore.rules` est publiée dans la console (2026-12-21 : accès de l'équipe, `finances`, `staff`, `staffIndex`). Les montants des commandes et des groupes sont dans `finances` (déplacement fait à l'ouverture de l'app du patron). Toute nouvelle collection impose de republier les règles avant d'essayer.
@@ -30,7 +33,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (51 tests au 2026-12-21).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (56 tests au 2026-12-21).
 
 ## Décisions prises
 
@@ -52,6 +55,9 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Prise de mesures | Un seul affichage : le formulaire de toutes les mesures du gabarit, saisies au clavier. La roue, le pavé et les incréments ont été retirés (2026-12-21) ; le réglage « Incréments du pavé » aussi |
 | Champs de texte | Un champ commun (`TextInput`) garde la saisie en cours : les lettres accentuées et les chiffres tapés vite ne se perdent plus, un code tapé en minuscules passe en majuscules sans bloquer le clavier |
 | iOS | iOS 18 au minimum (onglets natifs avec bouton Recherche séparé) ; quatre onglets (Accueil, Commandes, Clients, Réglages) plus la recherche, les gabarits passent dans les réglages pour éviter « Autre ». Interface en SwiftUI avec les composants natifs d'iOS (listes, formulaires, onglets, feuilles, sélecteurs de date) aux couleurs de TELA ; données, règles et calculs restent en Kotlin partagé. Firebase iOS en Swift (SDK officiel) derrière l'adaptateur `FirestoreBackend`. Par étapes : 11a connexion et consultation, 11b création de commande et groupes, 11c équipe et apprentissage. Compilation sur ce Mac (Xcode 26.6) |
+| Connexion | Le numéro suffit ; le nom n'est demandé qu'à la première connexion d'un patron (« Comment vous appelez-vous ? »), après le code |
+| Rendez-vous | Heure facultative pour la livraison et chaque essayage (plusieurs essayages par commande), heure limite facultative des tâches ; sans heure : « Dans la journée » |
+| Accueil (maquette A1-A3) | En-tête avec la journée en une phrase et la cloche (rappels, point rouge tant que non vus, gardés sur le téléphone) ; « Bien démarrer » (patron, 4 étapes) ; frise avec « N rdv » ; Aujourd'hui à l'heure ou « Journée libre » ; À traiter avec « Prévenir » (client, commande en retard) et « Relancer » (apprenti ou tuteur, frais) par WhatsApp ; Argent (encaissé sur le total des commandes non soldées) ; agenda jour par jour. Les trois chiffres du jour sont retirés |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
@@ -287,3 +293,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-21 | Corrections : formulaire seul pour les mesures (roue retirée), accents et chiffres dans les champs, code de mesure modifiable, « + Nouveau gabarit » depuis le choix du modèle ; essayé sur l'émulateur |
 | 2026-12-21 | iOS : choix SwiftUI natif aux couleurs TELA ; stockage Firebase rendu commun (Android inchangé, vérifié sur l'émulateur) |
 | 2026-12-21 | iOS 11a : app SwiftUI native (connexion SMS, accueil, commandes, groupe, clients, recherche, réglages) sur le code partagé ; essayée sur le simulateur |
+| 2026-12-21 | Connexion par numéro seul ; heures et essayages multiples ; nouvel accueil (maquette A1-A3), agenda et rappels, sur Android et iPhone |

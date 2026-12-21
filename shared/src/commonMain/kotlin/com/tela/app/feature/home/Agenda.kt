@@ -78,7 +78,7 @@ object Agenda {
     /** Journées de [from] à [to] qui ont au moins un rendez-vous, plus [keep] même s'il est vide. */
     fun days(appointments: List<Appointment>, keep: LocalDate? = null): List<AgendaDay> {
         val byDay = appointments.groupBy { it.date }
-        val dates = (byDay.keys + listOfNotNull(keep)).toSortedSet()
+        val dates = (byDay.keys + listOfNotNull(keep)).distinct().sorted()
         return dates.map { AgendaDay(it, byDay[it].orEmpty()) }
     }
 
