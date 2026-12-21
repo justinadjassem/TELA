@@ -119,6 +119,7 @@ struct ClientDetailView: View {
                                     StatusBadge(text: order.status.label)
                                 }
                             }
+                            .accessibilityIdentifier("client.currentOrder")
                         }
                     }
                     if !client.note.isEmpty {

@@ -13,7 +13,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 **Prochaine étape : iOS, étape 11c** (équipe, tâches, apprentissage, salaires, rôles, accès de l'équipe ; éditeur de gabarit ; photos de tissu), après l'essai par le tailleur des écrans de 11b sur le simulateur. Fait avant : **iOS 11b** (nouvelle commande, nouveau client, prise de mesures, groupes, encaissement), puis 11c (équipe, tâches, apprentissage, accès), les reliquats ci-dessous et le lancement (12). L'étape 11a est faite (2026-12-21) : connexion par SMS, accueil, commandes, groupe, fiche commande (statut, tâches), clients et fiche, recherche, réglages (profil, unité, gabarits, synchronisation, déconnexion), essayés sur le simulateur iPhone 17 Pro avec le compte de test du patron.
 
-**Essayer l'app iPhone :** `GoogleService-Info.plist` (hors dépôt) dans `iosApp/iosApp/Sources/`, puis Xcode (`iosApp/iosApp.xcodeproj`) ou `xcodebuild -scheme iosApp`. Sur le simulateur, seuls les numéros de test Firebase marchent ; en débogage, connexion automatique avec `TELA_TEST_PHONE`, `TELA_TEST_CODE`, `TELA_TEST_NAME`, onglet `TELA_TAB`, ouverture d'une fiche `TELA_OPEN_FIRST=1` (`TELA_OPEN_DEPTH=2`).
+**Essayer l'app iPhone :** `GoogleService-Info.plist` (hors dépôt) dans `iosApp/iosApp/Sources/`, puis Xcode (`iosApp/iosApp.xcodeproj`) ou `xcodebuild -scheme iosApp`. Sur le simulateur, seuls les numéros de test Firebase marchent ; essais d'interface (un doigt simulé) : `xcodebuild test -project iosApp/iosApp.xcodeproj -scheme TELA -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max'` (4 parcours de navigation au 2026-12-21) ; en débogage, connexion automatique avec `TELA_TEST_PHONE`, `TELA_TEST_CODE`, `TELA_TEST_NAME`, onglet `TELA_TAB`, ouverture d'une fiche `TELA_OPEN_FIRST=1` (`TELA_OPEN_DEPTH=2`).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
 - 8b : annulation d'une tâche, archivage manuel, envoi WhatsApp (pas de WhatsApp sur l'émulateur). L'archivage automatique à la livraison est vérifié.
@@ -296,3 +296,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-21 | iOS 11a : app SwiftUI native (connexion SMS, accueil, commandes, groupe, clients, recherche, réglages) sur le code partagé ; essayée sur le simulateur |
 | 2026-12-21 | Connexion par numéro seul ; heures et essayages multiples ; nouvel accueil (maquette A1-A3), agenda et rappels, sur Android et iPhone |
 | 2026-12-21 | Zone sûre du bas dans l'agenda ; iOS 11b : création de client, de commande et de groupe, mesures, encaissement, rendez-vous |
+| 2026-12-21 | iOS : un rendez-vous de l'accueil ne s'ouvrait pas (pile de l'accueil limitée à ses propres pages, corrigé par le navigateur d'onglet) ; essais d'interface XCUITest ajoutés |
