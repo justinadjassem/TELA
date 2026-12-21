@@ -97,7 +97,9 @@ fun OrderSummaryScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
+            // Montants cachés sans le droit « finances » (le patron fixera le prix).
+            val finances = com.tela.app.data.Session.finances
+            if (finances) Row(verticalAlignment = Alignment.Bottom) {
                 BasicText(Format.thousands(state.price), style = type.title30.copy(fontSize = type.title30.fontSize * 1.8f, lineHeight = type.title30.lineHeight * 1.8f, color = colors.textPrimary))
                 BasicText(stringResource(Res.string.order_currency), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp), style = type.input24.copy(color = colors.textSecondary))
             }
@@ -107,12 +109,12 @@ fun OrderSummaryScreen(
                 leading = { FabricSwatch(state.fabric?.photo) },
                 text = listOfNotNull(state.fabric?.name, forClient.ifEmpty { null }).joinToString(" · "),
             )
-            SummaryLine(
+            if (finances) SummaryLine(
                 leading = { StatusCircle(state.advance > 0) },
                 text = if (state.advance > 0) stringResource(Res.string.order_summary_advance, Format.amount(state.advance))
                 else stringResource(Res.string.order_summary_no_advance),
             )
-            if (state.remaining > 0) {
+            if (finances && state.remaining > 0) {
                 SummaryLine(leading = { StatusCircle(false) }, text = stringResource(Res.string.order_summary_remaining, Format.amount(state.remaining)))
             }
             SummaryLine(

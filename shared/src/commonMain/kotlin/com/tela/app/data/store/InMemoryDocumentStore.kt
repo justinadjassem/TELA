@@ -1,5 +1,6 @@
 package com.tela.app.data.store
 
+import com.tela.app.data.Access
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -16,6 +17,11 @@ class InMemoryDocumentStore : DocumentStore {
     )
 
     private val state = MutableStateFlow(State())
+
+    /** Accès simulé (tests) : le patron par défaut. */
+    val accessState = MutableStateFlow<Access>(Access.Owner("local"))
+
+    override val access: Flow<Access> get() = accessState
 
     override fun observeRoot(): Flow<Map<String, Any?>?> = state.map { it.root }
 
@@ -45,6 +51,15 @@ class InMemoryDocumentStore : DocumentStore {
                     is Write.Delete -> {
                         val docs = acc.collections[w.collection].orEmpty() - w.id
                         acc.copy(collections = acc.collections + (w.collection to docs))
+                    }
+                    // Collections globales rangées à part, sous un nom préfixé.
+                    is Write.SetGlobal -> {
+                        val name = "@" + w.collection
+                        acc.copy(collections = acc.collections + (name to (acc.collections[name].orEmpty() + (w.id to w.data))))
+                    }
+                    is Write.DeleteGlobal -> {
+                        val name = "@" + w.collection
+                        acc.copy(collections = acc.collections + (name to (acc.collections[name].orEmpty() - w.id)))
                     }
                 }
             }

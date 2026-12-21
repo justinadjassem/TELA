@@ -72,6 +72,8 @@ import com.tela.app.theme.TelaTheme
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.Dot
 import com.tela.app.ui.FilledIconButton
+import com.tela.app.data.Access
+import com.tela.app.data.Session
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.LinkButton
 import com.tela.app.ui.TelaIcon
@@ -124,12 +126,14 @@ fun HomeScreen(
                         Format.longDate(s.today).replace(",", "").replaceFirstChar { it.uppercase() },
                         style = type.label13.copy(color = colors.textSecondary),
                     )
+                    // Une personne de l'équipe est saluée par son prénom, pas par celui du patron.
+                    val firstName = (Session.access as? Access.Staff)?.name?.trim()?.substringBefore(' ') ?: s.firstName
                     BasicText(
-                        if (s.firstName.isBlank()) stringResource(Res.string.home_hello_anonymous) else stringResource(Res.string.home_hello, s.firstName),
+                        if (firstName.isBlank()) stringResource(Res.string.home_hello_anonymous) else stringResource(Res.string.home_hello, firstName),
                         style = type.title30.copy(color = colors.textPrimary),
                     )
                 }
-                FilledIconButton(TelaIcons.Plus, stringResource(Res.string.order_header), onNewOrder)
+                if (Session.permissions.orders) FilledIconButton(TelaIcons.Plus, stringResource(Res.string.order_header), onNewOrder)
             }
 
             // Trois chiffres du jour
@@ -165,7 +169,8 @@ fun HomeScreen(
             }
             s.todayItems.forEach { item -> AppointmentRow(item.order, item.isDelivery) { onOpenOrder(item.order.id) } }
 
-            // Reste à encaisser
+            // Reste à encaisser (caché sans le droit « finances »)
+            if (Session.finances) {
             Spacer(Modifier.height(24.dp))
             // Un appui détaille qui doit quoi.
             Row(
@@ -191,6 +196,7 @@ fun HomeScreen(
                     Spacer(Modifier.size(6.dp))
                     TelaIcon(TelaIcons.ChevronRight, colors.textTertiary)
                 }
+            }
             }
         }
 

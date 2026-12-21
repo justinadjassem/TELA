@@ -1,5 +1,6 @@
 package com.tela.app.data.store
 
+import com.tela.app.data.Access
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -25,6 +26,18 @@ interface DocumentStore {
 
     /** Applique toutes les écritures ensemble, ou aucune. */
     fun write(writes: List<Write>)
+
+    /**
+     * Qui est connecté et à quel atelier : le sien (patron) ou celui de son patron (équipe).
+     * Toutes les lectures et écritures portent sur cet atelier.
+     */
+    val access: Flow<Access> get() = flowOf(Access.Owner("local"))
+
+    /**
+     * Rattachement d'un numéro à un atelier (index global, hors de l'atelier). Faux si ce numéro
+     * est déjà rattaché à un autre atelier.
+     */
+    suspend fun phoneAvailable(phoneNumber: String): Boolean = true
 
     /** État de l'envoi des écritures vers le serveur (réglages, écran 25). */
     val syncStatus: Flow<SyncStatus> get() = flowOf(SyncStatus())
@@ -55,6 +68,11 @@ sealed interface Write {
     data class Set(val collection: String?, val id: String?, val data: Map<String, Any?>) : Write
 
     data class Delete(val collection: String, val id: String) : Write
+
+    /** Document d'une collection globale, hors de l'atelier (index des numéros de l'équipe). */
+    data class SetGlobal(val collection: String, val id: String, val data: Map<String, Any?>) : Write
+
+    data class DeleteGlobal(val collection: String, val id: String) : Write
 }
 
 object Collections {
@@ -69,4 +87,11 @@ object Collections {
     const val APPRENTICESHIPS = "apprenticeships"
     const val SALARIES = "salaryPayments"
     const val ROLES = "roles"
+    /** Prix, avance et versements des commandes et des groupes (même identifiant). */
+    const val FINANCES = "finances"
+    /** Accès de l'équipe à l'app, par numéro de téléphone. */
+    const val STAFF = "staff"
+
+    /** Collection globale : numéro → atelier auquel il est rattaché. */
+    const val STAFF_INDEX = "staffIndex"
 }

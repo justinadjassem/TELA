@@ -40,7 +40,11 @@ class MappersTest {
             note = "Coupe près du corps",
             createdAt = 1_700_000_000_000,
         )
-        assertEquals(order, Mappers.orderFromMap("o1", Mappers.orderToMap(order)))
+        // Les montants sont rangés à part : le document de la commande n'en contient aucun.
+        val doc = Mappers.orderToMap(order)
+        assertEquals(false, Mappers.hasLegacyFinance(doc))
+        val finance = Mappers.financeFromMap(Mappers.financeToMap("order", order.price, order.advance, order.payments))
+        assertEquals(order, Mappers.orderFromMap("o1", doc).withFinance(finance))
         assertEquals(45_000, order.remainingToPay)
     }
 

@@ -37,6 +37,8 @@ import com.tela.app.feature.templates.TemplatesViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import com.tela.app.data.repository.AccessRepository
+import com.tela.app.data.repository.FinanceMigration
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -52,6 +54,8 @@ val repositoryModule = module {
     singleOf(::ApprenticeshipRepository)
     singleOf(::SalaryRepository)
     singleOf(::RoleRepository)
+    singleOf(::AccessRepository)
+    singleOf(::FinanceMigration)
 }
 
 val viewModelModule = module {
@@ -69,7 +73,7 @@ val viewModelModule = module {
     viewModelOf(::TeamViewModel)
     viewModelOf(::RolesViewModel)
     viewModel { params -> ContractViewModel(params.get<String>(0), get()) }
-    viewModel { params -> MemberViewModel(params.get<String>(0), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { params -> MemberViewModel(params.get<String>(0), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::NewGroupViewModel)
     viewModel { params -> GroupViewModel(params.get<String>(0), get(), get(), get(), get()) }
     viewModel { params -> GroupPaymentViewModel(params.get<String>(0), get()) }

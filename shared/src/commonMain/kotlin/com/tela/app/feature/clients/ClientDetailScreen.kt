@@ -71,6 +71,7 @@ import com.tela.app.feature.measures.invalidMeasuresMessage
 import com.tela.app.ui.Dot
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.HeaderIconButton
+import com.tela.app.data.Session
 import com.tela.app.ui.LineTextField
 import com.tela.app.ui.PageScaffold
 import com.tela.app.ui.PrimaryButton
@@ -112,7 +113,9 @@ fun ClientDetailScreen(
                 }
             }
         },
-        bottomAction = { PrimaryButton(stringResource(Res.string.client_new_order), onNewOrder) },
+        bottomAction = if (Session.permissions.orders) {
+            { PrimaryButton(stringResource(Res.string.client_new_order), onNewOrder) }
+        } else null,
     ) {
         // Puces des gabarits
         Row(
@@ -138,7 +141,11 @@ fun ClientDetailScreen(
                 style = type.body15.copy(color = colors.textSecondary),
             )
         }
-        MeasurementGrid(shown, client.measurements, onEdit = { onEditMeasurements(state.selectedTemplateId) })
+        // « Modifier » seulement avec le droit de prendre des mesures.
+        MeasurementGrid(
+            shown, client.measurements,
+            onEdit = if (Session.permissions.measure) ({ onEditMeasurements(state.selectedTemplateId) }) else null,
+        )
         Spacer(Modifier.height(10.dp))
         BasicText(
             client.measurementsUpdatedOn?.let {

@@ -54,6 +54,7 @@ import com.tela.app.feature.orders.OrdersScreen
 import com.tela.app.feature.home.HomeScreen
 import com.tela.app.feature.settings.ProfileScreen
 import com.tela.app.feature.settings.SettingsScreen
+import com.tela.app.feature.settings.RevokedScreen
 import com.tela.app.feature.search.SearchScreen
 import com.tela.app.feature.templates.TemplateEditorScreen
 import com.tela.app.feature.templates.TemplatesScreen
@@ -76,6 +77,10 @@ import org.koin.compose.koinInject
 import com.tela.app.data.Format
 import com.tela.app.data.MeasureUnit
 import com.tela.app.data.repository.WorkshopRepository
+import com.tela.app.data.Access
+import com.tela.app.data.Session
+import com.tela.app.data.repository.FinanceMigration
+import com.tela.app.data.store.DocumentStore
 
 @Serializable
 object WelcomeDestination
@@ -256,6 +261,16 @@ fun App() {
         val workshops: WorkshopRepository = koinInject()
         LaunchedEffect(workshops) {
             workshops.observeWorkshop().collect { Format.unit = it?.unit ?: MeasureUnit.Centimeter }
+        }
+        // Qui est connecté : le patron, ou une personne de l'équipe avec ses droits.
+        val store: DocumentStore = koinInject()
+        val migration: FinanceMigration = koinInject()
+        LaunchedEffect(store) {
+            store.access.collect { access ->
+                Session.access = access
+                // Montants des anciennes commandes rangés à part, une fois (patron seulement).
+                if (access is Access.Owner) runCatching { migration.run() }
+            }
         }
         LaunchedEffect(state.signedIn) {
             val inApp = navController.currentDestination?.isSignIn() == false
@@ -525,6 +540,10 @@ fun App() {
                     )
                 }
             }
+            // Accès retiré par le patron : plus rien n'est lisible, seule la déconnexion reste.
+            if (state.signedIn && Session.access is Access.Revoked) {
+                RevokedScreen(onSignOut = signIn::signOut)
+            }
             // La barre flotte au-dessus des écrans d'onglet ; masquée ailleurs et quand une feuille est ouverte.
             val searching = backStackEntry?.destination?.hasRoute<SearchDestination>() == true
             if ((currentTab != null || searching) && openSheets.intValue == 0) {
@@ -648,10 +667,11 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
                 onFittingSelect = vm::selectFitting,
                 onFittingClose = vm::closeFittingSheet,
                 onFittingRemove = vm::removeFitting,
-                onNext = { navController.navigate(OrderPaymentStep) },
+                // Sans le droit « finances », pas d'étape Prix : on passe au récapitulatif.
+                onNext = { navController.navigate(if (Session.finances) OrderPaymentStep else OrderSummaryStep) },
                 onSkip = {
                     vm.clearDelivery()
-                    navController.navigate(OrderPaymentStep)
+                    navController.navigate(if (Session.finances) OrderPaymentStep else OrderSummaryStep)
                 },
                 onBack = { navController.popBackStack() },
             )

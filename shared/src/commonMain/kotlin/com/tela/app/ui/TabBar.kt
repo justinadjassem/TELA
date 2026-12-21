@@ -109,7 +109,8 @@ fun TabBar(
                         .padding(6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Tab.entries.forEach { tab ->
+                    // Sans droit sur les clients, l'onglet Clients disparaît.
+                    Tab.entries.filter { it != Tab.Clients || com.tela.app.data.Session.permissions.seeClients }.forEach { tab ->
                         TabButton(
                             size = tabSize,
                             icon = tab.icon,

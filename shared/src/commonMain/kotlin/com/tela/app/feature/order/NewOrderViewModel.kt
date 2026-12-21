@@ -8,6 +8,7 @@ import com.tela.app.data.MeasureEntryMode
 import com.tela.app.data.PadIncrements
 import com.tela.app.data.Workshop
 import com.tela.app.data.repository.WorkshopRepository
+import com.tela.app.data.repository.OrderWrites
 import com.tela.app.feature.measures.cleanMeasureInput
 import com.tela.app.feature.measures.invalidDrafts
 import com.tela.app.data.Fabric
@@ -440,7 +441,7 @@ class NewOrderViewModel(
             changes = cardChanges,
             takenOn = s.today,
             orderId = order.id,
-            extraWrites = listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order))),
+            extraWrites = OrderWrites.order(order),
         )
         _state.update { it.copy(adjustmentSheet = false, savedOrderId = order.id) }
     }

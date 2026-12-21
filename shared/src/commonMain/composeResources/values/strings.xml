@@ -357,8 +357,25 @@
     <string name="settings_team">Équipe</string>
     <string name="team_promotion_senior">Senior de la promotion %1$d</string>
     <string name="team_promotion_junior">Junior de la promotion %1$d</string>
+    <string name="revoked_title">Accès retiré</string>
+    <string name="revoked_body">Le patron de l’atelier a retiré votre accès à l’app. Demandez-lui de le rouvrir, puis reconnectez-vous.</string>
+    <!-- Accès de l’équipe à l’app -->
+    <string name="access_title">Accès à l’app</string>
+    <string name="access_need_phone">Ajoutez son numéro pour lui ouvrir l’app.</string>
+    <string name="access_closed">Il se connecte avec son numéro (%1$s) et ne voit que ce que vous cochez.</string>
+    <string name="access_open">Ouvrir l’accès</string>
+    <string name="access_opened">Se connecte avec %1$s. Cochez ce qu’il peut faire :</string>
+    <string name="access_close">Retirer l’accès</string>
+    <string name="access_phone_taken">Ce numéro a déjà accès à un autre atelier.</string>
+    <string name="right_clients">Voir les clients et leurs mesures</string>
+    <string name="right_measure">Prendre des mesures</string>
+    <string name="right_orders">Créer des commandes</string>
+    <string name="right_tasks">Faire avancer ses tâches</string>
+    <string name="right_finances">Voir les finances</string>
+    <string name="right_finances_hint">Prix, avances, versements et reste à encaisser. Les salaires et les frais d’apprentissage restent réservés au patron.</string>
     <!-- 25 Réglages -->
     <string name="settings_name_missing">Votre nom</string>
+    <string name="settings_staff_of">Équipe de l’atelier de %1$s</string>
     <string name="settings_measures">Mesures</string>
     <string name="settings_unit">Unité</string>
     <string name="settings_unit_cm">Centimètres</string>
@@ -399,6 +416,7 @@
     <!-- Tâches d'une commande -->
     <string name="tasks_title">Tâches</string>
     <string name="tasks_add">Tâche</string>
+    <string name="tasks_none_staff">Aucune tâche pour vous sur cette commande.</string>
     <string name="tasks_none">Aucune tâche. Confiez la coupe, la couture ou les finitions avec « + Tâche ».</string>
     <string name="tasks_show_archived">Voir les archives (%1$d)</string>
     <string name="tasks_hide_archived">Masquer les archives</string>

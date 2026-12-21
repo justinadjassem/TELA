@@ -19,6 +19,7 @@ import com.tela.app.data.TaskStatus
 import com.tela.app.data.TeamMember
 import com.tela.app.data.Template
 import com.tela.app.data.repository.Ids
+import com.tela.app.data.repository.OrderWrites
 import com.tela.app.data.repository.TaskRepository
 import com.tela.app.data.repository.TeamRepository
 import com.tela.app.data.repository.CatalogRepository
@@ -235,7 +236,7 @@ class OrderDetailViewModel(
         val paid = order.copy(payments = order.payments + Payment(Ids.newId(), draft.amount, today(), draft.note.trim()))
         val updated = if (draft.deliverAfter) paid.copy(status = OrderStatus.Delivered) else paid
         val archive = if (draft.deliverAfter) tasks.archiveWrites(state.value.tasks) else emptyList()
-        tasks.write(listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(updated))) + archive)
+        tasks.write(OrderWrites.order(updated) + archive)
         closeCollect()
     }
 
@@ -251,9 +252,8 @@ class OrderDetailViewModel(
     fun setStatus(status: OrderStatus) {
         val order = state.value.order ?: return
         if (order.status == status) return
-        val updated = Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order.copy(status = status)))
         val archive = if (status == OrderStatus.Delivered) tasks.archiveWrites(state.value.tasks) else emptyList()
-        tasks.write(listOf(updated) + archive)
+        tasks.write(OrderWrites.order(order.copy(status = status)) + archive)
     }
 
     // Tâches
@@ -404,7 +404,7 @@ class EditOrderMeasurementsViewModel(
         if (client != null && newOnes.isNotEmpty()) {
             clients.recordMeasurements(
                 client, newOnes, today(), orderId = order.id,
-                extraWrites = listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(updated))),
+                extraWrites = OrderWrites.order(updated),
             )
         } else {
             orders.saveOrder(updated)

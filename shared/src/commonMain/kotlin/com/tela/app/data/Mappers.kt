@@ -113,9 +113,7 @@ internal object Mappers {
         "status" to o.status.key,
         "fittingDate" to o.fittingDate?.toString(),
         "deliveryDate" to o.deliveryDate?.toString(),
-        "price" to o.price,
-        "advance" to o.advance,
-        "payments" to paymentsToList(o.payments),
+        // Prix, avance et versements : à part, dans « finances » (voir financeToMap).
         "groupId" to o.groupId,
         "groupRole" to o.groupRole,
         "measurementsValidated" to o.measurementsValidated,
@@ -141,6 +139,7 @@ internal object Mappers {
         status = OrderStatus.fromKey(data["status"] as? String),
         fittingDate = data.date("fittingDate"),
         deliveryDate = data.date("deliveryDate"),
+        // Commandes enregistrées avant la séparation des finances : montants encore ici.
         price = data.long("price"),
         advance = data.long("advance"),
         payments = paymentsFromList(data["payments"]),
@@ -155,9 +154,6 @@ internal object Mappers {
         "name" to g.name,
         "payerClientId" to g.payerClientId,
         "deliveryDate" to g.deliveryDate?.toString(),
-        "price" to g.price,
-        "advance" to g.advance,
-        "payments" to paymentsToList(g.payments),
         "confirmed" to g.confirmed,
         "createdAt" to g.createdAt,
     )
@@ -173,6 +169,39 @@ internal object Mappers {
         confirmed = data["confirmed"] as? Boolean ?: false,
         createdAt = data.long("createdAt"),
     )
+
+    /** Montants d'une commande ou d'un groupe ([kind] : « order » ou « group »). */
+    fun financeToMap(kind: String, price: Long, advance: Long, payments: List<Payment>): Map<String, Any?> = mapOf(
+        "kind" to kind,
+        "price" to price,
+        "advance" to advance,
+        "payments" to paymentsToList(payments),
+    )
+
+    fun financeFromMap(data: Map<String, Any?>) = Finance(
+        price = data.long("price"),
+        advance = data.long("advance"),
+        payments = paymentsFromList(data["payments"]),
+    )
+
+    /** Vrai si le document porte encore des montants (enregistré avant la séparation). */
+    fun hasLegacyFinance(data: Map<String, Any?>): Boolean =
+        data.containsKey("price") || data.containsKey("advance") || data.containsKey("payments")
+
+    fun staffToMap(memberId: String, name: String, permissions: Permissions): Map<String, Any?> = mapOf(
+        "memberId" to memberId,
+        "name" to name,
+        "active" to true,
+        "permissions" to mapOf(
+            "clients" to permissions.clients,
+            "measure" to permissions.measure,
+            "orders" to permissions.orders,
+            "tasks" to permissions.tasks,
+            "finances" to permissions.finances,
+        ),
+    )
+
+    fun permissionsFromMap(data: Map<String, Any?>): Permissions = Permissions.fromMap(data)
 
     fun memberToMap(m: TeamMember): Map<String, Any?> = mapOf(
         "name" to m.name,

@@ -15,7 +15,8 @@ class PaymentsTest {
         assertEquals(65_000, order.paid)
         assertEquals(20_000, order.remainingToPay)
 
-        val back = Mappers.orderFromMap("o", Mappers.orderToMap(order))
+        val finance = Mappers.financeFromMap(Mappers.financeToMap("order", order.price, order.advance, order.payments))
+        val back = Mappers.orderFromMap("o", Mappers.orderToMap(order)).withFinance(finance)
         assertEquals(order.payments, back.payments)
         assertEquals(20_000, back.remainingToPay)
 
@@ -29,7 +30,8 @@ class PaymentsTest {
             id = "g", name = "Mariage", price = 150_000, advance = 70_000,
             payments = listOf(Payment("p", 30_000, LocalDate(2026, 12, 20))), createdAt = 1,
         )
-        val back = Mappers.groupFromMap("g", Mappers.groupToMap(group))
+        val finance = Mappers.financeFromMap(Mappers.financeToMap("group", group.price, group.advance, group.payments))
+        val back = Mappers.groupFromMap("g", Mappers.groupToMap(group)).withFinance(finance)
         assertEquals(50_000, back.remainingToPay)
     }
 }

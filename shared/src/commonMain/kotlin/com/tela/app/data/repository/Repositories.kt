@@ -1,6 +1,17 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.tela.app.data.repository
 
 import com.tela.app.data.Client
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
+import com.tela.app.data.withFinance
+import com.tela.app.data.Session
+import com.tela.app.data.Permissions
+import com.tela.app.data.Finance
+import com.tela.app.data.Access
 import com.tela.app.data.DefaultCatalog
 import com.tela.app.data.Mappers
 import com.tela.app.data.MeasurementDefinition
@@ -36,6 +47,38 @@ object Ids {
     fun now(): Long = Clock.System.now().toEpochMilliseconds()
 }
 
+/**
+ * Écritures d'une commande ou d'un groupe : le document lui-même, et ses montants à part
+ * (« finances ») si la personne connectée y a droit. Sans ce droit, les montants ne sont ni lus
+ * ni réécrits : une personne de l'équipe ne peut pas les effacer en changeant un statut.
+ */
+object OrderWrites {
+    fun order(o: Order): List<Write> = buildList {
+        add(Write.Set(Collections.ORDERS, o.id, Mappers.orderToMap(o)))
+        if (Session.finances) add(Write.Set(Collections.FINANCES, o.id, Mappers.financeToMap("order", o.price, o.advance, o.payments)))
+    }
+
+    fun group(g: OrderGroup): List<Write> = buildList {
+        add(Write.Set(Collections.GROUPS, g.id, Mappers.groupToMap(g)))
+        if (Session.finances) add(Write.Set(Collections.FINANCES, g.id, Mappers.financeToMap("group", g.price, g.advance, g.payments)))
+    }
+}
+
+/** Vrai tant que la personne connectée peut voir les montants (suit les changements de droits). */
+private fun DocumentStore.financesAllowed(): Flow<Boolean> =
+    access.map { it !is Access.Staff || it.permissions.finances }.distinctUntilChanged()
+
+/** Montants des commandes et des groupes, par identifiant ; vide sans le droit « finances ». */
+private fun DocumentStore.observeFinances(): Flow<Map<String, Finance>> = financesAllowed().flatMapLatest { allowed ->
+    if (!allowed) flowOf(emptyMap())
+    else observeCollection(Collections.FINANCES).map { docs -> docs.associate { it.id to Mappers.financeFromMap(it.data) } }
+}
+
+private fun DocumentStore.observeFinance(id: String): Flow<Finance?> = financesAllowed().flatMapLatest { allowed ->
+    if (!allowed) flowOf(null)
+    else observeDocument(Collections.FINANCES, id).map { it?.let { d -> Mappers.financeFromMap(d.data) } }
+}
+
 class WorkshopRepository(private val store: DocumentStore) {
     fun observeWorkshop(): Flow<Workshop?> = store.observeRoot().map { it?.let(Mappers::workshopFromMap) }
 
@@ -47,6 +90,8 @@ class WorkshopRepository(private val store: DocumentStore) {
      * existe déjà, sauf pour compléter un nom resté vide.
      */
     suspend fun ensureWorkshop(ownerName: String, phoneNumber: String) {
+        // Une personne de l'équipe travaille dans l'atelier de son patron : rien à créer.
+        if (store.access.first { it != Access.Unknown } !is Access.Owner) return
         val existing = store.getRoot()?.let(Mappers::workshopFromMap)
         if (existing != null) {
             if (existing.ownerName.isBlank() && ownerName.isNotBlank()) {
@@ -164,10 +209,11 @@ class OrderRepository(private val store: DocumentStore) {
     fun observeOrdersForGroup(groupId: String): Flow<List<Order>> = observe(Filter("groupId", groupId))
 
     fun observeOrder(id: String): Flow<Order?> =
-        store.observeDocument(Collections.ORDERS, id).map { it?.let { d -> Mappers.orderFromMap(d.id, d.data) } }
+        combine(store.observeDocument(Collections.ORDERS, id), store.observeFinance(id)) { doc, finance ->
+            doc?.let { d -> Mappers.orderFromMap(d.id, d.data).withFinance(finance) }
+        }
 
-    fun saveOrder(order: Order) =
-        store.write(listOf(Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order))))
+    fun saveOrder(order: Order) = store.write(OrderWrites.order(order))
 
     /**
      * Enregistre la commande et, si demandé, reporte ses mesures ajustées sur la fiche client
@@ -175,40 +221,38 @@ class OrderRepository(private val store: DocumentStore) {
      * sont faites ensemble.
      */
     fun saveOrderUpdatingClient(order: Order, client: Client) = store.write(
-        listOf(
-            Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order)),
-            Write.Set(Collections.CLIENTS, client.id, Mappers.clientToMap(client)),
-        )
+        OrderWrites.order(order) + Write.Set(Collections.CLIENTS, client.id, Mappers.clientToMap(client))
     )
 
     fun deleteOrder(id: String) = store.write(listOf(Write.Delete(Collections.ORDERS, id)))
 
     private fun observe(filter: Filter?): Flow<List<Order>> =
-        store.observeCollection(Collections.ORDERS, filter).map { docs ->
-            docs.map { Mappers.orderFromMap(it.id, it.data) }
+        combine(store.observeCollection(Collections.ORDERS, filter), store.observeFinances()) { docs, finances ->
+            docs.map { Mappers.orderFromMap(it.id, it.data).withFinance(finances[it.id]) }
                 .sortedWith(compareBy<Order>({ it.deliveryDate == null }, { it.deliveryDate }, { it.createdAt }))
         }
 }
 
 class GroupRepository(private val store: DocumentStore) {
     fun observeGroups(): Flow<List<OrderGroup>> =
-        store.observeCollection(Collections.GROUPS).map { docs ->
-            docs.map { Mappers.groupFromMap(it.id, it.data) }.sortedByDescending { it.createdAt }
+        combine(store.observeCollection(Collections.GROUPS), store.observeFinances()) { docs, finances ->
+            docs.map { Mappers.groupFromMap(it.id, it.data).withFinance(finances[it.id]) }.sortedByDescending { it.createdAt }
         }
 
     fun observeGroup(id: String): Flow<OrderGroup?> =
-        store.observeDocument(Collections.GROUPS, id).map { it?.let { d -> Mappers.groupFromMap(d.id, d.data) } }
+        combine(store.observeDocument(Collections.GROUPS, id), store.observeFinance(id)) { doc, finance ->
+            doc?.let { d -> Mappers.groupFromMap(d.id, d.data).withFinance(finance) }
+        }
 
-    fun saveGroup(group: OrderGroup) =
-        store.write(listOf(Write.Set(Collections.GROUPS, group.id, Mappers.groupToMap(group))))
+    fun saveGroup(group: OrderGroup) = store.write(OrderWrites.group(group))
 
     fun deleteGroup(id: String) = store.write(listOf(Write.Delete(Collections.GROUPS, id)))
 
     /** Change la date de livraison du groupe et de tous ses membres, en une écriture. */
     fun setDelivery(group: OrderGroup, members: List<Order>, date: LocalDate?) = store.write(
         buildList {
-            add(Write.Set(Collections.GROUPS, group.id, Mappers.groupToMap(group.copy(deliveryDate = date))))
-            members.forEach { add(Write.Set(Collections.ORDERS, it.id, Mappers.orderToMap(it.copy(deliveryDate = date)))) }
+            addAll(OrderWrites.group(group.copy(deliveryDate = date)))
+            members.forEach { addAll(OrderWrites.order(it.copy(deliveryDate = date))) }
         }
     )
 }
@@ -240,12 +284,26 @@ class TaskRepository(private val store: DocumentStore) {
 
     fun observeAllTasks(): Flow<List<Task>> = observe(null)
 
-    /** Tâches triées par échéance (sans échéance en dernier), puis par création. */
+    /**
+     * Tâches triées par échéance (sans échéance en dernier), puis par création. Une personne de
+     * l'équipe ne lit que ses propres tâches : la lecture passe alors par son identifiant (seule
+     * lecture permise par les règles), le reste du filtre se fait ici.
+     */
     private fun observe(filter: Filter?): Flow<List<Task>> =
-        store.observeCollection(Collections.TASKS, filter).map { docs ->
-            docs.map { Mappers.taskFromMap(it.id, it.data) }
-                .sortedWith(compareBy<Task>({ it.dueDate == null }, { it.dueDate }, { it.createdAt }))
+        store.access.map { (it as? Access.Staff)?.memberId }.distinctUntilChanged().flatMapLatest { me ->
+            val query = if (me != null) Filter("assigneeId", me) else filter
+            store.observeCollection(Collections.TASKS, query).map { docs ->
+                docs.map { Mappers.taskFromMap(it.id, it.data) }
+                    .filter { task -> me == null || filter == null || filter.matches(task) }
+                    .sortedWith(compareBy<Task>({ it.dueDate == null }, { it.dueDate }, { it.createdAt }))
+            }
         }
+
+    private fun Filter.matches(task: Task): Boolean = when (field) {
+        "orderId" -> task.orderId == value
+        "assigneeId" -> task.assigneeId == value
+        else -> true
+    }
 
     fun saveTask(task: Task) = store.write(listOf(Write.Set(Collections.TASKS, task.id, Mappers.taskToMap(task))))
 
@@ -260,6 +318,54 @@ class TaskRepository(private val store: DocumentStore) {
         tasks.filter { !it.archived }.map { Write.Set(Collections.TASKS, it.id, Mappers.taskToMap(it.copy(archived = true))) }
 
     fun write(writes: List<Write>) = store.write(writes)
+}
+
+/** Accès de l'équipe à l'app (fiche d'une personne, côté patron). */
+class AccessRepository(private val store: DocumentStore) {
+    /** Droits accordés à ce numéro, ou null si la personne n'a pas accès à l'app. */
+    fun observe(phoneNumber: String): Flow<Permissions?> =
+        store.observeDocument(Collections.STAFF, phoneNumber).map { it?.let { d -> Mappers.permissionsFromMap(d.data) } }
+
+    suspend fun phoneAvailable(phoneNumber: String): Boolean = store.phoneAvailable(phoneNumber)
+
+    /** Ouvre (ou met à jour) l'accès de [member] avec ces droits. */
+    fun grant(member: TeamMember, permissions: Permissions) {
+        val workshopId = (Session.access as? Access.Owner)?.workshopId ?: return
+        store.write(
+            listOf(
+                Write.Set(Collections.STAFF, member.phoneNumber, Mappers.staffToMap(member.id, member.name, permissions)),
+                Write.SetGlobal(Collections.STAFF_INDEX, member.phoneNumber, mapOf("workshopId" to workshopId)),
+            )
+        )
+    }
+
+    /** Retire l'accès lié à ce numéro. */
+    fun revoke(phoneNumber: String) = store.write(
+        listOf(Write.Delete(Collections.STAFF, phoneNumber), Write.DeleteGlobal(Collections.STAFF_INDEX, phoneNumber))
+    )
+}
+
+/**
+ * Déplace une fois pour toutes les montants des commandes et des groupes enregistrés avant la
+ * séparation des finances (lancé à l'ouverture de l'app du patron ; sans effet ensuite).
+ */
+class FinanceMigration(private val store: DocumentStore) {
+    suspend fun run() {
+        if (store.access.first { it != Access.Unknown } !is Access.Owner) return
+        val writes = mutableListOf<Write>()
+        store.observeCollection(Collections.ORDERS).first().filter { Mappers.hasLegacyFinance(it.data) }.forEach { doc ->
+            val order = Mappers.orderFromMap(doc.id, doc.data)
+            writes += Write.Set(Collections.FINANCES, order.id, Mappers.financeToMap("order", order.price, order.advance, order.payments))
+            writes += Write.Set(Collections.ORDERS, order.id, Mappers.orderToMap(order))
+        }
+        store.observeCollection(Collections.GROUPS).first().filter { Mappers.hasLegacyFinance(it.data) }.forEach { doc ->
+            val group = Mappers.groupFromMap(doc.id, doc.data)
+            writes += Write.Set(Collections.FINANCES, group.id, Mappers.financeToMap("group", group.price, group.advance, group.payments))
+            writes += Write.Set(Collections.GROUPS, group.id, Mappers.groupToMap(group))
+        }
+        // Lots de 400 écritures au plus (Firestore en accepte 500 par lot).
+        writes.chunked(400).forEach(store::write)
+    }
 }
 
 class ApprenticeshipRepository(private val store: DocumentStore) {

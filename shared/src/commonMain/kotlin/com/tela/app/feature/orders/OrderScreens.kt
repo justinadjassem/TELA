@@ -52,6 +52,7 @@ import com.tela.app.resources.collect_paid_all
 import com.tela.app.resources.tasks_title
 import com.tela.app.resources.tasks_add
 import com.tela.app.resources.tasks_none
+import com.tela.app.resources.tasks_none_staff
 import com.tela.app.resources.tasks_show_archived
 import com.tela.app.resources.tasks_hide_archived
 import com.tela.app.resources.tasks_nobody
@@ -122,6 +123,8 @@ import com.tela.app.ui.LinkButton
 import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.Dot
 import com.tela.app.ui.FilledIconButton
+import com.tela.app.data.Access
+import com.tela.app.data.Session
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.PageScaffold
 import com.tela.app.ui.PrimaryButton
@@ -165,7 +168,7 @@ fun OrdersScreen(
                 )
                 BasicText(stringResource(Res.string.tab_orders), style = type.title30.copy(color = colors.textPrimary))
             }
-            FilledIconButton(TelaIcons.Plus, stringResource(Res.string.order_header), onNewOrder)
+            if (Session.permissions.orders) FilledIconButton(TelaIcons.Plus, stringResource(Res.string.order_header), onNewOrder)
         }
         val groups = state.groups ?: return
         if (groups.isEmpty()) {
@@ -270,7 +273,8 @@ fun OrderDetailScreen(
             title = order.title,
             onBack = onBack,
             headerTitle = stringResource(Res.string.order_detail_header),
-            bottomAction = if (next != null) {
+            // Avancer le statut : droit sur les commandes.
+            bottomAction = if (next != null && Session.permissions.orders) {
                 { PrimaryButton(stringResource(Res.string.order_detail_next, stringResource(next.label())), viewModel::advance) }
             } else {
                 { BasicText(stringResource(Res.string.order_detail_delivered), style = type.body15Medium.copy(color = colors.textSecondary)) }
@@ -285,7 +289,8 @@ fun OrderDetailScreen(
                 BasicText(order.title, style = type.title30.copy(color = colors.textPrimary))
             },
         ) {
-            StatusBar(order.status, viewModel::setStatus)
+            // Le statut ne change qu'avec le droit sur les commandes.
+            StatusBar(order.status, viewModel::setStatus, enabled = Session.permissions.orders)
             Spacer(Modifier.height(16.dp))
             order.fittingDate?.let {
                 DetailRow(
@@ -354,7 +359,7 @@ fun OrderDetailScreen(
                         style = type.body15.copy(color = colors.textSecondary),
                     )
                 }
-                MeasurementGrid(fields.filter { it.id in order.measurements || state.template?.measurementIds?.contains(it.id) == true }, order.measurements, onEdit = onEditMeasurements)
+                MeasurementGrid(fields.filter { it.id in order.measurements || state.template?.measurementIds?.contains(it.id) == true }, order.measurements, onEdit = if (Session.permissions.measure) onEditMeasurements else null)
                 Spacer(Modifier.height(10.dp))
                 val taken = Instant.fromEpochMilliseconds(order.createdAt).toLocalDateTime(TimeZone.currentSystemDefault()).date
                 BasicText(stringResource(Res.string.order_detail_units, unitWord(), Format.shortDate(taken)), style = type.label13.copy(color = colors.textSecondary))
@@ -379,7 +384,7 @@ fun OrderDetailScreen(
 
 /** Barre de statut en 5 étapes : passées en noir, en cours en orange, à venir en gris. */
 @Composable
-private fun StatusBar(current: OrderStatus, onSelect: (OrderStatus) -> Unit) {
+private fun StatusBar(current: OrderStatus, onSelect: (OrderStatus) -> Unit, enabled: Boolean = true) {
     val colors = TelaTheme.colors
     val type = TelaTheme.typography
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -389,7 +394,7 @@ private fun StatusBar(current: OrderStatus, onSelect: (OrderStatus) -> Unit) {
             Column(
                 Modifier
                     .weight(1f)
-                    .clickable(role = Role.RadioButton) { onSelect(status) }
+                    .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(status) }
                     .semantics { selected = isCurrent },
             ) {
                 Box(
@@ -515,30 +520,38 @@ private fun TasksSection(state: OrderDetailState, viewModel: OrderDetailViewMode
     if (state.tasksCollapsed) return
     val tasks = state.visibleTasks
     if (tasks.isEmpty() && !state.showArchived) {
-        BasicText(stringResource(Res.string.tasks_none), modifier = Modifier.padding(vertical = 12.dp), style = type.body15.copy(color = colors.textSecondary))
+        BasicText(stringResource(if (Session.isOwner) Res.string.tasks_none else Res.string.tasks_none_staff), modifier = Modifier.padding(vertical = 12.dp), style = type.body15.copy(color = colors.textSecondary))
     }
+    // L'équipe ne voit que ses tâches : elle les fait avancer, le patron seul les modifie.
+    val owner = Session.isOwner
+    val canAdvance = owner || Session.permissions.tasks
     tasks.forEach { task ->
-        Column(Modifier.fillMaxWidth().clickable { viewModel.openTask(task) }) {
+        Column(Modifier.fillMaxWidth().clickable(enabled = owner) { viewModel.openTask(task) }) {
             Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText(task.title, style = type.body15Medium.copy(color = colors.textPrimary))
                     val due = task.dueDate
                     val detail = buildList {
-                        add(state.member(task.assigneeId)?.name ?: stringResource(Res.string.tasks_nobody))
+                        val me = Session.access as? Access.Staff
+                        add(
+                            state.member(task.assigneeId)?.name
+                                ?: me?.name?.takeIf { task.assigneeId == me.memberId }
+                                ?: stringResource(Res.string.tasks_nobody)
+                        )
                         if (due != null) add(stringResource(Res.string.tasks_due, Format.shortDayDate(due)))
                         if (due != null && due < state.today && !task.status.closed) add(stringResource(Res.string.tasks_late))
                     }.joinToString(" · ")
                     BasicText(detail, style = type.label13.copy(color = colors.textSecondary))
                 }
                 // Toucher le statut fait avancer la tâche.
-                TaskStatusLabel(task.status, onClick = task.status.next?.let { { viewModel.advanceTask(task) } })
+                TaskStatusLabel(task.status, onClick = task.status.next?.takeIf { canAdvance }?.let { { viewModel.advanceTask(task) } })
             }
             Hairline()
         }
     }
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Row(
+        if (owner) Row(
             Modifier.height(44.dp).clip(CircleShape).background(colors.neutral)
                 .clickable(role = Role.Button, onClick = viewModel::newTask).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -546,7 +559,7 @@ private fun TasksSection(state: OrderDetailState, viewModel: OrderDetailViewMode
         ) {
             TelaIcon(TelaIcons.Plus, colors.textPrimary)
             BasicText(stringResource(Res.string.tasks_add), style = type.body15Medium.copy(color = colors.textPrimary))
-        }
+        } else Spacer(Modifier.size(1.dp))
         if (state.archivedCount > 0) {
             LinkButton(
                 if (state.showArchived) stringResource(Res.string.tasks_hide_archived)

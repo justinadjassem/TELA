@@ -114,7 +114,9 @@ fun TemplatesScreen(
                 modifier = Modifier.weight(1f),
                 style = type.title30.copy(color = colors.textPrimary),
             )
-            FilledIconButton(TelaIcons.Plus, stringResource(Res.string.templates_add), onAdd)
+            // Les gabarits se consultent par l'équipe, seul le patron les modifie.
+            val owner = com.tela.app.data.Session.isOwner
+            if (owner) FilledIconButton(TelaIcons.Plus, stringResource(Res.string.templates_add), onAdd)
         }
         if (state.catalogSize > 0) {
             BasicText(
@@ -137,7 +139,7 @@ fun TemplatesScreen(
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = tabBarClearance()),
         ) {
             items(rows, key = { it.template.id }) { row ->
-                Column(Modifier.fillMaxWidth().clickable { onOpen(row.template.id) }) {
+                Column(Modifier.fillMaxWidth().clickable(enabled = com.tela.app.data.Session.isOwner) { onOpen(row.template.id) }) {
                     Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             BasicText(row.template.name, style = type.body17Medium.copy(color = colors.textPrimary))

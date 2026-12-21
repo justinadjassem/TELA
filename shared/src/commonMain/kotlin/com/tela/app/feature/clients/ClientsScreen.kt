@@ -55,7 +55,7 @@ fun ClientsScreen(
                 modifier = Modifier.weight(1f),
                 style = TelaTheme.typography.title30.copy(color = colors.textPrimary),
             )
-            FilledIconButton(TelaIcons.Plus, stringResource(Res.string.clients_add), onAddClient)
+            if (com.tela.app.data.Session.permissions.orders) FilledIconButton(TelaIcons.Plus, stringResource(Res.string.clients_add), onAddClient)
         }
         val list = rows
         when {

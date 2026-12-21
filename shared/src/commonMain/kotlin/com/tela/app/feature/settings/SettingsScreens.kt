@@ -31,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tela.app.auth.PhoneRules
 import com.tela.app.data.Format
 import com.tela.app.data.MeasureUnit
+import com.tela.app.data.Access
+import com.tela.app.data.Session
 import com.tela.app.data.PadIncrements
 import com.tela.app.data.store.SyncStatus
 import com.tela.app.feature.order.CheckCircle
@@ -40,6 +42,8 @@ import com.tela.app.resources.action_cancel
 import com.tela.app.resources.action_save
 import com.tela.app.resources.action_sign_out
 import com.tela.app.resources.profile_name
+import com.tela.app.resources.revoked_body
+import com.tela.app.resources.revoked_title
 import com.tela.app.resources.profile_phone
 import com.tela.app.resources.profile_phone_note
 import com.tela.app.resources.profile_title
@@ -51,6 +55,7 @@ import com.tela.app.resources.settings_name_missing
 import com.tela.app.resources.settings_offline_note
 import com.tela.app.resources.settings_sync
 import com.tela.app.resources.settings_team
+import com.tela.app.resources.settings_staff_of
 import com.tela.app.resources.settings_unit
 import com.tela.app.resources.settings_unit_cm
 import com.tela.app.resources.settings_unit_hint
@@ -114,34 +119,44 @@ fun SettingsScreen(
             BasicText(stringResource(Res.string.tab_settings), style = type.title30.copy(color = colors.textPrimary))
             Spacer(Modifier.height(20.dp))
 
-            // Profil
+            // Profil : le patron le modifie ; une personne de l'équipe voit son nom et son atelier.
             val workshop = state.workshop
+            val staff = Session.access as? Access.Staff
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = onProfile).padding(vertical = 14.dp),
+                Modifier.fillMaxWidth().clickable(enabled = staff == null, onClick = onProfile).padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    val name = workshop?.ownerName?.takeIf { it.isNotBlank() }
+                    val name = (staff?.name ?: workshop?.ownerName)?.takeIf { it.isNotBlank() }
                     BasicText(
                         name ?: stringResource(Res.string.settings_name_missing),
                         style = type.input24.copy(color = if (name != null) colors.textPrimary else colors.textTertiary),
                     )
-                    val phone = workshop?.phoneNumber.orEmpty()
-                    if (phone.isNotEmpty()) {
-                        BasicText(PhoneRules.display(phone), style = type.body15.copy(color = colors.textSecondary))
+                    if (staff != null) {
+                        BasicText(
+                            stringResource(Res.string.settings_staff_of, workshop?.ownerName.orEmpty()),
+                            style = type.body15.copy(color = colors.textSecondary),
+                        )
+                    } else {
+                        val phone = workshop?.phoneNumber.orEmpty()
+                        if (phone.isNotEmpty()) {
+                            BasicText(PhoneRules.display(phone), style = type.body15.copy(color = colors.textSecondary))
+                        }
                     }
                 }
-                TelaIcon(TelaIcons.ChevronRight, colors.textTertiary)
+                if (staff == null) TelaIcon(TelaIcons.ChevronRight, colors.textTertiary)
             }
             Hairline()
-            SettingRow(stringResource(Res.string.settings_team), onClick = onTeam)
+            if (staff == null) SettingRow(stringResource(Res.string.settings_team), onClick = onTeam)
 
             // Mesures
             SectionLabel(stringResource(Res.string.settings_measures))
             val unit = workshop?.unit ?: MeasureUnit.Centimeter
-            SettingRow(stringResource(Res.string.settings_unit), value = unit.label(), onClick = viewModel::openUnit)
+            // Unité et incréments valent pour tout l'atelier : réglés par le patron.
+            val owner = staff == null
+            SettingRow(stringResource(Res.string.settings_unit), value = unit.label(), onClick = if (owner) viewModel::openUnit else null)
             val increments = workshop?.padIncrements ?: PadIncrements.defaultFor(unit)
-            SettingRow(stringResource(Res.string.settings_increments), value = increments.label(), onClick = viewModel::openIncrements)
+            SettingRow(stringResource(Res.string.settings_increments), value = increments.label(), onClick = if (owner) viewModel::openIncrements else null)
 
             // Synchronisation
             SectionLabel(stringResource(Res.string.settings_sync))
@@ -341,5 +356,23 @@ fun ProfileScreen(viewModel: ProfileViewModel, onDone: () -> Unit, onBack: () ->
             Spacer(Modifier.height(8.dp))
             BasicText(stringResource(Res.string.profile_phone_note), style = type.body15.copy(color = colors.textSecondary))
         }
+    }
+}
+
+// ---------------------------------------------------------------- Accès retiré
+
+@Composable
+fun RevokedScreen(onSignOut: () -> Unit) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    Column(
+        Modifier.fillMaxSize().background(colors.surface).statusBarsPadding().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BasicText(stringResource(Res.string.revoked_title), style = type.title30.copy(color = colors.textPrimary))
+        Spacer(Modifier.height(12.dp))
+        BasicText(stringResource(Res.string.revoked_body), style = type.body15.copy(color = colors.textSecondary))
+        Spacer(Modifier.height(24.dp))
+        PrimaryButton(stringResource(Res.string.action_sign_out), onSignOut)
     }
 }

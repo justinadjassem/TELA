@@ -1,15 +1,94 @@
 rules_version = '2';
 
-// Chaque atelier ne lit et n'écrit que ses propres données, rangées sous workshops/{uid}.
+// Chaque atelier est rangé sous workshops/{uid du patron}. Le patron y fait tout.
+// Une personne de l'équipe se connecte avec son numéro : workshops/{atelier}/staff/{numéro} dit
+// qu'elle a accès et avec quels droits (cochés par le patron). Les montants (prix, avance,
+// versements) sont dans « finances », lisibles seulement avec le droit « finances ».
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /workshops/{workshopId} {
-      allow read, write: if request.auth != null && request.auth.uid == workshopId;
+    function signedIn() { return request.auth != null; }
+    function phone() { return request.auth.token.get('phone_number', ''); }
+    function isOwner(wid) { return signedIn() && request.auth.uid == wid; }
+    function staffPath(wid) { return /databases/$(database)/documents/workshops/$(wid)/staff/$(phone()); }
+    function isStaff(wid) {
+      return signedIn() && phone() != '' && exists(staffPath(wid)) && get(staffPath(wid)).data.active == true;
+    }
+    function can(wid, right) { return isStaff(wid) && get(staffPath(wid)).data.permissions[right] == true; }
+    function staffMemberId(wid) { return get(staffPath(wid)).data.memberId; }
+    function seesClients(wid) { return can(wid, 'clients') || can(wid, 'measure') || can(wid, 'orders'); }
 
-      match /{collection}/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == workshopId
-          && collection in ['measurements', 'templates', 'clients', 'orders', 'groups', 'measurementVersions', 'team', 'tasks',
-                         'apprenticeships', 'salaryPayments', 'roles'];
+    // Numéro de l'équipe → atelier de rattachement. Un numéro n'appartient qu'à un atelier.
+    match /staffIndex/{number} {
+      allow read: if signedIn() && (phone() == number || resource == null || resource.data.workshopId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.workshopId == request.auth.uid;
+      allow update: if signedIn() && resource.data.workshopId == request.auth.uid
+        && request.resource.data.workshopId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.workshopId == request.auth.uid;
+    }
+
+    match /workshops/{wid} {
+      allow read: if isOwner(wid) || isStaff(wid);
+      allow write: if isOwner(wid);
+
+      // Accès de l'équipe : géré par le patron ; chacun peut lire le sien.
+      match /staff/{number} {
+        allow read: if isOwner(wid) || (signedIn() && phone() == number);
+        allow write: if isOwner(wid);
+      }
+
+      match /finances/{id} {
+        allow read, write: if isOwner(wid) || can(wid, 'finances');
+      }
+
+      match /clients/{id} {
+        allow read: if isOwner(wid) || seesClients(wid);
+        allow write: if isOwner(wid) || can(wid, 'measure') || can(wid, 'orders');
+      }
+
+      match /measurementVersions/{id} {
+        allow read: if isOwner(wid) || seesClients(wid);
+        allow write: if isOwner(wid) || can(wid, 'measure') || can(wid, 'orders');
+      }
+
+      match /orders/{id} {
+        allow read: if isOwner(wid) || isStaff(wid);
+        allow write: if isOwner(wid) || can(wid, 'orders') || can(wid, 'measure');
+      }
+
+      match /groups/{id} {
+        allow read: if isOwner(wid) || isStaff(wid);
+        allow write: if isOwner(wid) || can(wid, 'orders');
+      }
+
+      // Catalogue des mesures et gabarits : lus par l'équipe, modifiés par le patron.
+      match /measurements/{id} {
+        allow read: if isOwner(wid) || isStaff(wid);
+        allow write: if isOwner(wid);
+      }
+
+      match /templates/{id} {
+        allow read: if isOwner(wid) || isStaff(wid);
+        allow write: if isOwner(wid);
+      }
+
+      // Tâches : chacun ne voit que les siennes, et ne change que leur avancement.
+      match /tasks/{id} {
+        allow read: if isOwner(wid) || (isStaff(wid) && resource.data.assigneeId == staffMemberId(wid));
+        allow create, delete: if isOwner(wid);
+        allow update: if isOwner(wid) || ((can(wid, 'tasks') || can(wid, 'orders'))
+          && resource.data.assigneeId == staffMemberId(wid)
+          && request.resource.data.assigneeId == staffMemberId(wid));
+      }
+
+      // Sa propre fiche dans l'équipe (nom) ; le reste de l'équipe est réservé au patron.
+      match /team/{id} {
+        allow read: if isOwner(wid) || (isStaff(wid) && id == staffMemberId(wid));
+        allow write: if isOwner(wid);
+      }
+
+      // Apprentissage, salaires et rôles : réservés au patron.
+      match /{collection}/{id} {
+        allow read, write: if isOwner(wid) && collection in ['apprenticeships', 'salaryPayments', 'roles'];
       }
     }
   }

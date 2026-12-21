@@ -81,6 +81,7 @@ import com.tela.app.resources.order_client_search
 import com.tela.app.resources.order_header
 import com.tela.app.resources.order_next
 import com.tela.app.theme.TelaTheme
+import com.tela.app.data.Session
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.ChoiceChip
 import com.tela.app.ui.DateWheel
@@ -246,7 +247,8 @@ fun GroupScreen(
             onBack = onBack,
             headerTitle = stringResource(Res.string.order_header),
             breadcrumb = groupCrumb(Res.string.group_step_members, 3),
-            bottomAction = {
+            // Ajouter des membres : droit sur les commandes ; prix du groupe : droit « finances ».
+            bottomAction = if (!Session.permissions.orders) null else { {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         Modifier.height(48.dp).clip(CircleShape).background(colors.neutral)
@@ -257,9 +259,9 @@ fun GroupScreen(
                         TelaIcon(TelaIcons.Plus, colors.textPrimary)
                         BasicText(stringResource(Res.string.group_add_member), style = type.body15Medium.copy(color = colors.textPrimary))
                     }
-                    PrimaryButton(stringResource(if (group.confirmed) Res.string.group_payment else Res.string.group_validate), onValidate)
+                    if (Session.finances) PrimaryButton(stringResource(if (group.confirmed) Res.string.group_payment else Res.string.group_validate), onValidate)
                 }
-            },
+            } },
         ) {
             // « Thomas Lassey paie · livraison jeu. 22 oct. » : la date se choisit en touchant la ligne.
             val parts = buildList {
@@ -268,7 +270,7 @@ fun GroupScreen(
                     group.deliveryDate?.let { stringResource(Res.string.group_delivery, Format.shortDayDate(it)) }
                         ?: stringResource(Res.string.group_delivery_none)
                 )
-                if (group.confirmed) add(stringResource(Res.string.group_paid_summary, Format.amount(group.price), Format.amount(group.remainingToPay)))
+                if (group.confirmed && Session.finances) add(stringResource(Res.string.group_paid_summary, Format.amount(group.price), Format.amount(group.remainingToPay)))
             }
             BasicText(
                 parts.joinToString(" · "),

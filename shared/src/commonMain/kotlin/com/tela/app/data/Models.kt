@@ -280,6 +280,13 @@ data class ApprenticeDocument(
     val photo: String? = null,
 )
 
+/** Montants d'une commande ou d'un groupe, rangés à part pour être cachés à l'équipe. */
+data class Finance(val price: Long = 0, val advance: Long = 0, val payments: List<Payment> = emptyList())
+
+fun Order.withFinance(f: Finance?): Order = if (f == null) this else copy(price = f.price, advance = f.advance, payments = f.payments)
+
+fun OrderGroup.withFinance(f: Finance?): OrderGroup = if (f == null) this else copy(price = f.price, advance = f.advance, payments = f.payments)
+
 /** Versement : reste d'une commande encaissé, frais d'un apprenti (acompte puis suivants)… */
 data class Payment(val id: String, val amount: Long, val paidOn: LocalDate, val note: String = "")
 

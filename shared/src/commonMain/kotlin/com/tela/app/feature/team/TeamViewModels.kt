@@ -1,7 +1,15 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.tela.app.feature.team
 
 import com.tela.app.data.Seniority
 import com.tela.app.data.Promotions
+import com.tela.app.data.Permissions
+import com.tela.app.data.repository.AccessRepository
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tela.app.auth.PhoneRules
@@ -196,6 +204,7 @@ class MemberViewModel(
     private val photos: PhotoStore,
     private val notifier: ReminderNotifier,
     private val roleRepository: RoleRepository,
+    private val accessRepository: AccessRepository,
 ) : ViewModel() {
     private data class Ui(val showDone: Boolean = false, val collapsed: Set<String> = emptySet(), val sheet: MemberSheet? = null)
 
@@ -234,6 +243,40 @@ class MemberViewModel(
         }
     }
 
+    // Accès à l'app
+
+    /** Droits de cette personne dans l'app, ou null si elle n'y a pas accès. */
+    val appAccess: StateFlow<Permissions?> = team.observeMember(memberId)
+        .map { it?.phoneNumber.orEmpty() }
+        .distinctUntilChanged()
+        .flatMapLatest { phone -> if (phone.isEmpty()) flowOf(null) else accessRepository.observe(phone) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Le numéro est déjà rattaché à un autre atelier. */
+    private val _phoneTaken = MutableStateFlow(false)
+    val phoneTaken: StateFlow<Boolean> = _phoneTaken
+
+    /** Ouvre l'accès : la personne se connecte avec son numéro ; rien n'est coché au départ. */
+    fun openAccess() {
+        val member = state.value.member ?: return
+        if (member.phoneNumber.isEmpty() || !member.active) return
+        viewModelScope.launch {
+            val available = accessRepository.phoneAvailable(member.phoneNumber)
+            _phoneTaken.value = !available
+            if (available) accessRepository.grant(member, Permissions())
+        }
+    }
+
+    fun toggleRight(change: (Permissions) -> Permissions) {
+        val member = state.value.member ?: return
+        val current = appAccess.value ?: return
+        accessRepository.grant(member, change(current))
+    }
+
+    fun closeAccess() {
+        state.value.member?.phoneNumber?.takeIf { it.isNotEmpty() }?.let(accessRepository::revoke)
+    }
+
     fun toggleDone() = ui.update { it.copy(showDone = !it.showDone) }
 
     fun toggleSection(key: String) = ui.update {
@@ -259,7 +302,13 @@ class MemberViewModel(
             ui.update { it.copy(sheet = MemberSheet.Edit(checked)) }
             return
         }
-        team.saveMember(checked.toMember(member, role))
+        val updated = checked.toMember(member, role)
+        team.saveMember(updated)
+        // L'accès suit la fiche : nouveau numéro ou nouveau nom.
+        appAccess.value?.let { rights ->
+            if (updated.phoneNumber != member.phoneNumber) accessRepository.revoke(member.phoneNumber)
+            if (updated.phoneNumber.isNotEmpty()) accessRepository.grant(updated, rights)
+        }
         closeSheet()
     }
 
@@ -270,6 +319,8 @@ class MemberViewModel(
         val member = state.value.member ?: return
         val reason = (ui.value.sheet as? MemberSheet.Retire)?.reason.orEmpty()
         team.retire(member, today(), reason)
+        // Retirer quelqu'un de l'équipe lui coupe aussi l'accès à l'app.
+        if (appAccess.value != null) accessRepository.revoke(member.phoneNumber)
         closeSheet()
     }
 

@@ -33,6 +33,9 @@ import com.tela.app.auth.PhoneRules
 import com.tela.app.data.Format
 import com.tela.app.data.Task
 import com.tela.app.data.MemberKind
+import androidx.compose.foundation.layout.width
+import com.tela.app.feature.order.SoftButton
+import com.tela.app.feature.order.CheckCircle
 import com.tela.app.data.Seniority
 import com.tela.app.data.Role
 import com.tela.app.data.TeamMember
@@ -65,6 +68,19 @@ import com.tela.app.resources.team_retire_reason_placeholder
 import com.tela.app.resources.team_retire_title
 import com.tela.app.resources.team_promotion_junior
 import com.tela.app.resources.team_promotion_senior
+import com.tela.app.resources.access_title
+import com.tela.app.resources.access_need_phone
+import com.tela.app.resources.access_closed
+import com.tela.app.resources.access_open
+import com.tela.app.resources.access_opened
+import com.tela.app.resources.access_close
+import com.tela.app.resources.access_phone_taken
+import com.tela.app.resources.right_clients
+import com.tela.app.resources.right_measure
+import com.tela.app.resources.right_orders
+import com.tela.app.resources.right_tasks
+import com.tela.app.resources.right_finances
+import com.tela.app.resources.right_finances_hint
 import com.tela.app.resources.team_role
 import com.tela.app.resources.team_role_placeholder
 import com.tela.app.resources.team_subtitle
@@ -280,6 +296,10 @@ fun MemberScreen(viewModel: MemberViewModel, onOpenOrder: (String) -> Unit, onEd
                 }
                 MemberKind.Other -> Unit
             }
+            if (member.active) {
+                AccessSection(member, collapsed = "access" in state.collapsed, viewModel)
+                Spacer(Modifier.height(24.dp))
+            }
             // « Ses tâches » : toutes commandes confondues, par échéance.
             CollapsibleHeader(stringResource(Res.string.team_tasks_open), "tasks" in state.collapsed, { viewModel.toggleSection("tasks") }) {
                 BasicText(state.openTasks.size.toString(), style = type.label13.copy(color = colors.textSecondary))
@@ -299,6 +319,56 @@ fun MemberScreen(viewModel: MemberViewModel, onOpenOrder: (String) -> Unit, onEd
             }
         }
         state.sheet?.let { sheet -> MemberSheets(sheet, member, state.roles, viewModel) }
+    }
+}
+
+/** Accès à l'app : ouvert par le patron, droit par droit. */
+@Composable
+private fun AccessSection(member: TeamMember, collapsed: Boolean, viewModel: MemberViewModel) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    val rights by viewModel.appAccess.collectAsStateWithLifecycle()
+    val taken by viewModel.phoneTaken.collectAsStateWithLifecycle()
+    CollapsibleHeader(stringResource(Res.string.access_title), collapsed, { viewModel.toggleSection("access") }) {}
+    if (collapsed) return
+    val phone = member.phoneNumber.takeIf { it.isNotEmpty() }?.let(PhoneRules::display)
+    val current = rights
+    when {
+        phone == null -> BasicText(stringResource(Res.string.access_need_phone), modifier = Modifier.padding(vertical = 10.dp), style = type.body15.copy(color = colors.textSecondary))
+        current == null -> {
+            BasicText(stringResource(Res.string.access_closed, phone), modifier = Modifier.padding(vertical = 10.dp), style = type.body15.copy(color = colors.textSecondary))
+            if (taken) BasicText(stringResource(Res.string.access_phone_taken), modifier = Modifier.padding(bottom = 10.dp), style = type.body15Medium.copy(color = colors.textAccent))
+            SoftButton(stringResource(Res.string.access_open), viewModel::openAccess)
+        }
+        else -> {
+            BasicText(stringResource(Res.string.access_opened, phone), modifier = Modifier.padding(vertical = 10.dp), style = type.body15.copy(color = colors.textSecondary))
+            RightRow(stringResource(Res.string.right_clients), current.clients) { viewModel.toggleRight { it.copy(clients = !it.clients) } }
+            RightRow(stringResource(Res.string.right_measure), current.measure) { viewModel.toggleRight { it.copy(measure = !it.measure) } }
+            RightRow(stringResource(Res.string.right_orders), current.orders) { viewModel.toggleRight { it.copy(orders = !it.orders) } }
+            RightRow(stringResource(Res.string.right_tasks), current.tasks) { viewModel.toggleRight { it.copy(tasks = !it.tasks) } }
+            RightRow(stringResource(Res.string.right_finances), current.finances, stringResource(Res.string.right_finances_hint)) {
+                viewModel.toggleRight { it.copy(finances = !it.finances) }
+            }
+            Spacer(Modifier.height(8.dp))
+            LinkButton(stringResource(Res.string.access_close), viewModel::closeAccess)
+        }
+    }
+}
+
+@Composable
+private fun RightRow(label: String, checked: Boolean, hint: String? = null, onToggle: () -> Unit) {
+    val colors = TelaTheme.colors
+    val type = TelaTheme.typography
+    Column(Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
+        Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(label, style = type.body15Medium.copy(color = colors.textPrimary))
+                if (hint != null) BasicText(hint, style = type.label13.copy(color = colors.textSecondary))
+            }
+            Spacer(Modifier.width(12.dp))
+            CheckCircle(checked)
+        }
+        Hairline()
     }
 }
 

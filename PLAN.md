@@ -7,33 +7,28 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Reprise : où on en est (mis à jour le 2026-12-20)
 
-**Dernière étape terminée :** les mesures en pouces (2026-12-20), après l'étape 10 (recherche, réglages et fiche Profil). Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
+**Dernière étape terminée :** l'étape 8d, accès de l'équipe à l'app (2026-12-21), après l'ancienneté des apprentis et les mesures en pouces (2026-12-20) et l'étape 10. Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
-**Prochaine étape : étape 8d, accès de l'équipe à l'app** (demandée le 2026-12-20, parcours à faire valider avant de coder). Ce qui est acquis :
-- un apprenti ou un collaborateur se connecte avec son propre numéro et rejoint l'atelier du patron ;
-- chaque droit est coché par le patron, personne par personne : voir les clients et les mesures, prendre des mesures, créer des commandes (sans prix ni avance), avancer ses tâches ; les finances (prix, avances, versements, reste à encaisser, salaires, frais d'apprentissage) restent cachées sauf autorisation ;
-- vraie protection des finances : montants rangés dans des documents séparés, interdits par les règles Firestore ; déplacement des données existantes et règles à republier ; un second numéro de test à créer dans la console Firebase ;
-- ancienneté des apprentis : **faite** (2026-12-20), voir « Décisions ».
-
-Ensuite : les reliquats ci-dessous, puis iOS (11) et le lancement (12).
+**Prochaine étape : les reliquats ci-dessous** (essais restants), puis iOS (11) et le lancement (12).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
 - 8b : annulation d'une tâche, archivage manuel, envoi WhatsApp (pas de WhatsApp sur l'émulateur). L'archivage automatique à la livraison est vérifié.
 - 8c : recrutement comme collaborateur et salaire du mois, photo d'un document, résultat d'examen, notification de salaire en fin de mois.
 - Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
 - Pouces : la prise de mesures d'une commande enregistrée en pouces jusqu'au bout, et la modification de la fiche d'un client en pouces (l'affichage et la saisie ont été vérifiés, sans enregistrer).
+- 8d : retrait d'un droit ou de l'accès pendant que la personne est connectée (effet en direct, écran « Accès retiré ») : il faut deux téléphones ; un collaborateur avec « Créer des commandes » et « Voir les finances » (commande sans étape Prix, encaissement) ; un numéro déjà rattaché à un autre atelier.
 - 10 : la déconnexion elle-même (seule la feuille de confirmation a été ouverte), la recherche en thème sombre, une écriture restée en attente d'une session précédente (app fermée hors connexion).
 
-**Règles Firestore :** la version de `firestore.rules` est publiée dans la console (collections jusqu'à `roles` comprise). Toute nouvelle collection impose de republier les règles avant d'essayer.
+**Règles Firestore :** la version de `firestore.rules` est publiée dans la console (2026-12-21 : accès de l'équipe, `finances`, `staff`, `staffIndex`). Les montants des commandes et des groupes sont dans `finances` (déplacement fait à l'ouverture de l'app du patron). Toute nouvelle collection impose de republier les règles avant d'essayer.
 
-**Données de test dans l'atelier (compte Google) :** clientes Ayélé Kodjo (commande « Kaftan en lainage vert » livrée et soldée : avance 40 000 F, versements 25 000 F et 20 000 F ; cou ajusté à 42), Kossi Agbeko, Esi Mensah, Koffi Lassey ; groupe « Mariage Valerie et Thomas » (2 membres, responsable Kossi Agbeko, 150 000 F, versement de 30 000 F, reste 50 000 F) ; équipe : Edem Kpodar (Apprenti, contrat 24 mois + 6 mois de remerciement, inscription 20 000 F dont 15 000 F versés, frais 100 000 F, tâche « Couture » archivée à la livraison de la commande d'Ayélé) ; rôles Apprenti et Brodeur. Quatre contacts de test dans le carnet local de l'émulateur (numéros +228 90 00 00 11 à 14). Le compte de test SMS : +228 90 00 00 00, code 220022.
+**Données de test dans l'atelier (compte Google) :** clientes Ayélé Kodjo (commande « Kaftan en lainage vert » livrée et soldée : avance 40 000 F, versements 25 000 F et 20 000 F ; cou ajusté à 42), Kossi Agbeko, Esi Mensah, Koffi Lassey ; groupe « Mariage Valerie et Thomas » (2 membres, responsable Kossi Agbeko, 150 000 F, versement de 30 000 F, reste 50 000 F) ; équipe : Edem Kpodar (Apprenti, numéro passé à +228 90 00 00 01 pour l'essai de l'accès, accès retiré en fin d'essai, tâche « Coupe » en cours sur la Veste d'Ayélé, contrat 24 mois + 6 mois de remerciement, inscription 20 000 F dont 15 000 F versés, frais 100 000 F, tâche « Couture » archivée à la livraison de la commande d'Ayélé) ; rôles Apprenti et Brodeur. Quatre contacts de test dans le carnet local de l'émulateur (numéros +228 90 00 00 11 à 14). Comptes de test SMS : patron +228 90 00 00 00, code 220022 ; apprenti +228 90 00 00 01, code 220023.
 
 **Façon de travailler :**
 - Les maquettes arrivent en captures d'écran sur le Bureau (« Screenshot … .png ») : le quota du connecteur Figma (forfait Starter) est épuisé.
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (47 tests au 2026-12-20).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (49 tests au 2026-12-21).
 
 ## Décisions prises
 
@@ -50,7 +45,7 @@ Ensuite : les reliquats ci-dessous, puis iOS (11) et le lancement (12).
 | Recherche | Clients et commandes ; les groupes dans « Commandes », pas l'équipe. Nom, numéro (chiffres seulement), modèle ou groupe, en début de mot, sans tenir compte des accents ; commandes livrées incluses, après celles en cours ; champ vide : seulement le texte d'aide |
 | Réglages | Profil : nom modifiable, numéro de connexion en lecture seule, pas de nom d'atelier pour l'instant (à ajouter quand l'app enverra des messages aux clients ou ouvrira l'accès aux apprentis). Unité : centimètres ou pouces (voir la ligne « Unités »). Incréments du pavé : 0,5 et 1 cm (par défaut), 1 et 2 cm, 0,1 et 0,5 cm. Déconnexion refusée tant que des modifications attendent l'envoi, confirmation sinon |
 | Unités | Centimètres ou pouces, un réglage par atelier. Les mesures restent enregistrées en centimètres : seuls l'affichage et la saisie changent. Pouces en fractions au huitième près (16 ¼, 16 ⅛), symbole « po » ; au pavé, la touche « ¼ » donne ¼, ½ puis ¾ ; dans les formulaires, « 16 1/4 » ou « 16,25 ». Incréments en pouces : ¼ et ½ (par défaut), ⅛ et ¼, ½ et 1. Une valeur affichée et non retouchée garde sa valeur exacte (pas de fausse nouvelle version) |
-| Accès de l'équipe | Droits cochés par le patron pour chaque personne ; finances cachées sauf autorisation, protégées par les règles Firestore ; ancienneté des apprentis par promotion |
+| Accès de l'équipe | Le patron ouvre l'accès sur la fiche d'une personne (numéro obligatoire) et coche ses droits : voir les clients et mesures, prendre des mesures, créer des commandes (et leurs clients, avancer le statut), faire avancer ses tâches, voir les finances. Rien n'est coché au départ. La personne se connecte avec son numéro et arrive dans l'atelier du patron. Sans « finances » : aucun montant, pas d'étape Prix. L'équipe ne voit que ses tâches, consulte les gabarits sans les modifier, n'a pas accès à l'Équipe ni aux salaires et frais d'apprentissage. Un numéro n'appartient qu'à un atelier. Retirer quelqu'un de l'équipe coupe son accès. Montants rangés à part (`finances`) et protégés par les règles Firestore |
 | Ancienneté | Promotion = année d'inscription (signature du contrat, sinon début, sinon ajout dans l'équipe) ; le premier inscrit encore présent est « Senior de la promotion », les autres « Junior de la promotion ». Simple titre, comme un major de classe : aucun droit. Quand le senior part, le titre passe au suivant |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
@@ -214,6 +209,15 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 - [ ] Essai à faire : recrutement et salaire, photo de document, résultat d'examen, notification de fin de mois
 - [ ] Plus tard : accès des apprentis à l'app, avec niveaux d'autorisation donnés et retirés par le tailleur
 
+## 8d. Accès de l'équipe à l'app (demande du 2026-12-20)
+
+- [x] Section « Accès à l'app » sur la fiche d'une personne : ouvrir, cocher les droits, retirer
+- [x] Connexion d'une personne de l'équipe avec son numéro, dans l'atelier de son patron ; droits suivis en direct
+- [x] Montants des commandes et des groupes rangés à part (`finances`), déplacement des données existantes
+- [x] Règles Firestore par droit ; écrans filtrés (accueil, commandes, clients, groupes, gabarits, réglages)
+- [x] Écran « Accès retiré »
+- [x] Ancienneté : promotion par année, senior et juniors
+
 ## 9. Commande de groupe — écrans 15 à 18
 
 - [x] 15 Nom du groupe, 16 Responsable qui paie (recherche, dernières mesures, nouveau client)
@@ -274,3 +278,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Étape 10 : réglages (écran 25) et profil ; synchronisation essayée en mode avion sur l'émulateur |
 | 2026-12-20 | Mesures en centimètres ou en pouces (fractions), essayées sur l'émulateur ; accès de l'équipe (droits, finances, ancienneté) ajouté au plan |
 | 2026-12-20 | Ancienneté des apprentis : promotion par année, senior et rang sur la liste de l'équipe et la fiche |
+| 2026-12-21 | Étape 8d : accès de l'équipe (droits par personne, finances séparées et protégées, règles publiées) ; essayée sur l'émulateur en patron et en apprenti |
