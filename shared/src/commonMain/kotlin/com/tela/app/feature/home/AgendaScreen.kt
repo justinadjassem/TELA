@@ -3,6 +3,9 @@ package com.tela.app.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -69,7 +72,9 @@ fun AgendaScreen(viewModel: AgendaViewModel, onOpenOrder: (String) -> Unit, onBa
     Column(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding().padding(top = 12.dp)) {
         BackHeader(stringResource(Res.string.agenda_title), onBack, Modifier.padding(horizontal = 24.dp))
         if (days == null) return@Column
-        LazyColumn(state = list, contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
+        // Zone sûre du bas : la dernière journée ne passe pas sous la barre de navigation du téléphone.
+        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        LazyColumn(state = list, contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 32.dp + bottomInset)) {
             if (days.isEmpty()) item { BasicText(stringResource(Res.string.agenda_none), modifier = Modifier.padding(top = 24.dp), style = type.body15.copy(color = colors.textSecondary)) }
             items(days, key = { it.date.toString() }) { day ->
                 Column {
