@@ -86,7 +86,10 @@ data class MeasurementDefinition(
     val position: Int,
     /** Code court choisi par le tailleur (« TP » pour Tour de poitrine). */
     val code: String = "",
-)
+) {
+    /** Partie du corps, sous un nom lisible depuis Swift (« zone » y est réservé). */
+    val bodyZone: BodyZone get() = zone
+}
 
 /** Gabarit : la liste des mesures à prendre pour un type de vêtement (« Kaftan »). */
 data class Template(

@@ -6,10 +6,11 @@ struct ClientsView: View {
     let finances: Bool
     @StateObject private var screen = KotlinScreen<ClientsViewModel, NSArray?>(IosApp.shared.clients()) { $0.rows }
     @State private var query = ""
-    @State private var path: [Route] = []
+    @StateObject private var navigator = Navigator()
+    @State private var creating = false
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $navigator.path) {
             Group {
                 if let rows = screen.state as? [ClientRow] {
                     List(filtered(rows), id: \.client.id) { row in
@@ -36,11 +37,23 @@ struct ClientsView: View {
                 }
             }
             .navigationTitle("Clients")
+            .toolbar {
+                if Session.shared.permissions.orders {
+                    Button { creating = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nouveau client")
+                }
+            }
             .navigationDestination(for: Route.self) { RouteDestination(route: $0, finances: finances) }
         }
+        .environmentObject(navigator)
+        .sheet(isPresented: $creating) {
+            NewClientFlow(finances: finances) { route in
+                creating = false
+                if let route { navigator.push(route) }
+            }
+        }
         .onChange(of: (screen.state as? [ClientRow])?.count ?? 0) { _, _ in
-            guard DebugLaunch.openFirst, path.isEmpty, let first = (screen.state as? [ClientRow])?.first else { return }
-            path = [.client(first.client.id)]
+            guard DebugLaunch.openFirst, navigator.path.isEmpty, let first = (screen.state as? [ClientRow])?.first else { return }
+            navigator.push(Route.client(first.client.id))
         }
     }
 
@@ -54,9 +67,11 @@ struct ClientsView: View {
     }
 }
 
-/// Fiche client (écran 22) : mesures par gabarit, commande en cours, note.
+/// Fiche client (écran 22) : mesures par gabarit, commande en cours, note ; prendre les mesures,
+/// nouvelle commande.
 struct ClientDetailView: View {
     @StateObject private var screen: KotlinScreen<ClientDetailViewModel, ClientDetailState>
+    @State private var ordering = false
 
     init(clientId: String) {
         _screen = StateObject(wrappedValue: KotlinScreen(IosApp.shared.clientDetail(clientId: clientId)) { $0.state })
@@ -81,6 +96,9 @@ struct ClientDetailView: View {
                         }
                         .pickerStyle(.menu)
                         MeasurementGridView(fields: s.shownMeasurements, values: client.measurements)
+                        if Session.shared.permissions.measure {
+                            NavigationLink("Modifier les mesures") { EditClientMeasurementsView(clientId: client.id, templateId: s.selectedTemplateId) }
+                        }
                     } header: {
                         Text("Mesures")
                     } footer: {
@@ -108,6 +126,14 @@ struct ClientDetailView: View {
                     }
                 }
                 .navigationTitle(client.name)
+                .toolbar {
+                    if Session.shared.permissions.orders {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { ordering = true } label: { Label("Nouvelle commande", systemImage: "plus") }
+                        }
+                    }
+                }
+                .newOrderCover($ordering, clientId: client.id, finances: Session.shared.finances)
             } else {
                 Loading()
             }
@@ -147,5 +173,39 @@ struct TemplatesList: View {
 
     private func zones(_ row: TemplateRow) -> String {
         [row.upper > 0 ? "\(row.upper) haut du corps" : nil, row.lower > 0 ? "\(row.lower) bas du corps" : nil].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// Nouveau client, puis « Que voulez-vous faire ? » : ses mesures, une commande, ou plus tard.
+struct NewClientFlow: View {
+    let finances: Bool
+    /// Fiche à ouvrir dans l'onglet en fermant (le client, ou la commande créée), ou rien.
+    let onClose: (Route?) -> Void
+    @State private var savedId: String?
+    @State private var measuring = false
+    @State private var ordering = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let id = savedId {
+                    ClientCreatedView(clientId: id, onMeasure: { measuring = true }, onOrder: { ordering = true }, onDone: { onClose(.client(id)) })
+                        .navigationDestination(isPresented: $measuring) {
+                            EditClientMeasurementsView(clientId: id, templateId: nil)
+                                .onDisappear { if measuring == false { onClose(.client(id)) } }
+                        }
+                } else {
+                    NewClientView { savedId = $0 }
+                }
+            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { onClose(savedId.map { .client($0) }) } } }
+        }
+        .fullScreenCover(isPresented: $ordering) {
+            NewOrderFlow(
+                clientId: savedId, finances: finances,
+                onOrderSaved: { id in ordering = false; onClose(.order(id)) },
+                onGroupCreated: { id in ordering = false; onClose(.group(id)) }
+            )
+        }
     }
 }

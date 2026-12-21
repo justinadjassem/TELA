@@ -5,10 +5,11 @@ import Shared
 struct SearchView: View {
     let finances: Bool
     @StateObject private var screen = KotlinScreen<SearchViewModel, SearchState>(IosApp.shared.search()) { $0.state }
+    @StateObject private var navigator = Navigator()
 
     var body: some View {
         let s = screen.state
-        NavigationStack {
+        NavigationStack(path: $navigator.path) {
             List {
                 if s.showClients {
                     Section("Clients · \(s.results.clients.count)") {
@@ -41,6 +42,7 @@ struct SearchView: View {
             }
             .navigationDestination(for: Route.self) { RouteDestination(route: $0, finances: finances) }
         }
+        .environmentObject(navigator)
     }
 }
 

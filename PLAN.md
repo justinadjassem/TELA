@@ -11,7 +11,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 **Fait le 2026-12-21 :** connexion avec le seul numéro (nom demandé une fois), heures de rendez-vous et essayages multiples, nouvel accueil (maquette A1 à A3), agenda et cloche des rappels, sur Android et iPhone.
 
-**Prochaine étape : iOS, étape 11b** (nouvelle commande, nouveau client, prise de mesures, groupes, encaissement), puis 11c (équipe, tâches, apprentissage, accès), les reliquats ci-dessous et le lancement (12). L'étape 11a est faite (2026-12-21) : connexion par SMS, accueil, commandes, groupe, fiche commande (statut, tâches), clients et fiche, recherche, réglages (profil, unité, gabarits, synchronisation, déconnexion), essayés sur le simulateur iPhone 17 Pro avec le compte de test du patron.
+**Prochaine étape : iOS, étape 11c** (équipe, tâches, apprentissage, salaires, rôles, accès de l'équipe ; éditeur de gabarit ; photos de tissu), après l'essai par le tailleur des écrans de 11b sur le simulateur. Fait avant : **iOS 11b** (nouvelle commande, nouveau client, prise de mesures, groupes, encaissement), puis 11c (équipe, tâches, apprentissage, accès), les reliquats ci-dessous et le lancement (12). L'étape 11a est faite (2026-12-21) : connexion par SMS, accueil, commandes, groupe, fiche commande (statut, tâches), clients et fiche, recherche, réglages (profil, unité, gabarits, synchronisation, déconnexion), essayés sur le simulateur iPhone 17 Pro avec le compte de test du patron.
 
 **Essayer l'app iPhone :** `GoogleService-Info.plist` (hors dépôt) dans `iosApp/iosApp/Sources/`, puis Xcode (`iosApp/iosApp.xcodeproj`) ou `xcodebuild -scheme iosApp`. Sur le simulateur, seuls les numéros de test Firebase marchent ; en débogage, connexion automatique avec `TELA_TEST_PHONE`, `TELA_TEST_CODE`, `TELA_TEST_NAME`, onglet `TELA_TAB`, ouverture d'une fiche `TELA_OPEN_FIRST=1` (`TELA_OPEN_DEPTH=2`).
 
@@ -21,6 +21,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Notification à 8 h le lendemain (vérifiée seulement à l'ouverture de l'app).
 - Pouces : la prise de mesures d'une commande enregistrée en pouces jusqu'au bout, et la modification de la fiche d'un client en pouces (l'affichage et la saisie ont été vérifiés, sans enregistrer).
 - 8d : retrait d'un droit ou de l'accès pendant que la personne est connectée (effet en direct, écran « Accès retiré ») : il faut deux téléphones ; un collaborateur avec « Créer des commandes » et « Voir les finances » (commande sans étape Prix, encaissement) ; un numéro déjà rattaché à un autre atelier.
+- iOS 11b (vérifié à la compilation et en captures, sans toucher l'écran) : enregistrer une nouvelle commande de bout en bout, créer un client (et l'import d'un contact), un groupe et ses membres, encaisser, modifier un rendez-vous et les mesures.
 - Accueil : « Relancer » et « Prévenir » (WhatsApp absent de l'émulateur) ; « À traiter » et « Argent » sur iPhone (non visibles sans défilement sur le simulateur) ; l'étape « Vérifier vos gabarits » cochée.
 - 10 : la déconnexion elle-même (seule la feuille de confirmation a été ouverte), la recherche en thème sombre, une écriture restée en attente d'une session précédente (app fermée hors connexion).
 
@@ -247,7 +248,7 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 
 - [x] Stockage Firebase commun aux deux plateformes (`RemoteDocumentStore`, `FirestoreBackend`)
 - [x] 11a : Firebase iOS en Swift (Firestore, connexion par SMS), pont ViewModels → SwiftUI, connexion, accueil, commandes, clients et mesures, recherche, réglages (iOS 18 minimum, onglets natifs avec bouton Recherche, gabarits dans les réglages)
-- [ ] 11b : nouvelle commande (client, modèle, tissu, mesures, livraison, prix), groupes, encaissement
+- [x] 11b : nouveau client (contacts natifs), mesures d'un client et d'une commande, nouvelle commande (client, modèle, tissu sans photo, mesures, livraison et essayage avec heures, prix, récapitulatif et mise à jour de la fiche), commande de groupe (nom, responsable, membres, prix global), encaissement, rendez-vous modifiables, étape suivante ; « Bien démarrer » cliquable
 - [ ] 11c : équipe, tâches, apprentissage, salaires, rôles, accès de l'équipe
 - [ ] Test sur un vrai iPhone (compte Apple Developer)
 
@@ -294,3 +295,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-21 | iOS : choix SwiftUI natif aux couleurs TELA ; stockage Firebase rendu commun (Android inchangé, vérifié sur l'émulateur) |
 | 2026-12-21 | iOS 11a : app SwiftUI native (connexion SMS, accueil, commandes, groupe, clients, recherche, réglages) sur le code partagé ; essayée sur le simulateur |
 | 2026-12-21 | Connexion par numéro seul ; heures et essayages multiples ; nouvel accueil (maquette A1-A3), agenda et rappels, sur Android et iPhone |
+| 2026-12-21 | Zone sûre du bas dans l'agenda ; iOS 11b : création de client, de commande et de groupe, mesures, encaissement, rendez-vous |

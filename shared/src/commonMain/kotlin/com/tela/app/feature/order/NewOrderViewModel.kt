@@ -297,6 +297,10 @@ class NewOrderViewModel(
 
     fun selectAdvance(choice: AdvanceChoice) = _state.update { it.copy(payment = it.payment.copy(advanceChoice = choice)) }
 
+    fun setPrice(text: String) = _state.update { it.copy(payment = it.payment.withPrice(text)) }
+
+    fun setCustomAdvance(text: String) = _state.update { it.copy(payment = it.payment.withCustomAdvance(text)) }
+
     // 07 Récapitulatif et 14 Validation
 
     fun confirm() {

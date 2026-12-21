@@ -37,6 +37,12 @@ data class PaymentDraft(
         return if (editingAdvance) copy(customAdvanceInput = next) else copy(priceInput = next)
     }
 
+    /** Prix tapé au clavier (iPhone) : chiffres seulement. */
+    fun withPrice(text: String): PaymentDraft = copy(priceInput = text.filter(Char::isDigit).trimStart('0').take(9))
+
+    /** Avance « Autre » tapée au clavier (iPhone). */
+    fun withCustomAdvance(text: String): PaymentDraft = copy(customAdvanceInput = text.filter(Char::isDigit).trimStart('0').take(9))
+
     companion object {
         /** Reprend un prix et une avance déjà enregistrés. */
         fun of(price: Long, advance: Long): PaymentDraft =

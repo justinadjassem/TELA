@@ -86,3 +86,35 @@ struct MeasurementGridView: View {
 struct Loading: View {
     var body: some View { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
 }
+
+/// Pile de navigation d'un onglet : les écrans y poussent une fiche (commande créée, client…).
+@MainActor
+final class Navigator: ObservableObject {
+    @Published var path = NavigationPath()
+    func push<T: Hashable>(_ value: T) { path.append(value) }
+}
+
+/// Ouvre la nouvelle commande en plein écran ; la commande enregistrée (ou le groupe créé)
+/// s'ouvre ensuite dans l'onglet.
+struct NewOrderButton: ViewModifier {
+    @Binding var isPresented: Bool
+    let clientId: String?
+    let finances: Bool
+    @EnvironmentObject private var navigator: Navigator
+
+    func body(content: Content) -> some View {
+        content.fullScreenCover(isPresented: $isPresented) {
+            NewOrderFlow(
+                clientId: clientId, finances: finances,
+                onOrderSaved: { id in isPresented = false; navigator.push(Route.order(id)) },
+                onGroupCreated: { id in isPresented = false; navigator.push(Route.group(id)) }
+            )
+        }
+    }
+}
+
+extension View {
+    func newOrderCover(_ isPresented: Binding<Bool>, clientId: String? = nil, finances: Bool) -> some View {
+        modifier(NewOrderButton(isPresented: isPresented, clientId: clientId, finances: finances))
+    }
+}

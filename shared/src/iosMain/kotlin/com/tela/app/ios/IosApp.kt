@@ -90,5 +90,19 @@ object IosApp {
     fun search(): ViewModelBox<SearchViewModel> = box()
     fun templates(): ViewModelBox<TemplatesViewModel> = box()
     fun settings(): ViewModelBox<SettingsViewModel> = box()
+
+    // Étape 11b : création (client, commande, groupe), mesures, paiement
+
+    fun newClient(): ViewModelBox<com.tela.app.feature.clients.NewClientViewModel> = box()
+    fun newOrder(clientId: String?): ViewModelBox<com.tela.app.feature.order.NewOrderViewModel> = box(clientId)
+    fun editMeasurements(clientId: String, templateId: String?): ViewModelBox<com.tela.app.feature.clients.EditMeasurementsViewModel> = box(clientId, templateId)
+    fun editOrderMeasurements(orderId: String): ViewModelBox<com.tela.app.feature.orders.EditOrderMeasurementsViewModel> = box(orderId)
+    fun newGroup(): ViewModelBox<com.tela.app.feature.group.NewGroupViewModel> = box()
+    fun groupPayment(groupId: String): ViewModelBox<com.tela.app.feature.group.GroupPaymentViewModel> = box(groupId)
+
+    /** Dates et heures construites depuis Swift (sélecteurs natifs). */
+    fun date(year: Int, month: Int, day: Int): kotlinx.datetime.LocalDate = kotlinx.datetime.LocalDate(year, month, day)
+    fun time(hour: Int, minute: Int): kotlinx.datetime.LocalTime = kotlinx.datetime.LocalTime(hour, minute)
+    fun monthNumber(date: kotlinx.datetime.LocalDate): Int = date.month.ordinal + 1
     fun profile(): ViewModelBox<ProfileViewModel> = box()
 }

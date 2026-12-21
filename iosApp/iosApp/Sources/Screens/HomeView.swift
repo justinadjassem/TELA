@@ -7,10 +7,12 @@ struct HomeView: View {
     let isOwner: Bool
     let finances: Bool
     @StateObject private var screen = KotlinScreen<HomeViewModel, HomeState>(IosApp.shared.home()) { $0.state }
-    @State private var path: [HomeRoute] = []
+    @StateObject private var navigator = Navigator()
+    @State private var creatingClient = false
+    @State private var creatingOrder = false
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $navigator.path) {
             Group {
                 if let s = screen.state.summary {
                     content(s)
@@ -51,6 +53,14 @@ struct HomeView: View {
                 DebtsSheet(debts: screen.state.summary?.debts ?? [], finances: finances)
             }
         }
+        .environmentObject(navigator)
+        .newOrderCover($creatingOrder, finances: finances)
+        .sheet(isPresented: $creatingClient) {
+            NewClientFlow(finances: finances) { route in
+                creatingClient = false
+                if let route { navigator.push(route) }
+            }
+        }
     }
 
     private var greeting: String {
@@ -74,11 +84,16 @@ struct HomeView: View {
             }
 
             if let steps = screen.state.onboarding {
-                Section("Bien démarrer") { OnboardingRows(steps: steps, templateCount: Int(screen.state.templateCount), path: $path) }
+                Section("Bien démarrer") {
+                    OnboardingRows(
+                        steps: steps, templateCount: Int(screen.state.templateCount),
+                        onClient: { creatingClient = true }, onOrder: { creatingOrder = true }, onTemplates: { navigator.push(HomeRoute.templates) }
+                    )
+                }
             }
 
             Section {
-                WeekStrip(summary: s) { path.append(.agenda(Fmt.iso($0))) }
+                WeekStrip(summary: s) { navigator.push(HomeRoute.agenda(Fmt.iso($0))) }
             } header: {
                 HStack { Text("Cette semaine"); Spacer(); Text(Format.shared.weekRange(s)).textCase(nil) }
             }
@@ -88,7 +103,7 @@ struct HomeView: View {
             } else {
                 Section {
                     if s.todayAppointments.isEmpty {
-                        FreeDay(next: s.nextAppointment) { path.append(.agenda(Fmt.iso($0))) }
+                        FreeDay(next: s.nextAppointment) { navigator.push(HomeRoute.agenda(Fmt.iso($0))) }
                     } else {
                         ForEach(Array(s.todayAppointments.enumerated()), id: \.offset) { _, a in
                             NavigationLink(value: Route.order(a.orderId)) { AppointmentRow(appointment: a, today: s.today, finances: finances) }
@@ -98,7 +113,7 @@ struct HomeView: View {
                     HStack {
                         Text("Aujourd’hui")
                         Spacer()
-                        Button("Agenda") { path.append(.agenda(nil)) }.font(.subheadline).textCase(nil)
+                        Button("Agenda") { navigator.push(HomeRoute.agenda(nil)) }.font(.subheadline).textCase(nil)
                     }
                 }
 
@@ -154,7 +169,9 @@ extension Format {
 private struct OnboardingRows: View {
     let steps: Onboarding
     let templateCount: Int
-    @Binding var path: [HomeRoute]
+    let onClient: () -> Void
+    let onOrder: () -> Void
+    let onTemplates: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -162,9 +179,17 @@ private struct OnboardingRows: View {
             ProgressView(value: Double(steps.doneCount), total: 4).tint(.green)
         }
         Step(n: 1, title: "Créer votre atelier", hint: "Fait", done: true)
-        Step(n: 2, title: "Ajouter votre premier client", hint: "Depuis vos contacts ou à la main", done: steps.hasClient)
-        Step(n: 3, title: "Créer votre première commande", hint: "Modèle, tissu, mesures et prix", done: steps.hasOrder)
-        Button { path.append(.templates) } label: {
+        Button(action: onClient) {
+            Step(n: 2, title: "Ajouter votre premier client", hint: "Depuis vos contacts ou à la main", done: steps.hasClient)
+        }
+        .buttonStyle(.plain)
+        .disabled(steps.hasClient)
+        Button(action: onOrder) {
+            Step(n: 3, title: "Créer votre première commande", hint: "Modèle, tissu, mesures et prix", done: steps.hasOrder)
+        }
+        .buttonStyle(.plain)
+        .disabled(steps.hasOrder)
+        Button(action: onTemplates) {
             Step(n: 4, title: "Vérifier vos gabarits", hint: "\(templateCount) gabarits prêts, à adapter à votre façon", done: steps.templatesChecked)
         }
         .buttonStyle(.plain)
@@ -415,6 +440,7 @@ private struct NotificationsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Route.self) { RouteDestination(route: $0, finances: Session.shared.finances) }
         }
+        .environmentObject(Navigator())
         .presentationDetents([.medium, .large])
     }
 }
@@ -441,6 +467,7 @@ private struct DebtsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Route.self) { RouteDestination(route: $0, finances: finances) }
         }
+        .environmentObject(Navigator())
         .presentationDetents([.medium, .large])
     }
 }
