@@ -79,8 +79,32 @@ private fun DocumentStore.observeFinance(id: String): Flow<Finance?> = financesA
     else observeDocument(Collections.FINANCES, id).map { it?.let { d -> Mappers.financeFromMap(d.data) } }
 }
 
+sealed interface KnownName {
+    data object Yes : KnownName
+    data object No : KnownName
+    /** Atelier illisible (hors connexion) : on ne sait pas. */
+    data object Unknown : KnownName
+}
+
 class WorkshopRepository(private val store: DocumentStore) {
     fun observeWorkshop(): Flow<Workshop?> = store.observeRoot().map { it?.let(Mappers::workshopFromMap) }
+
+    /**
+     * Le nom de la personne connectée est-il connu ? Oui pour une personne de l'équipe (fiche créée
+     * par le patron) ou un atelier qui a déjà un nom ; non à la première connexion d'un patron.
+     */
+    suspend fun knownName(): KnownName {
+        if (store.access.first { it != Access.Unknown } is Access.Staff) return KnownName.Yes
+        val root = try {
+            store.getRoot()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return KnownName.Unknown
+        }
+        val name = root?.let(Mappers::workshopFromMap)?.ownerName.orEmpty()
+        return if (name.isNotBlank()) KnownName.Yes else KnownName.No
+    }
 
     /** Enregistre un réglage de l'atelier (affichage de la prise de mesures, par exemple). */
     fun saveWorkshop(workshop: Workshop) = store.write(listOf(Write.Set(null, null, Mappers.workshopToMap(workshop))))

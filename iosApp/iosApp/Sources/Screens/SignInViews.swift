@@ -10,12 +10,16 @@ struct SignInFlow: View {
         NavigationStack(path: $path) {
             WelcomeView { path.append("details") }
                 .navigationDestination(for: String.self) { step in
-                    if step == "details" {
-                        DetailsView(screen: screen)
-                    } else {
-                        CodeView(screen: screen)
+                    switch step {
+                    case "details": DetailsView(screen: screen)
+                    case "name": NameView(screen: screen)
+                    default: CodeView(screen: screen)
                     }
                 }
+        }
+        // Première connexion : le nom, une seule fois, après le code.
+        .onChange(of: screen.state.needsName) { _, needs in
+            if needs { path = ["name"] } else if path.last == "name" { path = [] }
         }
         .onChange(of: screen.state.codeSent) { _, sent in
             if sent {
@@ -62,9 +66,6 @@ private struct DetailsView: View {
         let state = screen.state
         Form {
             Section {
-                TextField("Prénom et nom", text: Binding(get: { state.name }, set: { screen.viewModel.onNameChange(value: $0) }))
-                    .textContentType(.name)
-                    .textInputAutocapitalization(.words)
                 HStack {
                     Text("+228").foregroundStyle(.secondary)
                     TextField("90 00 00 00", text: Binding(
@@ -90,7 +91,46 @@ private struct DetailsView: View {
                 .disabled(!state.canRequestCode)
             }
         }
-        .navigationTitle("Qui êtes-vous ?")
+        .navigationTitle("Votre numéro")
+    }
+}
+
+/// Première connexion : « Comment vous appelez-vous ? », une seule fois, avant l'accueil.
+private struct NameView: View {
+    @ObservedObject var screen: KotlinScreen<SignInViewModel, SignInState>
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let state = screen.state
+        Form {
+            Section {
+                TextField("Prénom et nom", text: Binding(get: { state.name }, set: { screen.viewModel.onNameChange(value: $0) }))
+                    .textContentType(.name)
+                    .textInputAutocapitalization(.words)
+                    .focused($focused)
+                    .onSubmit { screen.viewModel.submitName() }
+            } footer: {
+                Text("Votre nom s’affiche sur l’accueil et dans l’atelier. Vous pourrez le changer dans les réglages.")
+            }
+            Section {
+                Button {
+                    screen.viewModel.submitName()
+                } label: {
+                    HStack {
+                        Text("Continuer")
+                        if state.busy { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(!state.canSubmitName)
+            }
+        }
+        .navigationTitle("Comment vous appelez-vous ?")
+        .navigationBarBackButtonHidden()
+        .toolbar {
+            // Sans nom, pas d'atelier : retour à l'accueil de connexion.
+            Button("Annuler") { screen.viewModel.signOut() }
+        }
+        .onAppear { focused = true }
     }
 }
 

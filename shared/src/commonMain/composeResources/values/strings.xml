@@ -10,7 +10,10 @@
 
     <!-- 02 Vos coordonnées -->
     <string name="signin_header">Connexion</string>
-    <string name="details_title">Qui êtes-vous ?</string>
+    <string name="details_title">Votre numéro</string>
+    <string name="name_title">Comment vous appelez-vous ?</string>
+    <string name="name_tip">Votre nom s’affiche sur l’accueil et dans l’atelier. Vous pourrez le changer dans les réglages.</string>
+    <string name="name_submit">Continuer</string>
     <string name="details_name_label">Prénom et nom</string>
     <string name="details_name_placeholder">Mawuli Adjovi</string>
     <string name="details_phone_label">Numéro de téléphone</string>

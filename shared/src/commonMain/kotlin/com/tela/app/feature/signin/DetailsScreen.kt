@@ -18,6 +18,9 @@ import com.tela.app.resources.details_phone_placeholder
 import com.tela.app.resources.details_submit
 import com.tela.app.resources.details_tip
 import com.tela.app.resources.details_title
+import com.tela.app.resources.name_submit
+import com.tela.app.resources.name_tip
+import com.tela.app.resources.name_title
 import com.tela.app.ui.LabeledField
 import com.tela.app.ui.LineTextField
 import com.tela.app.ui.PhoneTextField
@@ -25,11 +28,10 @@ import com.tela.app.ui.PrimaryButton
 import com.tela.app.ui.TipCard
 import org.jetbrains.compose.resources.stringResource
 
-/** 02 Vos coordonnées */
+/** 02 Votre numéro : le nom n'est demandé qu'à la première connexion, après le code. */
 @Composable
 fun DetailsScreen(
     state: SignInState,
-    onNameChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onBack: () -> Unit,
@@ -41,18 +43,6 @@ fun DetailsScreen(
             PrimaryButton(stringResource(Res.string.details_submit), onSubmit, enabled = state.canRequestCode)
         },
     ) {
-        LabeledField(stringResource(Res.string.details_name_label)) {
-            LineTextField(
-                value = state.name,
-                onValueChange = onNameChange,
-                placeholder = stringResource(Res.string.details_name_placeholder),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Next,
-                ),
-            )
-        }
-        Spacer(Modifier.height(28.dp))
         LabeledField(stringResource(Res.string.details_phone_label)) {
             PhoneTextField(
                 digits = state.phoneDigits,
@@ -64,5 +54,29 @@ fun DetailsScreen(
         Spacer(Modifier.height(28.dp))
         TipCard(stringResource(Res.string.details_tip))
         AuthErrorText(state.error, Modifier.padding(top = 16.dp))
+    }
+}
+
+/** Première connexion : « Comment vous appelez-vous ? », une seule fois, avant l'accueil. */
+@Composable
+fun NameScreen(state: SignInState, onNameChange: (String) -> Unit, onSubmit: () -> Unit, onBack: () -> Unit) {
+    SignInScaffold(
+        title = stringResource(Res.string.name_title),
+        onBack = onBack,
+        bottomAction = {
+            PrimaryButton(stringResource(Res.string.name_submit), onSubmit, enabled = state.canSubmitName)
+        },
+    ) {
+        LabeledField(stringResource(Res.string.details_name_label)) {
+            LineTextField(
+                value = state.name,
+                onValueChange = onNameChange,
+                placeholder = stringResource(Res.string.details_name_placeholder),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+        TipCard(stringResource(Res.string.name_tip))
     }
 }

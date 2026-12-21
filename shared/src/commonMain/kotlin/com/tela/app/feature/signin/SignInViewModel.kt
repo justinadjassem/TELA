@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.tela.app.auth.AuthRepository
 import com.tela.app.auth.AuthResult
 import com.tela.app.auth.PhoneRules
+import com.tela.app.data.repository.KnownName
 import com.tela.app.data.repository.WorkshopRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -26,9 +27,17 @@ data class SignInState(
     val codeSent: Boolean = false,
     val signedIn: Boolean = false,
     val googleAvailable: Boolean = false,
+    /**
+     * Code validé, mais l'atelier ne connaît pas encore le nom de la personne (première
+     * connexion) : l'écran « Comment vous appelez-vous ? » s'affiche avant l'accueil.
+     */
+    val needsName: Boolean = false,
 ) {
+    /** Le numéro suffit : le nom n'est demandé qu'à la première connexion, après le code. */
     val canRequestCode: Boolean
-        get() = !busy && name.isNotBlank() && phoneDigits.length == PhoneRules.NATIONAL_LENGTH
+        get() = !busy && phoneDigits.length == PhoneRules.NATIONAL_LENGTH
+
+    val canSubmitName: Boolean get() = !busy && name.isNotBlank()
 }
 
 class SignInViewModel(
@@ -47,25 +56,46 @@ class SignInViewModel(
             auth.signedIn.collect { signedIn ->
                 if (signedIn) {
                     countdown?.cancel()
-                    // Le nom saisi à l'écran 02, sinon celui du compte Google.
-                    val typed = _state.value.name.trim()
-                    if (typed.isNotEmpty()) auth.updateDisplayName(typed)
-                    val name = typed.ifEmpty { auth.currentDisplayName.orEmpty() }
-                    // Crée l'atelier et son catalogue à la première connexion ; sans effet ensuite.
-                    try {
-                        workshops.ensureWorkshop(name, auth.currentPhoneNumber.orEmpty())
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Atelier illisible (hors connexion sur un nouveau téléphone, par exemple) :
-                        // nouvel essai au prochain lancement.
+                    _state.update { it.copy(busy = true) }
+                    when (workshops.knownName()) {
+                        // Atelier ou fiche d'équipe connus : directement l'accueil.
+                        is KnownName.Yes -> finish(null)
+                        // Première connexion : le nom de Google s'il y en a un, sinon on le demande.
+                        KnownName.No -> {
+                            val google = auth.currentDisplayName.orEmpty()
+                            if (google.isNotBlank()) finish(google)
+                            else _state.update { it.copy(busy = false, needsName = true, signedIn = false) }
+                        }
+                        // Atelier illisible (hors connexion sur un nouveau téléphone) : on entre
+                        // quand même ; l'atelier sera créé au prochain lancement.
+                        KnownName.Unknown -> _state.update { it.copy(signedIn = true, busy = false) }
                     }
-                    _state.update { it.copy(signedIn = true, busy = false) }
                 } else {
-                    _state.update { it.copy(signedIn = false) }
+                    _state.update { it.copy(signedIn = false, needsName = false) }
                 }
             }
         }
+    }
+
+    /** Première connexion : le nom saisi crée l'atelier, puis l'accueil s'ouvre. */
+    fun submitName() {
+        val name = _state.value.name.trim().replace(Regex("\\s+"), " ")
+        if (name.isEmpty() || _state.value.busy) return
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch { finish(name) }
+    }
+
+    /** Crée l'atelier si besoin (sans effet s'il existe), puis ouvre l'accueil. */
+    private suspend fun finish(name: String?) {
+        if (name != null) auth.updateDisplayName(name)
+        try {
+            workshops.ensureWorkshop(name.orEmpty(), auth.currentPhoneNumber.orEmpty())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Atelier illisible : nouvel essai au prochain lancement.
+        }
+        _state.update { it.copy(signedIn = true, busy = false, needsName = false) }
     }
 
     fun signOut() {

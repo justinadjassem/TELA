@@ -101,13 +101,20 @@ enum DebugLaunch {
     static func signInIfAsked(_ screen: KotlinScreen<SignInViewModel, SignInState>) async {
         let env = ProcessInfo.processInfo.environment
         guard !screen.state.signedIn, let phone = env["TELA_TEST_PHONE"], let code = env["TELA_TEST_CODE"] else { return }
-        screen.viewModel.onNameChange(value: env["TELA_TEST_NAME"] ?? "Essai")
         screen.viewModel.onPhoneChange(value: phone)
         screen.viewModel.requestCode()
         for _ in 0..<100 where !screen.state.codeSent && screen.state.error == nil {
             try? await _Concurrency.Task.sleep(for: .milliseconds(100))
         }
         screen.viewModel.onCodeChange(value: code)
+        // Première connexion : le nom demandé après le code.
+        for _ in 0..<100 where !screen.state.needsName && !screen.state.signedIn {
+            try? await _Concurrency.Task.sleep(for: .milliseconds(100))
+        }
+        if screen.state.needsName {
+            screen.viewModel.onNameChange(value: env["TELA_TEST_NAME"] ?? "Essai")
+            screen.viewModel.submitName()
+        }
     }
     #endif
 }

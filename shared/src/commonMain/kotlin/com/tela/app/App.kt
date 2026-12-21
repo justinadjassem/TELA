@@ -60,6 +60,7 @@ import com.tela.app.feature.templates.TemplateEditorScreen
 import com.tela.app.feature.templates.TemplatesScreen
 import com.tela.app.feature.signin.CodeScreen
 import com.tela.app.feature.signin.DetailsScreen
+import com.tela.app.feature.signin.NameScreen
 import com.tela.app.feature.signin.SignInViewModel
 import com.tela.app.feature.signin.WelcomeScreen
 import com.tela.app.theme.TelaTheme
@@ -109,6 +110,9 @@ object SettingsDestination
 
 @Serializable
 object SearchDestination
+
+@Serializable
+object NameDestination
 
 // Clients (étape 5). [forOrder] : parcours lancé depuis une nouvelle commande (en-tête différent).
 @Serializable
@@ -228,7 +232,8 @@ private fun NavDestination.tab(): Tab? = when {
 }
 
 private fun NavDestination.isSignIn(): Boolean =
-    hasRoute<WelcomeDestination>() || hasRoute<DetailsDestination>() || hasRoute<CodeDestination>()
+    hasRoute<WelcomeDestination>() || hasRoute<DetailsDestination>() || hasRoute<CodeDestination>() ||
+        hasRoute<NameDestination>()
 
 /**
  * Change d'onglet sans empiler les écrans : « Retour » depuis un autre onglet ramène aux
@@ -259,7 +264,6 @@ fun App() {
                 signIn.onCodeScreenShown()
             }
         }
-        // Connexion et déconnexion remplacent toute la pile d'écrans.
         // Unité des mesures de l'atelier connecté (centimètres ou pouces), pour tous les écrans.
         val workshops: WorkshopRepository = koinInject()
         LaunchedEffect(workshops) {
@@ -275,13 +279,18 @@ fun App() {
                 if (access is Access.Owner) runCatching { migration.run() }
             }
         }
-        LaunchedEffect(state.signedIn) {
-            val inApp = navController.currentDestination?.isSignIn() == false
-            if (state.signedIn != inApp) {
-                val target: Any = if (state.signedIn) HomeDestination else WelcomeDestination
-                navController.navigate(target) {
-                    popUpTo(navController.graph.id) { inclusive = true }
-                }
+        // Connexion, première connexion (nom à saisir) et déconnexion remplacent toute la pile.
+        LaunchedEffect(state.signedIn, state.needsName) {
+            val current = navController.currentDestination
+            val onName = current?.hasRoute<NameDestination>() == true
+            val inApp = current?.isSignIn() == false
+            val target: Any? = when {
+                state.needsName -> NameDestination.takeIf { !onName }
+                state.signedIn -> HomeDestination.takeIf { !inApp }
+                else -> WelcomeDestination.takeIf { inApp || onName }
+            }
+            if (target != null) {
+                navController.navigate(target) { popUpTo(navController.graph.id) { inclusive = true } }
             }
         }
 
@@ -308,13 +317,21 @@ fun App() {
                 composable<DetailsDestination> {
                     DetailsScreen(
                         state = state,
-                        onNameChange = signIn::onNameChange,
                         onPhoneChange = signIn::onPhoneChange,
                         onSubmit = signIn::requestCode,
                         onBack = {
                             signIn.clearError()
                             navController.popBackStack()
                         },
+                    )
+                }
+                composable<NameDestination> {
+                    NameScreen(
+                        state = state,
+                        onNameChange = signIn::onNameChange,
+                        onSubmit = signIn::submitName,
+                        // Sans nom, pas d'atelier : retour à l'accueil de connexion.
+                        onBack = signIn::signOut,
                     )
                 }
                 composable<CodeDestination> {
