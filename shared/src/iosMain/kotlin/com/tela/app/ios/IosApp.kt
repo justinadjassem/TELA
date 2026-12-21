@@ -49,6 +49,7 @@ object IosApp {
                 single<ContactsSource> { NoContactsSource() }
                 single<PhotoStore> { NoPhotoStore() }
                 single<ReminderNotifier> { NoReminderNotifier() }
+                single<com.tela.app.data.Preferences> { IosPreferences() }
             }
         )
         val koin = KoinPlatform.getKoin()

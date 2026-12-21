@@ -63,6 +63,7 @@ val viewModelModule = module {
     viewModelOf(::ClientsViewModel)
     viewModelOf(::NewClientViewModel)
     viewModelOf(::ContactPickerViewModel)
+    viewModel { params -> com.tela.app.feature.home.AgendaViewModel(params.values.getOrNull(0) as kotlinx.datetime.LocalDate?, get(), get()) }
     viewModel { params -> ClientDetailViewModel(params.get<String>(0), get(), get(), get()) }
     viewModelOf(::TemplatesViewModel)
     viewModelOf(::OrdersViewModel)

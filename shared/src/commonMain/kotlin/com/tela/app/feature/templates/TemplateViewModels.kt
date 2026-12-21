@@ -25,7 +25,12 @@ data class TemplateRow(val template: Template, val upper: Int, val lower: Int) {
 
 data class TemplatesState(val rows: List<TemplateRow>? = null, val catalogSize: Int = 0)
 
-class TemplatesViewModel(catalog: CatalogRepository) : ViewModel() {
+class TemplatesViewModel(catalog: CatalogRepository, prefs: com.tela.app.data.Preferences) : ViewModel() {
+    init {
+        // Étape « Vérifier vos gabarits » de « Bien démarrer » : faite dès la première visite.
+        prefs.putBoolean(com.tela.app.data.Preferences.TEMPLATES_CHECKED, true)
+    }
+
     val state: StateFlow<TemplatesState> =
         combine(catalog.observeTemplates(), catalog.observeMeasurements()) { templates, defs ->
             val zones = defs.associate { it.id to it.zone }

@@ -36,6 +36,7 @@ class TelaApplication : Application() {
                 single<DocumentStore> { RemoteDocumentStore(AndroidFirestoreBackend()) }
                 single<ContactsSource> { AndroidContactsSource(this@TelaApplication) { resumedActivity.get() } }
                 single<PhotoStore> { AndroidPhotoStore(this@TelaApplication) { resumedActivity.get() } }
+                single<com.tela.app.data.Preferences> { AndroidPreferences(this@TelaApplication) }
                 single<ReminderNotifier> { AndroidReminderNotifier(this@TelaApplication) { resumedActivity.get() } }
             }
         )

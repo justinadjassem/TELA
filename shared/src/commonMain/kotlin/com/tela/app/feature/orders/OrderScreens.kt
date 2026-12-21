@@ -758,10 +758,4 @@ private fun taskMessage(state: OrderDetailState, draft: TaskDraft): String {
 }
 
 /** Encodage d'URL (UTF-8) pour le texte du message. */
-internal fun urlEncode(text: String): String = buildString {
-    text.encodeToByteArray().forEach { b ->
-        val c = b.toInt() and 0xFF
-        val ch = c.toChar()
-        if (ch.isLetterOrDigit() && c < 128 || ch in "-_.~") append(ch) else append('%').append(c.toString(16).uppercase().padStart(2, '0'))
-    }
-}
+internal fun urlEncode(text: String): String = com.tela.app.data.Messages.urlEncode(text)

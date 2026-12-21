@@ -73,6 +73,48 @@ object TelaIcons {
 
     val Check: ImageVector by lazy { strokeIcon("Coche/14", 14f, 1.8f, "M3.5 7.3L5.9 9.6L10.5 4.6") }
 
+    // Icônes de l'accueil (maquette A1 à A3) : repère 24, affichées en 18 ou 20 dp.
+
+    val Bell: ImageVector by lazy {
+        strokeIcon("Cloche", 20f, 24f, 1.8f, "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0")
+    }
+
+    val Clock: ImageVector by lazy {
+        strokeIcon("Horloge", 18f, 24f, 2f, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2")
+    }
+
+    val Wallet: ImageVector by lazy {
+        strokeIcon(
+            "Portefeuille", 18f, 24f, 2f,
+            "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1",
+            "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4",
+        )
+    }
+
+    val Scissors: ImageVector by lazy {
+        strokeIcon(
+            "Ciseaux", 14f, 24f, 2.2f,
+            "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+            "M20 4L8.12 15.88", "M14.47 14.48L20 20", "M8.12 8.12L12 12",
+        )
+    }
+
+    val Bag: ImageVector by lazy {
+        strokeIcon("Sac", 14f, 24f, 2.2f, "M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z", "M3 6h18", "M16 10a4 4 0 0 1-8 0")
+    }
+
+    val TaskSquare: ImageVector by lazy {
+        strokeIcon("Tâche", 14f, 24f, 2.2f, "M9 11l3 3L22 4", "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11")
+    }
+
+    val Sun: ImageVector by lazy {
+        strokeIcon(
+            "Soleil", 18f, 24f, 2f,
+            "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M12 2v2", "M12 20v2", "M4.93 4.93l1.41 1.41", "M17.66 17.66l1.41 1.41",
+            "M2 12h2", "M20 12h2", "M6.34 17.66l-1.41 1.41", "M19.07 4.93l-1.41 1.41",
+        )
+    }
+
     /** Groupe de personnes (même tracé que l'onglet Clients, en 20). */
     val Group: ImageVector by lazy {
         strokeIcon(

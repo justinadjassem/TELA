@@ -16,7 +16,16 @@ import kotlinx.datetime.plus
  * Rappel à montrer au tailleur. [key] identifie le rappel de façon stable : une notification
  * n'est envoyée qu'une fois par clé, même si la vérification quotidienne le retrouve.
  */
-data class Reminder(val key: String, val memberId: String, val title: String, val text: String)
+data class Reminder(
+    val key: String,
+    val memberId: String,
+    val title: String,
+    val text: String,
+    /** Frais d'apprentissage : « frais d'inscription », montant restant et échéance (« Relancer »). */
+    val feeLabel: String? = null,
+    val amount: Long = 0,
+    val dueDate: LocalDate? = null,
+)
 
 /** « 2026-12 » */
 fun monthKey(date: LocalDate): String = "${date.year}-${(date.month.ordinal + 1).toString().padStart(2, '0')}"
@@ -60,6 +69,7 @@ object Reminders {
                         "fee-${m.id}-${fee.item.name}-$due-soon", m.id,
                         "$label de $name",
                         "${Format.amount(fee.remaining)} à payer le ${Format.dayDateWithYear(due, today)}",
+                        feeLabel = label.lowercase(), amount = fee.remaining, dueDate = due,
                     )
                 )
                 days < 0 -> add(
@@ -67,6 +77,7 @@ object Reminders {
                         "fee-${m.id}-${fee.item.name}-$due-late", m.id,
                         "$label de $name en retard",
                         "${Format.amount(fee.remaining)} attendus depuis le ${Format.dayDateWithYear(due, today)}",
+                        feeLabel = label.lowercase(), amount = fee.remaining, dueDate = due,
                     )
                 )
             }

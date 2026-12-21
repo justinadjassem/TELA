@@ -52,6 +52,7 @@ import com.tela.app.feature.orders.EditOrderMeasurementsScreen
 import com.tela.app.feature.orders.OrderDetailScreen
 import com.tela.app.feature.orders.OrdersScreen
 import com.tela.app.feature.home.HomeScreen
+import com.tela.app.feature.home.AgendaScreen
 import com.tela.app.feature.settings.ProfileScreen
 import com.tela.app.feature.settings.SettingsScreen
 import com.tela.app.feature.settings.RevokedScreen
@@ -113,6 +114,10 @@ object SearchDestination
 
 @Serializable
 object NameDestination
+
+/** Agenda, ouvert sur un jour (« 2026-12-23 ») ou sur aujourd'hui. */
+@Serializable
+data class AgendaDestination(val date: String? = null)
 
 // Clients (étape 5). [forOrder] : parcours lancé depuis une nouvelle commande (en-tête différent).
 @Serializable
@@ -345,10 +350,20 @@ fun App() {
                 composable<HomeDestination> {
                     HomeScreen(
                         onNewOrder = { navController.navigate(NewOrderGraph()) },
+                        onNewClient = { navController.navigate(NewClientDestination()) },
+                        onOpenTemplates = { navController.selectTab(Tab.Templates) },
                         onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
-                        onOpenOrders = { navController.selectTab(Tab.Orders) },
                         onOpenMember = { navController.navigate(TeamMemberDestination(it)) },
                         onOpenGroup = { navController.navigate(GroupDestination(it)) },
+                        onOpenAgenda = { navController.navigate(AgendaDestination(it?.toString())) },
+                    )
+                }
+                composable<AgendaDestination> { entry ->
+                    val args = entry.toRoute<AgendaDestination>()
+                    AgendaScreen(
+                        viewModel = koinViewModel { parametersOf(args.date?.let(kotlinx.datetime.LocalDate::parse)) },
+                        onOpenOrder = { navController.navigate(OrderDetailDestination(it)) },
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable<OrdersDestination> {

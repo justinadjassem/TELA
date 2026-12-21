@@ -55,6 +55,65 @@
     <string name="order_detail_fitting_n">Essayage %1$d</string>
     <string name="order_detail_add_fitting">Ajouter un essayage</string>
     <string name="order_delivery_time_title">Heure de la livraison</string>
+    <!-- Accueil (maquette A1 à A3) -->
+    <string name="home2_welcome">Bienvenue dans TELA. Voici comment bien démarrer.</string>
+    <string name="home2_nothing_today">Rien de prévu aujourd’hui.</string>
+    <plurals name="home2_meetings_today">
+        <item quantity="one">%1$d rendez-vous aujourd’hui.</item>
+        <item quantity="other">%1$d rendez-vous aujourd’hui.</item>
+    </plurals>
+    <plurals name="home2_meetings_today_first">
+        <item quantity="one">%1$d rendez-vous aujourd’hui, à %2$s.</item>
+        <item quantity="other">%1$d rendez-vous aujourd’hui, le premier à %2$s.</item>
+    </plurals>
+    <string name="home2_notifications">Rappels</string>
+    <string name="home2_notifications_none">Aucun rappel pour le moment.</string>
+    <string name="home2_start">Bien démarrer</string>
+    <string name="home2_start_progress">%1$d étape sur 4</string>
+    <string name="home2_start_time">Environ 5 min</string>
+    <string name="home2_step_workshop">Créer votre atelier</string>
+    <string name="home2_step_done">Fait</string>
+    <string name="home2_step_client">Ajouter votre premier client</string>
+    <string name="home2_step_client_hint">Depuis vos contacts ou à la main</string>
+    <string name="home2_step_order">Créer votre première commande</string>
+    <string name="home2_step_order_hint">Modèle, tissu, mesures et prix</string>
+    <string name="home2_step_templates">Vérifier vos gabarits</string>
+    <string name="home2_step_templates_hint">%1$d gabarits prêts, à adapter à votre façon</string>
+    <string name="home2_week">Cette semaine</string>
+    <string name="home2_rdv">%1$d rdv</string>
+    <string name="home2_empty_week">Vos essayages, livraisons et tâches apparaîtront ici dès votre première commande.</string>
+    <string name="home2_today">Aujourd’hui</string>
+    <string name="home2_agenda">Agenda</string>
+    <string name="home2_free_day">Journée libre</string>
+    <string name="home2_next">Prochain rendez-vous %1$s : %2$s de %3$s.</string>
+    <string name="home2_next_none">Aucun rendez-vous prévu pour le moment.</string>
+    <string name="home2_see_day">Voir %1$s</string>
+    <string name="home2_kind_fitting">Essayage</string>
+    <string name="home2_kind_delivery">Livraison</string>
+    <string name="home2_kind_task">Tâche</string>
+    <string name="home2_fitting_n">%1$dᵉ essayage</string>
+    <string name="home2_to_collect">%1$s à encaisser</string>
+    <string name="home2_delivered_tomorrow">livrée demain</string>
+    <string name="home2_delivered_on">livrée le %1$s</string>
+    <string name="home2_todo">À traiter</string>
+    <string name="home2_late_order">Commande en retard</string>
+    <string name="home2_late_order_detail">%1$s · %2$s, prévue le %3$s</string>
+    <string name="home2_unpaid">Livrée, pas soldée</string>
+    <string name="home2_unpaid_detail">%1$s · %2$s · reste %3$s</string>
+    <string name="home2_late_task">Tâche en retard</string>
+    <string name="home2_remind">Relancer</string>
+    <string name="home2_warn">Prévenir</string>
+    <string name="home2_money">Argent</string>
+    <string name="home2_to_collect_title">Reste à encaisser</string>
+    <plurals name="home2_on_orders">
+        <item quantity="one">sur %1$d commande</item>
+        <item quantity="other">sur %1$d commandes</item>
+    </plurals>
+    <string name="home2_collected">%1$s encaissés</string>
+    <string name="home2_on_total">sur %1$s</string>
+    <string name="agenda_title">Agenda</string>
+    <string name="agenda_empty_day">Rien de prévu ce jour-là.</string>
+    <string name="agenda_none">Aucun rendez-vous ni tâche à venir.</string>
     <!-- 06 Recherche -->
     <string name="search_placeholder">Client, numéro, modèle ou groupe</string>
     <string name="search_filter_all">Tout</string>

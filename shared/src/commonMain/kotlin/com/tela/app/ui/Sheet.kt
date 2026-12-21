@@ -44,6 +44,7 @@ val LocalOpenSheets = staticCompositionLocalOf<MutableIntState?> { null }
 @Composable
 fun BottomSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = TelaTheme.colors
+    SheetBackHandler(onDismiss)
     val openSheets = LocalOpenSheets.current
     DisposableEffect(openSheets) {
         openSheets?.let { it.intValue++ }
