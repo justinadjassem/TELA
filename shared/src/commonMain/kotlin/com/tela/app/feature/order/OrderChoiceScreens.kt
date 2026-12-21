@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +39,7 @@ import com.tela.app.data.Client
 import com.tela.app.data.Fabric
 import com.tela.app.photos.LocalPhoto
 import com.tela.app.resources.Res
+import com.tela.app.resources.templates_add
 import com.tela.app.resources.action_save
 import com.tela.app.resources.order_client_group
 import com.tela.app.resources.order_client_group_hint
@@ -72,6 +72,7 @@ import com.tela.app.resources.order_step_count
 import com.tela.app.resources.order_step_fabric
 import com.tela.app.resources.order_step_model
 import com.tela.app.theme.TelaTheme
+import com.tela.app.ui.TextInput
 import com.tela.app.ui.ActionCard
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.ChoiceChip
@@ -216,7 +217,7 @@ private fun SectionLabel(text: String) {
 internal fun SearchPill(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     val colors = TelaTheme.colors
     val style = TelaTheme.typography.body15
-    BasicTextField(
+    TextInput(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
@@ -257,7 +258,13 @@ internal fun CheckCircle(checked: Boolean) {
 // ---------------------------------------------------------------- 08 Modèle (02/07)
 
 @Composable
-fun OrderModelScreen(state: NewOrderState, onSelect: (String) -> Unit, onNext: () -> Unit, onBack: () -> Unit) {
+fun OrderModelScreen(
+    state: NewOrderState,
+    onSelect: (String) -> Unit,
+    onNewTemplate: () -> Unit,
+    onNext: () -> Unit,
+    onBack: () -> Unit,
+) {
     val firstName = state.client?.name?.substringBefore(' ').orEmpty()
     OrderStepScaffold(
         step = 2,
@@ -280,6 +287,11 @@ fun OrderModelScreen(state: NewOrderState, onSelect: (String) -> Unit, onNext: (
                 // Les photos des modèles viendront avec l'éditeur de gabarit.
                 PhotoPlaceholder(TelaIcons.Hanger, stringResource(Res.string.order_model_no_photo))
             }
+        }
+        // Modèle absent de la liste : on crée le gabarit sans quitter la commande (patron seul).
+        if (com.tela.app.data.Session.isOwner) {
+            Spacer(Modifier.height(16.dp))
+            SoftButton("+ " + stringResource(Res.string.templates_add), onNewTemplate)
         }
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +65,7 @@ import com.tela.app.resources.status_in_progress
 import com.tela.app.resources.status_ready
 import com.tela.app.resources.status_todo
 import com.tela.app.theme.TelaTheme
+import com.tela.app.ui.TextInput
 import com.tela.app.feature.measures.unitWord
 import com.tela.app.feature.measures.invalidMeasuresMessage
 import com.tela.app.ui.Dot
@@ -242,7 +242,7 @@ internal fun OrderStatus.label(): StringResource = when (this) {
 private fun NoteField(value: String, onValueChange: (String) -> Unit) {
     val colors = TelaTheme.colors
     val style = TelaTheme.typography.body15
-    BasicTextField(
+    TextInput(
         value = value,
         onValueChange = { onValueChange(it.take(500)) },
         modifier = Modifier.fillMaxWidth(),

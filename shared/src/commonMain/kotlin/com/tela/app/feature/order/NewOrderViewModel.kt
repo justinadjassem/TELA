@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tela.app.data.BodyZone
 import com.tela.app.data.Client
-import com.tela.app.data.MeasureEntryMode
-import com.tela.app.data.PadIncrements
 import com.tela.app.data.Workshop
 import com.tela.app.data.repository.WorkshopRepository
 import com.tela.app.data.repository.OrderWrites
@@ -60,13 +58,9 @@ data class NewOrderState(
     val fabricSheet: Fabric? = null,
     val photosAvailable: Boolean = false,
     // 04 Mesures
-    val entryMode: MeasureEntryMode = MeasureEntryMode.OneByOne,
-    val padIncrements: PadIncrements = PadIncrements.HalfAndOne,
     /** Saisies de l'affichage « Toutes », par mesure. */
     val allDrafts: Map<String, String> = emptyMap(),
     val collapsedZones: Set<BodyZone> = emptySet(),
-    val measureIndex: Int = 0,
-    val measureInput: String = "",
     val values: Map<String, Double> = emptyMap(),
     // 05 Livraison
     val deliveryDate: LocalDate? = null,
@@ -103,7 +97,6 @@ data class NewOrderState(
             return template?.measurementIds?.mapNotNull(byId::get).orEmpty()
         }
 
-    val currentField: MeasurementDefinition? get() = fields.getOrNull(measureIndex)
 
     val invalidDrafts: Set<String> get() = invalidDrafts(allDrafts)
 
@@ -178,7 +171,6 @@ class NewOrderViewModel(
         viewModelScope.launch {
             workshops.observeWorkshop().collect { w ->
                 workshop = w
-                if (w != null) _state.update { it.copy(entryMode = w.measureEntryMode, padIncrements = w.padIncrements) }
             }
         }
         viewModelScope.launch {
@@ -192,7 +184,7 @@ class NewOrderViewModel(
 
     fun onClientQuery(value: String) = _state.update { it.copy(clientQuery = value) }
 
-    fun selectClient(client: Client) = _state.update { it.copy(client = client, values = emptyMap(), measureIndex = 0) }
+    fun selectClient(client: Client) = _state.update { it.copy(client = client, values = emptyMap()) }
 
     fun selectClientById(id: String) {
         val known = _state.value.clients.firstOrNull { it.id == id }
@@ -209,7 +201,7 @@ class NewOrderViewModel(
     // 02 Modèle
 
     fun selectTemplate(id: String) = _state.update {
-        if (it.templateId == id) it else it.copy(templateId = id, measureIndex = 0, values = emptyMap(), measureInput = "")
+        if (it.templateId == id) it else it.copy(templateId = id, values = emptyMap())
     }
 
     // 03 Tissu
@@ -241,40 +233,8 @@ class NewOrderViewModel(
 
     /** À l'arrivée sur l'écran 10 : saisies pré-remplies avec les valeurs connues. */
     fun startMeasures() = _state.update { s ->
-        val field = s.currentField
-        s.copy(
-            measureInput = field?.let { s.prefill(it) }?.let(Format::measurement).orEmpty(),
-            allDrafts = s.fields.associate { d -> d.id to (s.prefill(d)?.let(Format::measurement) ?: "") },
-        )
+        s.copy(allDrafts = s.fields.associate { d -> d.id to (s.prefill(d)?.let(Format::measurement) ?: "") })
     }
-
-    /** Change d'affichage en gardant ce qui a déjà été saisi ; le choix est retenu pour l'atelier. */
-    fun setEntryMode(mode: MeasureEntryMode) {
-        val s = _state.value
-        if (s.entryMode == mode) return
-        _state.update {
-            when (mode) {
-                MeasureEntryMode.All -> it.copy(
-                    entryMode = mode,
-                    allDrafts = it.fields.associate { d -> d.id to (it.prefill(d)?.let(Format::measurement) ?: "") },
-                )
-                MeasureEntryMode.OneByOne -> {
-                    val values = it.values + it.allDrafts.mapNotNull { (id, v) -> Format.resolveMeasurement(v, it.original(id))?.let { p -> id to p } }
-                    val withValues = it.copy(values = values)
-                    it.copy(
-                        entryMode = mode,
-                        values = values,
-                        measureIndex = 0,
-                        measureInput = it.fields.firstOrNull()?.let { f -> withValues.prefill(f) }?.let(Format::measurement).orEmpty(),
-                    )
-                }
-            }
-        }
-        workshop?.let { workshops.saveWorkshop(it.copy(measureEntryMode = mode)) }
-    }
-
-    /** La roue s'est arrêtée sur une valeur. */
-    fun setMeasureValue(value: Double) = _state.update { it.copy(measureInput = Format.measurement(value)) }
 
     fun onAllChange(id: String, value: String) = _state.update { it.copy(allDrafts = it.allDrafts + (id to cleanMeasureInput(value))) }
 
@@ -282,86 +242,12 @@ class NewOrderViewModel(
         it.copy(collapsedZones = if (zone in it.collapsedZones) it.collapsedZones - zone else it.collapsedZones + zone)
     }
 
-    /** Valide l'affichage « Toutes » ; renvoie faux si une saisie est invalide. */
+    /** Valide le formulaire des mesures ; renvoie faux si une saisie est invalide. */
     fun finishAll(): Boolean {
         val s = _state.value
         if (s.invalidDrafts.isNotEmpty()) return false
         val values = s.allDrafts.mapNotNull { (id, v) -> Format.resolveMeasurement(v, s.original(id))?.let { id to it } }.toMap()
         _state.update { it.copy(values = values) }
-        return true
-    }
-
-    /** Vrai juste après l'ouverture du pavé : la première touche remplace la valeur affichée. */
-    private var replaceOnNextKey = false
-
-    fun startTyping() {
-        replaceOnNextKey = true
-    }
-
-    fun onKey(key: Char) = _state.update { s ->
-        val current = if (replaceOnNextKey && key != '<') "" else s.measureInput
-        replaceOnNextKey = false
-        val fraction = current.lastOrNull()?.takeIf { it in FRACTION_KEYS || it in "⅛⅜⅝⅞" }
-        val next = when {
-            key == '<' -> current.dropLast(1).trimEnd()
-            // Pouces : la touche « ¼ » fait défiler ¼, ½, ¾ puis rien après le nombre entier.
-            key == FRACTION_KEY -> {
-                val whole = (if (fraction != null) current.dropLast(1) else current).trim()
-                val following = FRACTION_KEYS.getOrNull(FRACTION_KEYS.indexOf(fraction ?: ' ') + 1)
-                when {
-                    following == null -> whole
-                    whole.isEmpty() || whole == "0" -> following.toString()
-                    else -> "$whole\u00A0$following"
-                }
-            }
-            fraction != null -> current
-            key == ',' -> if (current.contains(',')) current else current.ifEmpty { "0" } + ","
-            current.contains(',') -> if (current.substringAfter(',').isEmpty()) current + key else current
-            else -> current + key
-        }
-        // Une mesure dépasse rarement 250 cm : au-delà, la touche est ignorée.
-        val number = Format.parseMeasurement(next.trimEnd(','))
-        if (next.isNotEmpty() && next != "0," && (number == null || number > Format.MAX_MEASURE)) s else s.copy(measureInput = next)
-    }
-
-    /** [delta] est dans l'unité de l'atelier (cm ou pouces). */
-    fun increment(delta: Double) = _state.update { s ->
-        val prefill = s.currentField?.let { s.prefill(it) }
-        val base = Format.resolveMeasurement(s.measureInput, prefill) ?: prefill ?: 0.0
-        val value = Format.fromUnit(Format.toUnit(base) + delta)
-            .coerceIn(Format.fromUnit(s.padIncrements.small), Format.MAX_MEASURE)
-        s.copy(measureInput = Format.measurement(value))
-    }
-
-    /** Valide la mesure en cours et passe à la suivante. Renvoie vrai s'il n'y en a plus. */
-    fun nextMeasure(skip: Boolean): Boolean {
-        var finished = false
-        _state.update { s ->
-            val field = s.currentField ?: return@update s.also { finished = true }
-            val value = if (skip) null else Format.resolveMeasurement(s.measureInput, s.prefill(field))
-            val values = if (value == null) s.values - field.id else s.values + (field.id to value)
-            val nextIndex = s.measureIndex + 1
-            finished = nextIndex >= s.fields.size
-            val nextField = s.fields.getOrNull(nextIndex)
-            val withValues = s.copy(values = values)
-            s.copy(
-                values = values,
-                measureIndex = if (finished) s.measureIndex else nextIndex,
-                measureInput = nextField?.let { withValues.prefill(it) }?.let(Format::measurement).orEmpty(),
-            )
-        }
-        return finished
-    }
-
-    /** Retour à la mesure précédente ; renvoie faux si on est déjà sur la première. */
-    fun previousMeasure(): Boolean {
-        val s = _state.value
-        if (s.measureIndex == 0) return false
-        _state.update {
-            val index = it.measureIndex - 1
-            val field = it.fields[index]
-            it.copy(measureIndex = index, measureInput = it.prefill(field)?.let(Format::measurement).orEmpty())
-        }
         return true
     }
 
@@ -446,7 +332,3 @@ class NewOrderViewModel(
         _state.update { it.copy(adjustmentSheet = false, savedOrderId = order.id) }
     }
 }
-
-/** Touche « fraction » du pavé en pouces, et les fractions qu'elle propose tour à tour. */
-internal const val FRACTION_KEY = '¼'
-private const val FRACTION_KEYS = "¼½¾"

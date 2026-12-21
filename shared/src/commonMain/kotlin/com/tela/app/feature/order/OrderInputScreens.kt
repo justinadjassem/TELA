@@ -82,7 +82,6 @@ import com.tela.app.ui.PageScaffold
 import com.tela.app.ui.PrimaryButton
 import com.tela.app.ui.TelaIcon
 import com.tela.app.ui.TelaIcons
-import com.tela.app.ui.ValueWheel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -109,137 +108,37 @@ private fun BigValue(value: String, unit: String, placeholder: String = "0") {
 fun OrderMeasureScreen(
     state: NewOrderState,
     onStart: () -> Unit,
-    onMode: (MeasureEntryMode) -> Unit,
-    onKey: (Char) -> Unit,
-    onStartTyping: () -> Unit,
-    onWheel: (Double) -> Unit,
-    onIncrement: (Double) -> Unit,
     onNext: () -> Unit,
-    onSkip: () -> Unit,
     onAllChange: (String, String) -> Unit,
     onToggleZone: (BodyZone) -> Unit,
     onFinishAll: () -> Unit,
     onBack: () -> Unit,
 ) {
     LaunchedEffect(Unit) { onStart() }
-    val colors = TelaTheme.colors
-    val type = TelaTheme.typography
     val fields = state.fields
-    val field = state.currentField
-    val oneByOne = state.entryMode == MeasureEntryMode.OneByOne
-    var typingOpen by remember(state.measureIndex) { mutableStateOf(false) }
-    val typing = typingOpen
-    val openTyping = {
-        onStartTyping()
-        typingOpen = true
-    }
-
-    Column(Modifier.fillMaxSize().background(colors.surface)) {
-        Box(Modifier.weight(1f)) {
-            OrderStepScaffold(
-                step = 4,
-                stepName = Res.string.order_step_measures,
-                title = when {
-                    fields.isEmpty() -> stringResource(Res.string.order_measure_none)
-                    oneByOne -> field?.name.orEmpty()
-                    else -> stringResource(Res.string.order_measure_all_title, state.template?.name?.lowercase().orEmpty())
-                },
-                onBack = onBack,
-                onNext = if (oneByOne || fields.isEmpty()) null else onFinishAll,
-                nextEnabled = state.invalidDrafts.isEmpty(),
-                bottomInsets = !(oneByOne && typing),
-            ) {
-                if (fields.isEmpty()) {
-                    PrimaryButton(stringResource(Res.string.order_measure_done), onNext)
-                    return@OrderStepScaffold
-                }
-                ModeSwitch(state.entryMode, onMode)
-                Spacer(Modifier.height(12.dp))
-                if (!oneByOne) {
-                    MeasurementsForm(
-                        fields = fields,
-                        drafts = state.allDrafts,
-                        invalid = state.invalidDrafts,
-                        collapsed = state.collapsedZones,
-                        onToggleZone = onToggleZone,
-                        onChange = onAllChange,
-                        reference = state.client?.measurements.orEmpty(),
-                    )
-                    return@OrderStepScaffold
-                }
-                if (field == null) return@OrderStepScaffold
-                ValueWheel(
-                    value = Format.parseMeasurement(state.measureInput),
-                    text = state.measureInput,
-                    onValue = onWheel,
-                    onTapValue = { if (typingOpen) typingOpen = false else openTyping() },
-                    editing = typing,
-                    rows = if (typing) 3 else 5,
-                )
-                val cardValue = state.client?.measurements?.get(field.id)
-                val context = buildList {
-                    add(stringResource(Res.string.order_measure_context, state.template?.name.orEmpty(), state.measureIndex + 1, fields.size))
-                    if (cardValue != null) add(stringResource(Res.string.order_measure_card, Format.measurementWithUnit(cardValue)))
-                    add(field.code)
-                }.joinToString(" · ")
-                BasicText(context, style = type.label13.copy(color = colors.textSecondary))
-                // Pavé ouvert : on masque les incréments pour garder « Suivante » visible.
-                if (!typing) {
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val steps = state.padIncrements
-                        listOf(-steps.large, -steps.small, steps.small, steps.large).forEach { delta ->
-                            val label = (if (delta < 0) "− " else "+ ") + Format.unitValue(kotlin.math.abs(delta))
-                            SoftButton(label, { onIncrement(delta) }, Modifier.weight(1f))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftButton(stringResource(Res.string.order_skip), onSkip)
-                        if (!typing) SoftButton(stringResource(Res.string.measures_type), openTyping)
-                    }
-                    val nextName = fields.getOrNull(state.measureIndex + 1)?.shortName
-                    PrimaryButton(
-                        if (nextName != null) stringResource(Res.string.order_measure_next, nextName) else stringResource(Res.string.order_measure_done),
-                        onNext,
-                    )
-                }
-            }
-        }
-        if (oneByOne && typing && field != null) {
-            // En pouces, la touche « ¼ » remplace la virgule : ¼, ½, ¾ à chaque appui.
-            val bottomLeft = if (Format.unit == com.tela.app.data.MeasureUnit.Inch) FRACTION_KEY.toString() else ","
-            Keypad(bottomLeft, onKey = { onKey(it.first()) }, eraseLabel = stringResource(Res.string.action_erase))
-        }
-    }
-}
-
-/** Sélecteur « Une par une / Toutes ». */
-@Composable
-private fun ModeSwitch(mode: MeasureEntryMode, onMode: (MeasureEntryMode) -> Unit) {
-    val colors = TelaTheme.colors
-    Row(
-        Modifier.clip(CircleShape).background(colors.neutral).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    // Toutes les mesures du gabarit sur un écran, saisies au clavier (la roue a été retirée).
+    OrderStepScaffold(
+        step = 4,
+        stepName = Res.string.order_step_measures,
+        title = if (fields.isEmpty()) stringResource(Res.string.order_measure_none)
+        else stringResource(Res.string.order_measure_all_title, state.template?.name?.lowercase().orEmpty()),
+        onBack = onBack,
+        onNext = if (fields.isEmpty()) null else onFinishAll,
+        nextEnabled = state.invalidDrafts.isEmpty(),
     ) {
-        listOf(MeasureEntryMode.OneByOne to Res.string.measures_mode_one, MeasureEntryMode.All to Res.string.measures_mode_all).forEach { (m, label) ->
-            val selected = m == mode
-            Box(
-                Modifier
-                    .clip(CircleShape)
-                    .background(if (selected) colors.surface else colors.neutral)
-                    .clickable(role = Role.Tab) { onMode(m) }
-                    .semantics { this.selected = selected }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                BasicText(
-                    stringResource(label),
-                    style = TelaTheme.typography.label13.copy(color = if (selected) colors.textPrimary else colors.textSecondary),
-                )
-            }
+        if (fields.isEmpty()) {
+            PrimaryButton(stringResource(Res.string.order_measure_done), onNext)
+            return@OrderStepScaffold
         }
+        MeasurementsForm(
+            fields = fields,
+            drafts = state.allDrafts,
+            invalid = state.invalidDrafts,
+            collapsed = state.collapsedZones,
+            onToggleZone = onToggleZone,
+            onChange = onAllChange,
+            reference = state.client?.measurements.orEmpty(),
+        )
     }
 }
 

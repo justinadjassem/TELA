@@ -33,7 +33,6 @@ import com.tela.app.data.Format
 import com.tela.app.data.MeasureUnit
 import com.tela.app.data.Access
 import com.tela.app.data.Session
-import com.tela.app.data.PadIncrements
 import com.tela.app.data.store.SyncStatus
 import com.tela.app.feature.order.CheckCircle
 import com.tela.app.feature.order.SoftButton
@@ -47,9 +46,6 @@ import com.tela.app.resources.revoked_title
 import com.tela.app.resources.profile_phone
 import com.tela.app.resources.profile_phone_note
 import com.tela.app.resources.profile_title
-import com.tela.app.resources.settings_increments
-import com.tela.app.resources.settings_increments_hint
-import com.tela.app.resources.settings_increments_value
 import com.tela.app.resources.settings_measures
 import com.tela.app.resources.settings_name_missing
 import com.tela.app.resources.settings_offline_note
@@ -155,8 +151,6 @@ fun SettingsScreen(
             // Unité et incréments valent pour tout l'atelier : réglés par le patron.
             val owner = staff == null
             SettingRow(stringResource(Res.string.settings_unit), value = unit.label(), onClick = if (owner) viewModel::openUnit else null)
-            val increments = workshop?.padIncrements ?: PadIncrements.defaultFor(unit)
-            SettingRow(stringResource(Res.string.settings_increments), value = increments.label(), onClick = if (owner) viewModel::openIncrements else null)
 
             // Synchronisation
             SectionLabel(stringResource(Res.string.settings_sync))
@@ -198,21 +192,6 @@ fun SettingsScreen(
                     Hairline()
                 }
             }
-            SettingsSheet.Increments -> BottomSheet(stringResource(Res.string.settings_increments), viewModel::closeSheet) {
-                BasicText(stringResource(Res.string.settings_increments_hint), style = type.body15.copy(color = colors.textSecondary))
-                Spacer(Modifier.height(8.dp))
-                val unit = state.workshop?.unit ?: MeasureUnit.Centimeter
-                PadIncrements.entries.filter { it.unit == unit }.forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { viewModel.selectIncrements(option) }.padding(vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BasicText(option.label(), modifier = Modifier.weight(1f), style = type.body17Medium.copy(color = colors.textPrimary))
-                        CheckCircle(option == (state.workshop?.padIncrements ?: PadIncrements.defaultFor(unit)))
-                    }
-                    Hairline()
-                }
-            }
             SettingsSheet.ConfirmSignOut -> BottomSheet(stringResource(Res.string.signout_confirm_title), viewModel::closeSheet) {
                 BasicText(stringResource(Res.string.signout_confirm_body), style = type.body15.copy(color = colors.textSecondary))
                 Spacer(Modifier.height(24.dp))
@@ -239,10 +218,6 @@ fun SettingsScreen(
         }
     }
 }
-
-@Composable
-private fun PadIncrements.label(): String =
-    stringResource(Res.string.settings_increments_value, Format.unitValue(small, unit), Format.unitValue(large, unit), Format.unitSymbol(unit))
 
 @Composable
 private fun MeasureUnit.label(): String =

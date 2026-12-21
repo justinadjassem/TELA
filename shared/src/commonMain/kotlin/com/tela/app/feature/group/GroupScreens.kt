@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +80,7 @@ import com.tela.app.resources.order_client_search
 import com.tela.app.resources.order_header
 import com.tela.app.resources.order_next
 import com.tela.app.theme.TelaTheme
+import com.tela.app.ui.TextInput
 import com.tela.app.data.Session
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.ChoiceChip
@@ -116,7 +116,7 @@ fun GroupNameScreen(state: NewGroupState, onName: (String) -> Unit, onNext: () -
         breadcrumb = groupCrumb(Res.string.group_step_name, 1),
         bottomAction = { PrimaryButton(stringResource(Res.string.order_next), onNext, enabled = state.name.isNotBlank()) },
     ) {
-        BasicTextField(
+        TextInput(
             value = state.name,
             onValueChange = onName,
             textStyle = style.copy(color = colors.textPrimary),

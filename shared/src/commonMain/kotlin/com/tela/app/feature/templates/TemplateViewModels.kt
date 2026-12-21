@@ -65,6 +65,8 @@ data class TemplateEditorState(
     val confirmDelete: Boolean = false,
     /** Vrai une fois le gabarit enregistré ou supprimé : l'écran se ferme. */
     val done: Boolean = false,
+    /** Gabarit enregistré (pour le choisir aussitôt dans une nouvelle commande). */
+    val savedId: String? = null,
 ) {
     fun section(zone: BodyZone) = catalog.filter { it.zone == zone }
 }
@@ -121,7 +123,7 @@ class TemplateEditorViewModel(
         val template = existing?.copy(name = name, measurementIds = ids)
             ?: Template(id = Ids.newId(), name = name, measurementIds = ids, position = templateCount)
         catalog.saveTemplate(template)
-        _state.update { it.copy(done = true) }
+        _state.update { it.copy(done = true, savedId = template.id) }
     }
 
     fun askDelete() = _state.update { it.copy(confirmDelete = true) }

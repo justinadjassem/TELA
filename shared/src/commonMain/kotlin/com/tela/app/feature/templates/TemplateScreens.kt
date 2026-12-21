@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +76,7 @@ import com.tela.app.resources.zone_expand
 import com.tela.app.resources.zone_lower
 import com.tela.app.resources.zone_upper
 import com.tela.app.theme.TelaTheme
+import com.tela.app.ui.TextInput
 import com.tela.app.ui.BottomSheet
 import com.tela.app.ui.ChoiceChip
 import com.tela.app.ui.CollapsibleHeader
@@ -165,9 +165,14 @@ private fun zoneSummary(row: TemplateRow): String {
 
 /** 24 Éditeur de gabarit (création si [TemplateEditorViewModel] n'a pas de gabarit). */
 @Composable
-fun TemplateEditorScreen(viewModel: TemplateEditorViewModel, onClose: () -> Unit) {
+fun TemplateEditorScreen(viewModel: TemplateEditorViewModel, onClose: () -> Unit, onSaved: (String) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.done) { if (state.done) onClose() }
+    LaunchedEffect(state.done) {
+        if (state.done) {
+            state.savedId?.let(onSaved)
+            onClose()
+        }
+    }
     if (state.loading) return
     val colors = TelaTheme.colors
     val type = TelaTheme.typography
@@ -244,7 +249,7 @@ fun TemplateEditorScreen(viewModel: TemplateEditorViewModel, onClose: () -> Unit
 private fun TitleField(value: String, onValueChange: (String) -> Unit) {
     val colors = TelaTheme.colors
     val style = TelaTheme.typography.title30
-    BasicTextField(
+    TextInput(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,

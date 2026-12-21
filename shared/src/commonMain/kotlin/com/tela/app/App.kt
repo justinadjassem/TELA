@@ -202,6 +202,9 @@ object OrderSummaryStep
 /** Client créé depuis l'écran 01 de la commande, renvoyé à cet écran. */
 private const val NEW_CLIENT_ID = "new_client_id"
 
+/** Clé de retour de l'éditeur de gabarit vers le choix du modèle d'une commande. */
+private const val NEW_TEMPLATE_ID = "new_template_id"
+
 /** Clés de retour de l'écran 21 vers l'écran 20. */
 private const val PICKED_NAME = "picked_name"
 private const val PICKED_PHONE = "picked_phone"
@@ -486,6 +489,8 @@ fun App() {
                     TemplateEditorScreen(
                         viewModel = koinViewModel { parametersOf(args.templateId) },
                         onClose = { navController.popBackStack() },
+                        // Créé depuis une nouvelle commande : le gabarit y est choisi au retour.
+                        onSaved = { id -> navController.previousBackStackEntry?.savedStateHandle?.set(NEW_TEMPLATE_ID, id) },
                     )
                 }
                 composable<SettingsDestination> {
@@ -609,9 +614,18 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
         composable<OrderModelStep> { entry ->
             val vm = orderViewModel(navController, entry)
             val state by vm.state.collectAsStateWithLifecycle()
+            LaunchedEffect(entry) {
+                entry.savedStateHandle.getStateFlow<String?>(NEW_TEMPLATE_ID, null).collect { id ->
+                    if (id != null) {
+                        vm.selectTemplate(id)
+                        entry.savedStateHandle.remove<String>(NEW_TEMPLATE_ID)
+                    }
+                }
+            }
             OrderModelScreen(
                 state = state,
                 onSelect = vm::selectTemplate,
+                onNewTemplate = { navController.navigate(TemplateEditorDestination()) },
                 onNext = { navController.navigate(OrderFabricStep) },
                 onBack = { navController.popBackStack() },
             )
@@ -636,24 +650,14 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
         composable<OrderMeasureStep> { entry ->
             val vm = orderViewModel(navController, entry)
             val state by vm.state.collectAsStateWithLifecycle()
-            val goOn = { finished: Boolean -> if (finished) navController.navigate(OrderDeliveryStep) }
             OrderMeasureScreen(
                 state = state,
                 onStart = vm::startMeasures,
-                onMode = vm::setEntryMode,
-                onKey = vm::onKey,
-                onStartTyping = vm::startTyping,
-                onWheel = vm::setMeasureValue,
-                onIncrement = vm::increment,
-                onNext = { goOn(vm.nextMeasure(skip = false)) },
-                onSkip = { goOn(vm.nextMeasure(skip = true)) },
+                onNext = { navController.navigate(OrderDeliveryStep) },
                 onAllChange = vm::onAllChange,
                 onToggleZone = vm::toggleZone,
-                onFinishAll = { goOn(vm.finishAll()) },
-                onBack = {
-                    val stepBack = state.entryMode == MeasureEntryMode.OneByOne && vm.previousMeasure()
-                    if (!stepBack) navController.popBackStack()
-                },
+                onFinishAll = { if (vm.finishAll()) navController.navigate(OrderDeliveryStep) },
+                onBack = { navController.popBackStack() },
             )
         }
         composable<OrderDeliveryStep> { entry ->

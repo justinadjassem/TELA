@@ -381,9 +381,6 @@
     <string name="settings_unit_cm">Centimètres</string>
     <string name="settings_unit_inch">Pouces</string>
     <string name="settings_unit_hint">Les mesures déjà prises sont converties à l’affichage, sans être modifiées.</string>
-    <string name="settings_increments">Incréments du pavé</string>
-    <string name="settings_increments_value">%1$s et %2$s %3$s</string>
-    <string name="settings_increments_hint">Les boutons « − » et « + » de la prise de mesures.</string>
     <string name="settings_sync">Synchronisation</string>
     <string name="sync_up_to_date">Tout est à jour</string>
     <plurals name="sync_pending">

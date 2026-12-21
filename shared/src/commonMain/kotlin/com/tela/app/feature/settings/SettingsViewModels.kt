@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 enum class SyncOutcome { Running, Done, Failed }
 
 /** Feuille ouverte sur l'écran des réglages. */
-enum class SettingsSheet { Unit, Increments, ConfirmSignOut, SignOutBlocked }
+enum class SettingsSheet { Unit, ConfirmSignOut, SignOutBlocked }
 
 data class SettingsState(
     val workshop: Workshop? = null,
@@ -50,8 +50,6 @@ class SettingsViewModel(private val workshops: WorkshopRepository, private val s
 
     fun openUnit() = ui.update { it.copy(sheet = SettingsSheet.Unit) }
 
-    fun openIncrements() = ui.update { it.copy(sheet = SettingsSheet.Increments) }
-
     /** Changer d'unité remet les incréments par défaut de la nouvelle unité. */
     fun selectUnit(unit: MeasureUnit) {
         state.value.workshop?.takeIf { it.unit != unit }?.let {
@@ -61,11 +59,6 @@ class SettingsViewModel(private val workshops: WorkshopRepository, private val s
     }
 
     fun closeSheet() = ui.update { it.copy(sheet = null) }
-
-    fun selectIncrements(increments: PadIncrements) {
-        state.value.workshop?.let { workshops.saveWorkshop(it.copy(padIncrements = increments)) }
-        closeSheet()
-    }
 
     fun syncNow() {
         if (ui.value.outcome == SyncOutcome.Running) return

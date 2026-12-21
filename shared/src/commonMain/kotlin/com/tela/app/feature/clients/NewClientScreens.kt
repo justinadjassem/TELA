@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -65,6 +64,7 @@ import com.tela.app.resources.next_order
 import com.tela.app.resources.next_order_hint
 import com.tela.app.resources.next_title
 import com.tela.app.theme.TelaTheme
+import com.tela.app.ui.TextInput
 import com.tela.app.ui.ActionCard
 import com.tela.app.ui.Hairline
 import com.tela.app.ui.LabeledDivider
@@ -215,7 +215,7 @@ private fun Message(text: String) {
 private fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
     val colors = TelaTheme.colors
     val style = TelaTheme.typography.body15
-    BasicTextField(
+    TextInput(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
