@@ -8,6 +8,7 @@ import com.tela.app.contacts.ContactsSource
 import com.tela.app.photos.PhotoStore
 import com.tela.app.reminders.ReminderNotifier
 import com.tela.app.data.store.DocumentStore
+import com.tela.app.data.remote.RemoteDocumentStore
 import com.tela.app.di.initKoin
 import org.koin.dsl.module
 import java.lang.ref.WeakReference
@@ -32,7 +33,7 @@ class TelaApplication : Application() {
         initKoin(
             module {
                 single<AuthRepository> { FirebaseAuthRepository(this@TelaApplication) { resumedActivity.get() } }
-                single<DocumentStore> { FirestoreDocumentStore() }
+                single<DocumentStore> { RemoteDocumentStore(AndroidFirestoreBackend()) }
                 single<ContactsSource> { AndroidContactsSource(this@TelaApplication) { resumedActivity.get() } }
                 single<PhotoStore> { AndroidPhotoStore(this@TelaApplication) { resumedActivity.get() } }
                 single<ReminderNotifier> { AndroidReminderNotifier(this@TelaApplication) { resumedActivity.get() } }
