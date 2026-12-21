@@ -9,7 +9,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 **Dernière étape terminée :** corrections du 2026-12-21 (saisie des mesures au formulaire seulement, accents et chiffres dans les champs, code de mesure, nouveau gabarit depuis une commande), après l'étape 8d (accès de l'équipe, 2026-12-21), après l'ancienneté des apprentis et les mesures en pouces (2026-12-20) et l'étape 10. Avant : l'encaissement du reste à payer, 4b (écran d'accueil et détail du reste à encaisser) et 8c (apprentissage, frais, salaires, notifications, rôles). Tout est commité sur `main` ; les derniers commits ne sont **pas encore poussés** sur GitHub (le tailleur pousse lui-même).
 
-**Prochaine étape : iOS (11), avec des composants natifs d'iOS pour l'interface** (demande du 2026-12-21) : parcours et choix techniques à valider avant de coder. Ensuite : les reliquats ci-dessous et le lancement (12).
+**Prochaine étape : iOS (11), étape 11a.** Fait : stockage Firebase commun (`RemoteDocumentStore` + adaptateur par plateforme). Reste pour 11a : adaptateur Firestore et connexion par SMS en Swift (SDK Firebase iOS), pont ViewModels Kotlin → SwiftUI, écrans SwiftUI de connexion et de consultation (accueil, commandes, clients et mesures, recherche, réglages). **En attente du tailleur :** ajouter l'app iOS `com.tela.app` dans la console Firebase et fournir `GoogleService-Info.plist`. Ensuite : 11b (création de commande, groupes), 11c (équipe, apprentissage), puis les reliquats ci-dessous et le lancement (12).
 
 **Reste à essayer sur l'émulateur ou un vrai téléphone :**
 - 8b : annulation d'une tâche, archivage manuel, envoi WhatsApp (pas de WhatsApp sur l'émulateur). L'archivage automatique à la livraison est vérifié.
@@ -28,7 +28,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 - Le tailleur valide le parcours avant l'implémentation quand un écran n'a pas de maquette.
 - Commits en français, sur `main`, sans mention de Claude ni d'Anthropic ; le tailleur pousse lui-même.
 - Tester sur l'émulateur Medium_Phone_API_37.0 ; le redémarrer s'il devient lent (lenteur du 2026-12-16 : mémoire saturée après 36 h).
-- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (49 tests au 2026-12-21).
+- `./gradlew :androidApp:assembleDebug :shared:testAndroidHostTest` : compilation et tests (51 tests au 2026-12-21).
 
 ## Décisions prises
 
@@ -49,6 +49,7 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 | Ancienneté | Promotion = année d'inscription (signature du contrat, sinon début, sinon ajout dans l'équipe) ; le premier inscrit encore présent est « Senior de la promotion », les autres « Junior de la promotion ». Simple titre, comme un major de classe : aucun droit. Quand le senior part, le titre passe au suivant |
 | Prise de mesures | Un seul affichage : le formulaire de toutes les mesures du gabarit, saisies au clavier. La roue, le pavé et les incréments ont été retirés (2026-12-21) ; le réglage « Incréments du pavé » aussi |
 | Champs de texte | Un champ commun (`TextInput`) garde la saisie en cours : les lettres accentuées et les chiffres tapés vite ne se perdent plus, un code tapé en minuscules passe en majuscules sans bloquer le clavier |
+| iOS | Interface en SwiftUI avec les composants natifs d'iOS (listes, formulaires, onglets, feuilles, sélecteurs de date) aux couleurs de TELA ; données, règles et calculs restent en Kotlin partagé. Firebase iOS en Swift (SDK officiel) derrière l'adaptateur `FirestoreBackend`. Par étapes : 11a connexion et consultation, 11b création de commande et groupes, 11c équipe et apprentissage. Compilation sur ce Mac (Xcode 26.6) |
 | Accueil | 5ᵉ onglet « Accueil » en premier, ouverture de l'app dessus (option A, 2026-12-20) ; frise des 7 prochains jours plutôt que la semaine calendaire |
 | Encaissement | Versements enregistrés après l'avance, jamais à la place : historique par commande et par groupe ; montant proposé = tout le reste, versement partiel possible |
 | Rappels | Vraies notifications du téléphone : vérification à l'ouverture de l'app et chaque jour vers 8 h, une seule notification par rappel ; dates lointaines affichées avec l'année |
@@ -65,8 +66,6 @@ Ce plan suit la maquette Figma (page « Design », écrans mobiles 01 à 25) et 
 
 ## Questions ouvertes
 
-- **Firebase sur iOS :** passer par la bibliothèque communautaire GitLive, ou appeler le SDK iOS depuis Swift ? À trancher à l'étape 11.
-- **Mac pour iOS :** il faut un Mac ou une intégration continue macOS (GitHub Actions) pour compiler et publier l'app iOS.
 - **Écran 01, nouvelle version :** des cadres 01 et 02 hors de la section « Mobile » montrent une autre piste (photo de couturière, « Créer un compte / Me connecter », accent violet). Décision du 2026-12-14 : on garde la version pagne + orange.
 - **Figma, forfait Starter :** le quota de lectures du connecteur Figma est atteint ; en attendant, on travaille d'après des captures collées dans la conversation.
 - **Icône définitive :** à dessiner dans Figma (page Assets) pour remplacer la version provisoire.
@@ -236,11 +235,13 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 - [x] 06 Recherche clients et commandes, par nom, numéro, modèle ou groupe ; filtres Tout, Clients, Commandes ; passages trouvés en gras ; barre flottante avec la loupe active
 - [x] 25 Réglages : profil (fiche Profil), Équipe, unité, incréments du pavé, état de la synchronisation (à jour, en attente, hors connexion) et « Synchroniser maintenant », déconnexion
 
-## 11. iOS
+## 11. iOS (interface SwiftUI native, aux couleurs de TELA)
 
-- [ ] Firebase sur iOS (voir question ouverte)
-- [ ] Compilation iOS dans une intégration continue macOS
-- [ ] Test sur iPhone
+- [x] Stockage Firebase commun aux deux plateformes (`RemoteDocumentStore`, `FirestoreBackend`)
+- [ ] 11a : Firebase iOS en Swift (Firestore, connexion par SMS), pont ViewModels → SwiftUI, connexion, accueil, commandes, clients et mesures, recherche, réglages
+- [ ] 11b : nouvelle commande (client, modèle, tissu, mesures, livraison, prix), groupes, encaissement
+- [ ] 11c : équipe, tâches, apprentissage, salaires, rôles, accès de l'équipe
+- [ ] Test sur un vrai iPhone (compte Apple Developer)
 
 ## 12. Avant le lancement
 
@@ -282,3 +283,4 @@ Le tailleur découpe une commande en tâches et les confie à ses apprentis ou c
 | 2026-12-20 | Ancienneté des apprentis : promotion par année, senior et rang sur la liste de l'équipe et la fiche |
 | 2026-12-21 | Étape 8d : accès de l'équipe (droits par personne, finances séparées et protégées, règles publiées) ; essayée sur l'émulateur en patron et en apprenti |
 | 2026-12-21 | Corrections : formulaire seul pour les mesures (roue retirée), accents et chiffres dans les champs, code de mesure modifiable, « + Nouveau gabarit » depuis le choix du modèle ; essayé sur l'émulateur |
+| 2026-12-21 | iOS : choix SwiftUI natif aux couleurs TELA ; stockage Firebase rendu commun (Android inchangé, vérifié sur l'émulateur) |
