@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import com.tela.app.data.Fitting
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -65,6 +67,9 @@ data class NewOrderState(
     // 05 Livraison
     val deliveryDate: LocalDate? = null,
     val fittingDate: LocalDate? = null,
+    val fittingTime: LocalTime? = null,
+    val deliveryTime: LocalTime? = null,
+    val deliveryTimeSheet: Boolean = false,
     val fittingSheet: Boolean = false,
     val ordersPerDay: Map<LocalDate, Int> = emptyMap(),
     // 06 Paiement
@@ -255,7 +260,15 @@ class NewOrderViewModel(
 
     fun selectDelivery(date: LocalDate) = _state.update { it.copy(deliveryDate = date) }
 
-    fun clearDelivery() = _state.update { it.copy(deliveryDate = null, fittingDate = null) }
+    fun clearDelivery() = _state.update { it.copy(deliveryDate = null, deliveryTime = null, fittingDate = null, fittingTime = null) }
+
+    fun selectDeliveryTime(time: LocalTime?) = _state.update { it.copy(deliveryTime = time) }
+
+    fun openDeliveryTime() = _state.update { it.copy(deliveryTimeSheet = true) }
+
+    fun closeDeliveryTime() = _state.update { it.copy(deliveryTimeSheet = false) }
+
+    fun selectFittingTime(time: LocalTime?) = _state.update { it.copy(fittingTime = time) }
 
     fun openFittingSheet() = _state.update {
         it.copy(fittingSheet = true, fittingDate = it.fittingDate ?: defaultFitting(it))
@@ -271,7 +284,7 @@ class NewOrderViewModel(
 
     fun closeFittingSheet() = _state.update { it.copy(fittingSheet = false) }
 
-    fun removeFitting() = _state.update { it.copy(fittingDate = null, fittingSheet = false) }
+    fun removeFitting() = _state.update { it.copy(fittingDate = null, fittingTime = null, fittingSheet = false) }
 
     /** Date de livraison proposée à l'arrivée sur l'écran 11 : dans deux semaines. */
     fun ensureDeliveryDefault() = _state.update {
@@ -313,8 +326,9 @@ class NewOrderViewModel(
             fabric = s.fabric,
             measurements = s.values,
             adjustedMeasurementIds = if (s.updateClientCard) emptySet() else adjustedIds,
-            fittingDate = s.fittingDate,
+            fittings = listOfNotNull(s.fittingDate?.let { Fitting(it, s.fittingTime) }),
             deliveryDate = s.deliveryDate,
+            deliveryTime = s.deliveryTime,
             price = s.price,
             advance = s.advance,
             createdAt = Ids.now(),

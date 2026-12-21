@@ -46,6 +46,15 @@
     <string name="tab_templates">Gabarits</string>
     <string name="tab_settings">Réglages</string>
     <string name="tab_search">Recherche</string>
+    <!-- Heures des rendez-vous -->
+    <string name="time_hour">Heure</string>
+    <string name="time_minutes">Minutes</string>
+    <string name="time_none">Sans heure</string>
+    <string name="time_all_day">Dans la journée</string>
+    <string name="order_delivery_time">Heure de livraison</string>
+    <string name="order_detail_fitting_n">Essayage %1$d</string>
+    <string name="order_detail_add_fitting">Ajouter un essayage</string>
+    <string name="order_delivery_time_title">Heure de la livraison</string>
     <!-- 06 Recherche -->
     <string name="search_placeholder">Client, numéro, modèle ou groupe</string>
     <string name="search_filter_all">Tout</string>

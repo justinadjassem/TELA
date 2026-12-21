@@ -2,6 +2,7 @@ package com.tela.app.data
 
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
 /**
@@ -161,8 +162,11 @@ data class Order(
     /** Mesures ajustées pour cette commande seulement (écran 14). */
     val adjustedMeasurementIds: Set<String> = emptySet(),
     val status: OrderStatus = OrderStatus.Todo,
-    val fittingDate: LocalDate? = null,
+    /** Essayages prévus, par date (le 2ᵉ essayage est le deuxième de la liste). */
+    val fittings: List<Fitting> = emptyList(),
     val deliveryDate: LocalDate? = null,
+    /** Heure de la livraison, facultative (« Dans la journée » sans heure). */
+    val deliveryTime: LocalTime? = null,
     val price: Long = 0,
     val advance: Long = 0,
     val groupId: String? = null,
@@ -177,7 +181,13 @@ data class Order(
 ) {
     val paid: Long get() = advance + payments.sumOf { it.amount }
     val remainingToPay: Long get() = (price - paid).coerceAtLeast(0)
+
+    /** Dernier essayage prévu, pour les écrans qui n'en montrent qu'un. */
+    val fittingDate: LocalDate? get() = fittings.lastOrNull()?.date
 }
+
+/** Un essayage : sa date et, si on la connaît, son heure. */
+data class Fitting(val date: LocalDate, val time: LocalTime? = null)
 
 /** Où en est un membre de groupe (écran 17). */
 enum class MemberStatus { Waiting, Measured, Validated }
@@ -386,6 +396,8 @@ data class Task(
     val title: String,
     val assigneeId: String? = null,
     val dueDate: LocalDate? = null,
+    /** Heure limite, facultative (« Avant 18:00 »). */
+    val dueTime: LocalTime? = null,
     val status: TaskStatus = TaskStatus.Todo,
     val note: String = "",
     val cancelReason: String = "",

@@ -47,6 +47,10 @@ import com.tela.app.feature.measures.MeasurementGrid
 import com.tela.app.feature.measures.MeasurementsForm
 import com.tela.app.photos.LocalPhoto
 import com.tela.app.resources.Res
+import com.tela.app.resources.order_fitting_remove
+import com.tela.app.resources.order_detail_add_fitting
+import com.tela.app.resources.order_detail_fitting_n
+import com.tela.app.ui.TimeChoice
 import com.tela.app.resources.collect_action
 import com.tela.app.resources.collect_paid_all
 import com.tela.app.resources.tasks_title
@@ -292,17 +296,28 @@ fun OrderDetailScreen(
             // Le statut ne change qu'avec le droit sur les commandes.
             StatusBar(order.status, viewModel::setStatus, enabled = Session.permissions.orders)
             Spacer(Modifier.height(16.dp))
-            order.fittingDate?.let {
-                DetailRow(
-                    stringResource(Res.string.order_detail_fitting),
-                    if (it == state.today) stringResource(Res.string.order_detail_today, Format.shortDayDate(it)) else Format.shortDayDate(it),
-                )
+            // Rendez-vous : essayages numérotés et livraison, avec l'heure si on la connaît. Les
+            // modifier demande le droit sur les commandes.
+            val canSchedule = Session.permissions.orders
+            fun when_(date: kotlinx.datetime.LocalDate, time: kotlinx.datetime.LocalTime?): String {
+                val day = Format.dayDateTime(date, time)
+                return if (date == state.today) "Aujourd’hui · ${time?.let(Format::time) ?: day}" else day
+            }
+            order.fittings.forEachIndexed { index, fitting ->
+                Box(Modifier.clickable(enabled = canSchedule) { viewModel.editFitting(index) }) {
+                    DetailRow(
+                        if (order.fittings.size > 1) stringResource(Res.string.order_detail_fitting_n, index + 1) else stringResource(Res.string.order_detail_fitting),
+                        when_(fitting.date, fitting.time),
+                    )
+                }
             }
             order.deliveryDate?.let {
-                DetailRow(
-                    stringResource(Res.string.order_detail_delivery),
-                    if (it == state.today) stringResource(Res.string.order_detail_today, Format.shortDayDate(it)) else Format.shortDayDate(it),
-                )
+                Box(Modifier.clickable(enabled = canSchedule, onClick = viewModel::editDelivery)) {
+                    DetailRow(stringResource(Res.string.order_detail_delivery), when_(it, order.deliveryTime))
+                }
+            }
+            if (canSchedule && order.status != OrderStatus.Delivered) {
+                LinkButton("+ " + stringResource(Res.string.order_detail_add_fitting), { viewModel.editFitting(null) })
             }
             order.fabric?.let { fabric ->
                 DetailRow(stringResource(Res.string.order_detail_fabric), fabric.name) {
@@ -370,6 +385,7 @@ fun OrderDetailScreen(
             TasksSection(state, viewModel)
         }
         state.taskSheet?.let { TaskSheet(state, it, viewModel) }
+        state.schedule?.let { draft -> ScheduleSheet(draft, state.today, viewModel) }
         state.collect?.let { draft ->
             CollectSheet(
                 draft = draft,
@@ -378,6 +394,30 @@ fun OrderDetailScreen(
                 onDeliverWithout = viewModel::deliverWithoutCollecting,
                 onDismiss = viewModel::closeCollect,
             )
+        }
+    }
+}
+
+/** Livraison ou essayage : date et heure facultative ; un essayage existant peut être retiré. */
+@Composable
+private fun ScheduleSheet(draft: ScheduleDraft, today: kotlinx.datetime.LocalDate, viewModel: OrderDetailViewModel) {
+    val title = when {
+        draft.kind == ScheduleKind.Delivery -> stringResource(Res.string.order_detail_delivery)
+        draft.index == null -> stringResource(Res.string.order_detail_add_fitting)
+        else -> stringResource(Res.string.order_detail_fitting_n, draft.index + 1)
+    }
+    BottomSheet(title, onDismiss = viewModel::closeSchedule) {
+        DateWheel(selected = draft.date, onSelect = { viewModel.updateSchedule(draft.copy(date = it)) }, from = minOf(today, draft.date))
+        Spacer(Modifier.height(16.dp))
+        TimeChoice(draft.time, { viewModel.updateSchedule(draft.copy(time = it)) })
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (draft.kind == ScheduleKind.Fitting && draft.index != null) {
+                LinkButton(stringResource(Res.string.order_fitting_remove), viewModel::removeFitting)
+            } else {
+                Spacer(Modifier.size(1.dp))
+            }
+            PrimaryButton(stringResource(Res.string.action_save), viewModel::saveSchedule)
         }
     }
 }
@@ -607,7 +647,7 @@ private fun TaskSheet(state: OrderDetailState, draft: TaskDraft, viewModel: Orde
         SheetLabel(stringResource(Res.string.task_due))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             BasicText(
-                draft.dueDate?.let(Format::shortDayDate) ?: stringResource(Res.string.task_no_due),
+                draft.dueDate?.let { Format.dayDateTime(it, draft.dueTime) } ?: stringResource(Res.string.task_no_due),
                 modifier = Modifier.clip(CircleShape).clickable { change { it.copy(pickingDate = !it.pickingDate) } }.padding(vertical = 6.dp),
                 style = type.body17Medium.copy(color = colors.textPrimary, textDecoration = TextDecoration.Underline),
             )
@@ -615,6 +655,11 @@ private fun TaskSheet(state: OrderDetailState, draft: TaskDraft, viewModel: Orde
         }
         if (draft.pickingDate) {
             DateWheel(selected = draft.dueDate ?: state.today, onSelect = { d -> change { it.copy(dueDate = d) } }, from = state.today)
+        }
+        // Heure limite, seulement avec une échéance.
+        if (draft.dueDate != null) {
+            Spacer(Modifier.height(12.dp))
+            TimeChoice(draft.dueTime, { t -> change { it.copy(dueTime = t) } })
         }
         // Note
         SheetLabel(stringResource(Res.string.task_note))

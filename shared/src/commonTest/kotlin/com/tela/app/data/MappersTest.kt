@@ -1,11 +1,18 @@
 package com.tela.app.data
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class MappersTest {
+    @Test
+    fun legacySingleFittingIsRead() {
+        val data = mapOf("clientId" to "c", "title" to "Kaftan", "fittingDate" to "2026-10-08", "createdAt" to 1L)
+        assertEquals(listOf(Fitting(LocalDate(2026, 10, 8))), Mappers.orderFromMap("o", data).fittings)
+    }
+
     @Test
     fun workshopKeepsPadIncrements() {
         val workshop = Workshop(ownerName = "Mawuli Adjovi", phoneNumber = "+22890000000", createdAt = 1, padIncrements = PadIncrements.TenthAndHalf)
@@ -31,8 +38,9 @@ class MappersTest {
             measurements = mapOf("tour_poitrine" to 102.0, "tour_cou" to 41.5),
             adjustedMeasurementIds = setOf("tour_poitrine"),
             status = OrderStatus.Fitting,
-            fittingDate = LocalDate(2026, 10, 8),
+            fittings = listOf(Fitting(LocalDate(2026, 10, 8), LocalTime(10, 0)), Fitting(LocalDate(2026, 10, 12))),
             deliveryDate = LocalDate(2026, 10, 17),
+            deliveryTime = LocalTime(14, 30),
             price = 85_000,
             advance = 40_000,
             groupId = "g1",

@@ -43,6 +43,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import com.tela.app.data.Fitting
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -121,6 +123,8 @@ data class OrderDetailState(
     val taskSheet: TaskDraft? = null,
     /** Feuille « Encaisser » ouverte. */
     val collect: CollectDraft? = null,
+    /** Feuille d'un rendez-vous (livraison ou essayage) ouverte. */
+    val schedule: ScheduleDraft? = null,
 ) {
     val visibleTasks: List<Task> get() = tasks.filter { it.archived == showArchived }
     val archivedCount: Int get() = tasks.count { it.archived }
@@ -137,12 +141,19 @@ data class OrderDetailState(
         }
 }
 
+enum class ScheduleKind { Delivery, Fitting }
+
+/** Rendez-vous en cours de modification : livraison, ou essayage n° [index] (null : nouveau). */
+data class ScheduleDraft(val kind: ScheduleKind, val date: LocalDate, val time: LocalTime?, val index: Int? = null)
+
 /** Fiche « Tâche » : nouvelle tâche ([id] null) ou modification. */
 data class TaskDraft(
     val id: String? = null,
     val title: String = "",
     val assigneeId: String? = null,
     val dueDate: LocalDate? = null,
+    /** Heure limite, facultative (« Avant 18:00 »). */
+    val dueTime: LocalTime? = null,
     val note: String = "",
     val status: TaskStatus = TaskStatus.Todo,
     val cancelReason: String = "",
@@ -171,6 +182,7 @@ class OrderDetailViewModel(
         val showArchived: Boolean = false,
         val sheet: TaskDraft? = null,
         val collect: CollectDraft? = null,
+        val schedule: ScheduleDraft? = null,
     )
 
     private val ui = MutableStateFlow(Ui())
@@ -198,8 +210,53 @@ class OrderDetailViewModel(
             showArchived = u.showArchived,
             taskSheet = u.sheet,
             collect = u.collect,
+            schedule = u.schedule,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrderDetailState(today()))
+
+    // Rendez-vous : livraison et essayages (date et heure facultative)
+
+    fun editDelivery() {
+        val order = state.value.order ?: return
+        ui.update { it.copy(schedule = ScheduleDraft(ScheduleKind.Delivery, order.deliveryDate ?: today(), order.deliveryTime)) }
+    }
+
+    /** [index] : l'essayage à modifier, ou null pour en ajouter un (une semaine après le dernier). */
+    fun editFitting(index: Int?) {
+        val order = state.value.order ?: return
+        val existing = index?.let { order.fittings.getOrNull(it) }
+        val date = existing?.date ?: (order.fittings.lastOrNull()?.date?.plus(DatePeriod(days = 7)) ?: today()).let { if (it < today()) today() else it }
+        ui.update { it.copy(schedule = ScheduleDraft(ScheduleKind.Fitting, date, existing?.time, index)) }
+    }
+
+    fun updateSchedule(draft: ScheduleDraft) = ui.update { it.copy(schedule = draft) }
+
+    fun closeSchedule() = ui.update { it.copy(schedule = null) }
+
+    fun saveSchedule() {
+        val draft = ui.value.schedule ?: return
+        val order = state.value.order ?: return
+        val updated = when (draft.kind) {
+            ScheduleKind.Delivery -> order.copy(deliveryDate = draft.date, deliveryTime = draft.time)
+            ScheduleKind.Fitting -> {
+                val fitting = Fitting(draft.date, draft.time)
+                val list = if (draft.index == null) order.fittings + fitting
+                else order.fittings.mapIndexed { i, f -> if (i == draft.index) fitting else f }
+                order.copy(fittings = list.sortedBy { it.date })
+            }
+        }
+        orders.saveOrder(updated)
+        closeSchedule()
+    }
+
+    /** Retire l'essayage ouvert (essayage annulé ou ajouté par erreur). */
+    fun removeFitting() {
+        val draft = ui.value.schedule ?: return
+        val order = state.value.order ?: return
+        val index = draft.index ?: return closeSchedule()
+        orders.saveOrder(order.copy(fittings = order.fittings.filterIndexed { i, _ -> i != index }))
+        closeSchedule()
+    }
 
     fun toggleMeasurements() = ui.update { it.copy(measurementsCollapsed = !it.measurementsCollapsed) }
 
@@ -275,7 +332,7 @@ class OrderDetailViewModel(
     fun openTask(task: Task) = ui.update {
         it.copy(
             sheet = TaskDraft(
-                id = task.id, title = task.title, assigneeId = task.assigneeId, dueDate = task.dueDate,
+                id = task.id, title = task.title, assigneeId = task.assigneeId, dueDate = task.dueDate, dueTime = task.dueTime,
                 note = task.note, status = task.status, cancelReason = task.cancelReason, archived = task.archived,
             )
         )
@@ -303,6 +360,7 @@ class OrderDetailViewModel(
             title = draft.title.trim(),
             assigneeId = draft.assigneeId,
             dueDate = draft.dueDate,
+            dueTime = draft.dueTime.takeIf { draft.dueDate != null },
             status = draft.status,
             note = draft.note.trim(),
             cancelReason = if (draft.status == TaskStatus.Cancelled) draft.cancelReason.trim() else "",

@@ -38,6 +38,11 @@ import com.tela.app.data.Format
 import com.tela.app.data.MeasureEntryMode
 import com.tela.app.feature.measures.MeasurementsForm
 import com.tela.app.resources.Res
+import com.tela.app.resources.order_delivery_time
+import com.tela.app.resources.order_delivery_time_title
+import com.tela.app.resources.time_all_day
+import com.tela.app.ui.TimeChoice
+import kotlinx.datetime.LocalTime
 import com.tela.app.resources.order_other_count
 import com.tela.app.resources.action_erase
 import com.tela.app.resources.action_ok
@@ -153,6 +158,10 @@ fun OrderDeliveryScreen(
     onFittingSelect: (LocalDate) -> Unit,
     onFittingClose: () -> Unit,
     onFittingRemove: () -> Unit,
+    onFittingTime: (LocalTime?) -> Unit,
+    onDeliveryTime: () -> Unit,
+    onDeliveryTimeSelect: (LocalTime?) -> Unit,
+    onDeliveryTimeClose: () -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
     onBack: () -> Unit,
@@ -174,9 +183,16 @@ fun OrderDeliveryScreen(
             DateWheel(selected = delivery, onSelect = onSelect, from = state.today)
             Spacer(Modifier.height(20.dp))
             InfoRow(
+                dotColor = null,
+                label = stringResource(Res.string.order_delivery_time),
+                value = state.deliveryTime?.let(Format::time) ?: stringResource(Res.string.time_all_day),
+                onClick = onDeliveryTime,
+            )
+            Spacer(Modifier.height(10.dp))
+            InfoRow(
                 dotColor = colors.accent,
                 label = stringResource(Res.string.order_fitting),
-                value = state.fittingDate?.let(Format::shortDayDate) ?: stringResource(Res.string.order_fitting_choose),
+                value = state.fittingDate?.let { Format.dayDateTime(it, state.fittingTime) } ?: stringResource(Res.string.order_fitting_choose),
                 onClick = onFitting,
             )
             Spacer(Modifier.height(10.dp))
@@ -192,9 +208,20 @@ fun OrderDeliveryScreen(
             BottomSheet(stringResource(Res.string.order_fitting_title), onDismiss = onFittingClose) {
                 DateWheel(selected = fitting, onSelect = onFittingSelect, from = state.today)
                 Spacer(Modifier.height(16.dp))
+                TimeChoice(state.fittingTime, onFittingTime)
+                Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     LinkButton(stringResource(Res.string.order_fitting_remove), onFittingRemove)
                     PrimaryButton(stringResource(Res.string.action_ok), onFittingClose)
+                }
+            }
+        }
+        if (state.deliveryTimeSheet) {
+            BottomSheet(stringResource(Res.string.order_delivery_time_title), onDismiss = onDeliveryTimeClose) {
+                TimeChoice(state.deliveryTime, onDeliveryTimeSelect)
+                Spacer(Modifier.height(20.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    PrimaryButton(stringResource(Res.string.action_ok), onDeliveryTimeClose)
                 }
             }
         }

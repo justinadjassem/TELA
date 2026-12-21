@@ -1,6 +1,7 @@
 package com.tela.app.data
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /**
  * Conversion entre le modèle et les documents enregistrés.
@@ -111,8 +112,11 @@ internal object Mappers {
         "measurements" to o.measurements,
         "adjustedMeasurementIds" to o.adjustedMeasurementIds.toList(),
         "status" to o.status.key,
+        "fittings" to o.fittings.map { mapOf("date" to it.date.toString(), "time" to it.time?.toString()) },
+        // Encore écrit pour les versions de l'app d'avant les essayages multiples.
         "fittingDate" to o.fittingDate?.toString(),
         "deliveryDate" to o.deliveryDate?.toString(),
+        "deliveryTime" to o.deliveryTime?.toString(),
         // Prix, avance et versements : à part, dans « finances » (voir financeToMap).
         "groupId" to o.groupId,
         "groupRole" to o.groupRole,
@@ -137,8 +141,9 @@ internal object Mappers {
         measurements = data.doubleMap("measurements"),
         adjustedMeasurementIds = data.stringList("adjustedMeasurementIds").toSet(),
         status = OrderStatus.fromKey(data["status"] as? String),
-        fittingDate = data.date("fittingDate"),
+        fittings = fittingsFromMap(data),
         deliveryDate = data.date("deliveryDate"),
+        deliveryTime = data.time("deliveryTime"),
         // Commandes enregistrées avant la séparation des finances : montants encore ici.
         price = data.long("price"),
         advance = data.long("advance"),
@@ -239,6 +244,7 @@ internal object Mappers {
         "title" to t.title,
         "assigneeId" to t.assigneeId,
         "dueDate" to t.dueDate?.toString(),
+        "dueTime" to t.dueTime?.toString(),
         "status" to t.status.key,
         "note" to t.note,
         "cancelReason" to t.cancelReason,
@@ -254,6 +260,7 @@ internal object Mappers {
         title = data.string("title"),
         assigneeId = data["assigneeId"] as? String,
         dueDate = data.date("dueDate"),
+        dueTime = data.time("dueTime"),
         status = TaskStatus.fromKey(data["status"] as? String),
         note = data.string("note"),
         cancelReason = data.string("cancelReason"),
@@ -357,6 +364,19 @@ internal object Mappers {
     private fun Map<String, Any?>.string(key: String): String = this[key] as? String ?: ""
 
     private fun Map<String, Any?>.long(key: String): Long = (this[key] as? Number)?.toLong() ?: 0L
+
+    /** Essayages ; une commande d'avant les essayages multiples n'a qu'une « fittingDate ». */
+    private fun fittingsFromMap(data: Map<String, Any?>): List<Fitting> {
+        val list = (data["fittings"] as? List<*>)?.mapNotNull { item ->
+            val m = item as? Map<*, *> ?: return@mapNotNull null
+            val date = (m["date"] as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
+            Fitting(date, (m["time"] as? String)?.let { runCatching { LocalTime.parse(it) }.getOrNull() })
+        }
+        return (list ?: listOfNotNull(data.date("fittingDate")?.let { Fitting(it) })).sortedBy { it.date }
+    }
+
+    private fun Map<String, Any?>.time(key: String): LocalTime? =
+        (this[key] as? String)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
 
     private fun Map<String, Any?>.date(key: String): LocalDate? =
         (this[key] as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

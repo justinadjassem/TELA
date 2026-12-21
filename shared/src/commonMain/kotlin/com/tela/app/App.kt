@@ -688,6 +688,10 @@ private fun androidx.navigation.NavGraphBuilder.newOrderGraph(navController: Nav
                 onFittingSelect = vm::selectFitting,
                 onFittingClose = vm::closeFittingSheet,
                 onFittingRemove = vm::removeFitting,
+                onFittingTime = vm::selectFittingTime,
+                onDeliveryTime = vm::openDeliveryTime,
+                onDeliveryTimeSelect = vm::selectDeliveryTime,
+                onDeliveryTimeClose = vm::closeDeliveryTime,
                 // Sans le droit « finances », pas d'étape Prix : on passe au récapitulatif.
                 onNext = { navController.navigate(if (Session.finances) OrderPaymentStep else OrderSummaryStep) },
                 onSkip = {

@@ -14,7 +14,7 @@ class HomeSummaryTest {
     private val today = LocalDate(2026, 12, 20) // un dimanche
 
     private fun order(id: String, delivery: LocalDate?, fitting: LocalDate? = null, status: OrderStatus = OrderStatus.InProgress, price: Long = 0, advance: Long = 0, group: String? = null) =
-        Order(id = id, clientId = "client-$id", clientName = id, title = "Kaftan", deliveryDate = delivery, fittingDate = fitting, status = status, price = price, advance = advance, groupId = group, createdAt = 1)
+        Order(id = id, clientId = "client-$id", clientName = id, title = "Kaftan", deliveryDate = delivery, fittings = listOfNotNull(fitting?.let { com.tela.app.data.Fitting(it) }), status = status, price = price, advance = advance, groupId = group, createdAt = 1)
 
     private fun summary(orders: List<Order>, tasks: List<Task> = emptyList(), groups: List<OrderGroup> = emptyList()) =
         HomeSummary.compute(today, "Mawuli Adjovi", orders, groups, tasks, emptyList(), emptyList(), emptyList())

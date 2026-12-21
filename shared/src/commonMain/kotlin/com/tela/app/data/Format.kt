@@ -2,6 +2,7 @@ package com.tela.app.data
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -65,6 +66,13 @@ object Format {
     /** « 20 déc. », avec l'année si elle n'est pas celle de [today] : « 20 déc. 2028 ». */
     fun dateWithYear(date: LocalDate, today: LocalDate): String =
         if (date.year == today.year) shortDate(date) else "${shortDate(date)} ${date.year}"
+
+    /** 10:00 ; « 9:30 » s'écrit « 09:30 » comme sur un téléphone. */
+    fun time(time: LocalTime): String = "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
+
+    /** « sam. 17 oct. à 10:00 », ou la date seule sans heure. */
+    fun dayDateTime(date: LocalDate, time: LocalTime?): String =
+        if (time == null) shortDayDate(date) else "${shortDayDate(date)} à ${time(time)}"
 
     /** « 6 oct. » */
     fun shortDate(date: LocalDate): String = "${date.day} ${shortMonths[date.month.ordinal]}"
