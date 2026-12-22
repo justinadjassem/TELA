@@ -71,6 +71,9 @@ struct SettingsView: View {
                         }
                     }
                 }
+                if isOwner {
+                    Section { NavigationLink("Équipe") { TeamView() } }
+                }
                 Section("Mesures") {
                     NavigationLink("Gabarits") { TemplatesList() }
                     if isOwner {

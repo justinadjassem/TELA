@@ -11,13 +11,24 @@ final class HomeNavigationTests: XCTestCase {
         return app
     }
 
-    /// Toucher un rendez-vous de « Aujourd'hui » ouvre la commande.
+    /// « Aujourd'hui » : un rendez-vous ouvre sa commande ; une journée libre ouvre l'agenda sur le
+    /// prochain rendez-vous (« Voir … »). L'essai ne dépend pas de la date du jour.
     func testAppointmentOpensOrder() {
         let app = launch()
-        let row = app.staticTexts["Ayélé Kodjo"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "rendez-vous du jour affiché")
-        row.tap()
-        XCTAssertTrue(app.navigationBars["Veste"].waitForExistence(timeout: 10), "la commande Veste s'ouvre")
+        let free = app.staticTexts["Journée libre"].firstMatch
+        let today = app.staticTexts["Aujourd’hui"].firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 30), "section Aujourd'hui affichée")
+        if free.exists {
+            let see = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Voir'")).firstMatch
+            XCTAssertTrue(see.waitForExistence(timeout: 5))
+            see.tap()
+            XCTAssertTrue(app.navigationBars["Agenda"].waitForExistence(timeout: 10), "l'agenda s'ouvre sur le prochain rendez-vous")
+        } else {
+            let row = app.cells.containing(.staticText, identifier: "Essayage").firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "rendez-vous du jour affiché")
+            row.tap()
+            XCTAssertFalse(app.navigationBars["Bonjour Atelier"].waitForExistence(timeout: 3), "une commande s'ouvre")
+        }
     }
 }
 

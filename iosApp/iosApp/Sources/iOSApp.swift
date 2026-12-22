@@ -6,9 +6,11 @@ import Shared
 /// Délégué de l'app : Firebase Auth en a besoin pour la vérification du numéro (notification
 /// silencieuse d'Apple, ou reCAPTCHA en repli, qui revient par une URL).
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    private let photos = PhotoAdapter()
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         FirebaseApp.configure()
-        IosApp.shared.start(firestore: FirestoreAdapter(), auth: PhoneAuthAdapter())
+        IosApp.shared.start(firestore: FirestoreAdapter(), auth: PhoneAuthAdapter(), photos: photos)
         return true
     }
 

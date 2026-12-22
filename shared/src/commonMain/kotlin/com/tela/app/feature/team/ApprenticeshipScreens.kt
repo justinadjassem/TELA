@@ -118,6 +118,16 @@ class ContractViewModel(memberId: String, private val apprenticeships: Apprentic
         }
     }
 
+    // Saisies une par une (interface iPhone : pas de copie de données Kotlin depuis Swift).
+    fun setDuration(text: String) = update { it.copy(durationInput = digits(text, 3)) }
+    fun setThanks(text: String) = update { it.copy(thanksInput = digits(text, 3)) }
+    fun setRegistration(text: String) = update { it.copy(registrationInput = digits(text, 9)) }
+    fun setTraining(text: String) = update { it.copy(trainingInput = digits(text, 9)) }
+    fun setGuardianPhone(text: String) = update { it.copy(guardianPhoneDigits = digits(text, PhoneRules.NATIONAL_LENGTH)) }
+    fun setConditions(text: String) = updateContract { it.copy(conditions = text.take(500)) }
+    fun setGuardianName(text: String) = updateContract { it.copy(guardianName = text.take(60)) }
+    fun setGuardianRelation(text: String) = updateContract { it.copy(guardianRelation = text.take(40)) }
+
     fun save() {
         val s = _state.value
         val a = s.contract ?: return

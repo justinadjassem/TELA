@@ -128,6 +128,14 @@ private struct ModelStep: View {
             } header: {
                 Text("Pour \(s.client?.name.split(separator: " ").first.map(String.init) ?? "")")
             }
+            // Modèle absent de la liste : on crée le gabarit sans quitter la commande (patron).
+            if Session.shared.isOwner {
+                Section {
+                    NavigationLink {
+                        TemplateEditorView(templateId: nil) { id in screen.viewModel.selectTemplate(id: id) }
+                    } label: { Label("Nouveau gabarit", systemImage: "plus") }
+                }
+            }
         }
         .step(2, "Modèle")
         .toolbar { Button("Suivant", action: onNext).disabled(s.templateId == nil) }
@@ -147,6 +155,7 @@ private struct FabricStep: View {
                     ForEach(Array(s.fabricLibrary.enumerated()), id: \.offset) { _, fabric in
                         Button { screen.viewModel.selectFabric(fabric: fabric) } label: {
                             HStack {
+                                if fabric.photo != nil { PhotoImage(id: fabric.photo).frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 8)) }
                                 Text(fabric.name).foregroundStyle(.primary)
                                 Spacer()
                                 if s.fabric == fabric { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
@@ -156,6 +165,9 @@ private struct FabricStep: View {
                 }
             }
             Section {
+                if s.photosAvailable {
+                    Button { screen.viewModel.takeFabricPhoto() } label: { Label("Photographier le tissu", systemImage: "camera") }
+                }
                 Button { screen.viewModel.doNewFabricWithoutPhoto() } label: { Label("Saisir le nom du tissu", systemImage: "character.cursor.ibeam") }
                 if let fabric = s.fabric { LabeledContent("Choisi", value: fabric.name) }
             }
@@ -167,6 +179,9 @@ private struct FabricStep: View {
         .sheet(isPresented: Binding(get: { s.fabricSheet != nil }, set: { if !$0 { screen.viewModel.closeFabricSheet() } })) {
             NavigationStack {
                 Form {
+                    if let photo = s.fabricSheet?.photo {
+                        PhotoImage(id: photo).frame(height: 160).clipShape(RoundedRectangle(cornerRadius: 14)).listRowInsets(EdgeInsets())
+                    }
                     TextField("Nom du tissu", text: Binding(get: { s.fabricSheet?.name ?? "" }, set: { screen.viewModel.onFabricSheetName(value: $0) }))
                     Picker("Tissu", selection: Binding(get: { s.fabricSheet?.providedByClient ?? true }, set: { screen.viewModel.onFabricSheetProvided(value: $0) })) {
                         Text("Apporté par le client").tag(true)

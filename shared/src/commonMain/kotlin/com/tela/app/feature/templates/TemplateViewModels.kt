@@ -54,7 +54,10 @@ data class MeasurementDraft(
     val zone: BodyZone = BodyZone.Upper,
     val codeTouched: Boolean = false,
     val error: MeasurementDraftError? = null,
-)
+) {
+    /** Partie du corps, sous un nom lisible depuis Swift (« zone » y est réservé). */
+    val bodyZone: BodyZone get() = zone
+}
 
 enum class MeasurementDraftError { NameMissing, CodeMissing, CodeTaken }
 

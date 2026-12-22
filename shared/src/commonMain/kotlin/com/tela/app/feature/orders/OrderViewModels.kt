@@ -347,6 +347,15 @@ class OrderDetailViewModel(
         task.status.next?.let { tasks.saveTask(task.copy(status = it)) }
     }
 
+    // Saisies de la fiche Tâche une par une (interface iPhone).
+    fun setTaskTitle(text: String) = updateTask { it.copy(title = text.take(60)) }
+    fun setTaskAssignee(memberId: String?) = updateTask { it.copy(assigneeId = memberId) }
+    fun setTaskDue(date: LocalDate?) = updateTask { it.copy(dueDate = date, dueTime = it.dueTime.takeIf { _ -> date != null }) }
+    fun setTaskDueTime(time: LocalTime?) = updateTask { it.copy(dueTime = time) }
+    fun setTaskNote(text: String) = updateTask { it.copy(note = text.take(300)) }
+    fun setTaskStatus(status: TaskStatus) = updateTask { it.copy(status = status) }
+    fun setTaskCancelReason(text: String) = updateTask { it.copy(cancelReason = text.take(120)) }
+
     fun saveTask() {
         val draft = state.value.taskSheet ?: return
         val order = state.value.order ?: return

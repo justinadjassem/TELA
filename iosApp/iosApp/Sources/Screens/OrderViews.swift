@@ -175,10 +175,14 @@ struct OrderDetailView: View {
                         if tasks.isEmpty { Text("Aucune tâche.").foregroundStyle(.secondary) }
                         ForEach(tasks, id: \.id) { task in
                             HStack {
-                                VStack(alignment: .leading) {
-                                    Text(task.title)
-                                    Text(assignee(task, s)).font(.caption).foregroundStyle(.secondary)
+                                // Le patron ouvre la fiche de la tâche ; l'équipe la fait seulement avancer.
+                                Button { if Session.shared.isOwner { screen.viewModel.openTask(task: task) } } label: {
+                                    VStack(alignment: .leading) {
+                                        Text(task.title).foregroundStyle(.primary)
+                                        Text(assignee(task, s)).font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
+                                .buttonStyle(.plain)
                                 Spacer()
                                 if task.status.next != nil && canAdvanceTasks {
                                     Button(task.status.label) { screen.viewModel.advanceTask(task: task) }
@@ -188,11 +192,20 @@ struct OrderDetailView: View {
                                 }
                             }
                         }
+                        if Session.shared.isOwner {
+                            Button { screen.viewModel.doNewTask() } label: { Label("Tâche", systemImage: "plus") }
+                        }
+                        if s.archivedCount > 0 {
+                            Button(s.showArchived ? "Masquer les tâches archivées" : "Voir les tâches archivées (\(s.archivedCount))") { screen.viewModel.toggleArchived() }
+                        }
                     }
                 }
                 .navigationTitle(order.title)
                 .sheet(isPresented: Binding(get: { s.collect != nil }, set: { if !$0 { screen.viewModel.closeCollect() } })) {
                     if let draft = s.collect { CollectSheet(draft: draft, viewModel: screen.viewModel) }
+                }
+                .sheet(isPresented: Binding(get: { s.taskSheet != nil }, set: { if !$0 { screen.viewModel.closeTask() } })) {
+                    if let draft = s.taskSheet { TaskSheet(draft: draft, state: s, viewModel: screen.viewModel) }
                 }
                 .sheet(isPresented: Binding(get: { s.schedule != nil }, set: { if !$0 { screen.viewModel.closeSchedule() } })) {
                     if let draft = s.schedule { ScheduleSheet(draft: draft, today: s.today, viewModel: screen.viewModel) }
@@ -439,5 +452,90 @@ private struct GroupCollectSheet: View {
             .toolbar { Button("Enregistrer") { viewModel.saveCollect() }.disabled(!draft.valid) }
         }
         .presentationDetents([.medium])
+    }
+}
+
+/// Fiche d'une tâche (patron) : quoi, qui, échéance et heure limite, note ; statut, envoi par
+/// WhatsApp, archivage ou suppression pour une tâche existante.
+private struct TaskSheet: View {
+    let draft: TaskDraft
+    let state: OrderDetailState
+    let viewModel: OrderDetailViewModel
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let existing = draft.id != nil
+        let team = state.team.filter { $0.active || $0.id == draft.assigneeId }
+        NavigationStack {
+            Form {
+                Section("Quoi") {
+                    TextField("Coupe, couture, broderie…", text: Binding(get: { draft.title }, set: { viewModel.setTaskTitle(text: $0) }))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            ForEach(OrderViewModelsKt.TaskTypes, id: \.self) { type in
+                                Button(type) { viewModel.setTaskTitle(text: type) }
+                                    .buttonStyle(.bordered)
+                                    .tint(draft.title == type ? Theme.accent : .secondary)
+                            }
+                        }
+                    }
+                }
+                Section("Qui") {
+                    Picker("Confiée à", selection: Binding(get: { draft.assigneeId ?? "" }, set: { viewModel.setTaskAssignee(memberId: $0.isEmpty ? nil : $0) })) {
+                        Text("Personne").tag("")
+                        ForEach(team, id: \.id) { Text($0.name).tag($0.id) }
+                    }
+                }
+                Section("Échéance") {
+                    Toggle("Échéance", isOn: Binding(get: { draft.dueDate != nil }, set: { viewModel.setTaskDue(date: $0 ? state.today : nil) })).tint(Theme.accent)
+                    if let due = draft.dueDate {
+                        DateTimeRows(label: "Pour le", date: due, time: draft.dueTime, from: state.today,
+                                     onDate: { viewModel.setTaskDue(date: $0) }, onTime: { viewModel.setTaskDueTime(time: $0) })
+                    }
+                }
+                Section("Note") {
+                    TextField("Consignes, détails…", text: Binding(get: { draft.note }, set: { viewModel.setTaskNote(text: $0) }), axis: .vertical)
+                }
+                if existing {
+                    Section("Statut") {
+                        Picker("Statut", selection: Binding(get: { draft.status }, set: { viewModel.setTaskStatus(status: $0) })) {
+                            ForEach(TaskStatus.entries, id: \.self) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        if draft.status == .cancelled {
+                            TextField("Motif de l’annulation", text: Binding(get: { draft.cancelReason }, set: { viewModel.setTaskCancelReason(text: $0) }))
+                        }
+                    }
+                    Section {
+                        if let member = state.member(id: draft.assigneeId), !member.phoneNumber.isEmpty {
+                            Button { send(to: member.phoneNumber) } label: { Label("Envoyer par WhatsApp", systemImage: "paperplane") }
+                        }
+                        if draft.archived || draft.status == .done || draft.status == .cancelled {
+                            Button(draft.archived ? "Désarchiver" : "Archiver") { viewModel.toggleArchiveTask() }
+                        }
+                        if draft.status == .todo {
+                            Button("Supprimer (créée par erreur)", role: .destructive) { viewModel.deleteTask() }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(existing ? "Tâche" : "Nouvelle tâche")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Enregistrer") { viewModel.saveTask() }.disabled(!draft.canSave) }
+        }
+    }
+
+    /// Message WhatsApp : la tâche, la commande, l'échéance, la note et les mesures.
+    private func send(to phone: String) {
+        guard let order = state.order else { return }
+        var lines = ["\(draft.title) — \(order.title) de \(order.clientName)"]
+        if let due = draft.dueDate { lines.append("Pour le \(Format.shared.dayDateTime(date: due, time: draft.dueTime))") }
+        if !draft.note.isEmpty { lines.append(draft.note) }
+        for def in state.measurementFields {
+            if let v = order.measurements[def.id] {
+                lines.append("• \(def.name)\(def.code.isEmpty ? "" : " (\(def.code))") : \(Format.shared.measurementWithUnit(cm: v.doubleValue, unit: Format.shared.unit))")
+            }
+        }
+        if let url = URL(string: Messages.shared.whatsappUrl(phone: phone, text: lines.joined(separator: "\n"))) { openURL(url) }
     }
 }

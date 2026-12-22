@@ -152,13 +152,19 @@ struct TemplatesList: View {
                     List {
                         Section {
                             ForEach(rows, id: \.template_.id) { row in
-                                HStack {
+                                let line = HStack {
                                     VStack(alignment: .leading) {
                                         Text(row.template_.name)
                                         Text(zones(row)).font(.subheadline).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     Text("\(row.total)").font(.title2)
+                                }
+                                // Seul le patron modifie les gabarits.
+                                if Session.shared.isOwner {
+                                    NavigationLink { TemplateEditorView(templateId: row.template_.id) } label: { line }
+                                } else {
+                                    line
                                 }
                             }
                         } footer: {
@@ -170,6 +176,11 @@ struct TemplatesList: View {
                 }
         }
         .navigationTitle("Gabarits")
+        .toolbar {
+            if Session.shared.isOwner {
+                NavigationLink { TemplateEditorView(templateId: nil) } label: { Image(systemName: "plus") }
+            }
+        }
     }
 
     private func zones(_ row: TemplateRow) -> String {

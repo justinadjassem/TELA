@@ -41,13 +41,13 @@ import org.koin.mp.KoinPlatform
 object IosApp {
     private val scope = MainScope()
 
-    fun start(firestore: FirestoreBackend, auth: PhoneAuthBackend) {
+    fun start(firestore: FirestoreBackend, auth: PhoneAuthBackend, photos: PhotoBackend) {
         initKoin(
             module {
                 single<AuthRepository> { IosAuthRepository(auth) }
                 single<DocumentStore> { RemoteDocumentStore(firestore) }
                 single<ContactsSource> { NoContactsSource() }
-                single<PhotoStore> { NoPhotoStore() }
+                single<PhotoStore> { IosPhotoStore(photos) }
                 single<ReminderNotifier> { NoReminderNotifier() }
                 single<com.tela.app.data.Preferences> { IosPreferences() }
             }
@@ -98,6 +98,14 @@ object IosApp {
     fun editMeasurements(clientId: String, templateId: String?): ViewModelBox<com.tela.app.feature.clients.EditMeasurementsViewModel> = box(clientId, templateId)
     fun editOrderMeasurements(orderId: String): ViewModelBox<com.tela.app.feature.orders.EditOrderMeasurementsViewModel> = box(orderId)
     fun newGroup(): ViewModelBox<com.tela.app.feature.group.NewGroupViewModel> = box()
+    // Étape 11c : équipe, apprentissage, rôles, gabarits
+
+    fun team(): ViewModelBox<com.tela.app.feature.team.TeamViewModel> = box()
+    fun member(memberId: String): ViewModelBox<com.tela.app.feature.team.MemberViewModel> = box(memberId)
+    fun roles(): ViewModelBox<com.tela.app.feature.team.RolesViewModel> = box()
+    fun contract(memberId: String): ViewModelBox<com.tela.app.feature.team.ContractViewModel> = box(memberId)
+    fun templateEditor(templateId: String?): ViewModelBox<com.tela.app.feature.templates.TemplateEditorViewModel> = box(templateId)
+
     fun groupPayment(groupId: String): ViewModelBox<com.tela.app.feature.group.GroupPaymentViewModel> = box(groupId)
 
     /** Dates et heures construites depuis Swift (sélecteurs natifs). */
